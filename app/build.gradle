@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+android {
+    namespace 'game.londonbike.ridetest'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        applicationId 'game.londonbike.ridetest'
+        minSdk 26
+        targetSdk 34
+        versionCode 13
+        versionName '13'
+    }
+}
