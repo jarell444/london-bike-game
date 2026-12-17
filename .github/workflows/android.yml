@@ -1,5 +1,9 @@
 name: Build test APK
-on: workflow_dispatch
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
