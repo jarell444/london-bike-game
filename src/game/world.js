@@ -1217,11 +1217,9 @@ export class World {
     ctx.restore();
   }
 
-  drawEntranceBeacon(ctx, x, y, t, active) {
+  drawEntranceBeacon(ctx, x, y, t, active, hex = '#4de0b8', rgb = '77, 224, 184') {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
     const r = (active ? 10 : 8) + pulse * 1.4;
-    const hex = '#4de0b8';
-    const rgb = '77, 224, 184';
 
     ctx.save();
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
@@ -1263,14 +1261,18 @@ export class World {
     ctx.restore();
   }
 
-  // Top-down pixel-art rider walking animation matching the straight-down blue tracksuit + balaclava e-bike rider
+  // Smooth 8-beat top-down pixel-art walking animation (supports Wardrobe tracksuit recolouring!)
   drawRiderOnFoot(ctx, x, y, heading, stride, walking) {
     const px = Math.round(x);
     const py = Math.round(y);
+    const walkSprite = this.styledWalk || this.t.riderWalk;
 
-    if (this.t.riderWalk) {
-      const cycle = [0, 1, 0, 2];
-      const frame = walking ? cycle[Math.floor(stride * 0.16) % 4] : 0;
+    if (walkSprite) {
+      // 5-frame strip (Idle, Half-R, Full-R, Half-L, Full-L) played as a silky 8-beat symmetrical cycle
+      const frameCount = Math.max(1, Math.round(walkSprite.width / 28));
+      const cycle = frameCount >= 5 ? [0, 1, 2, 1, 0, 3, 4, 3] : [0, 1, 0, 2];
+      const stepRate = frameCount >= 5 ? 0.28 : 0.16;
+      const frame = walking ? cycle[Math.floor(stride * stepRate) % cycle.length] : 0;
       const cell = 28;
       const drawSize = 23;
 
@@ -1285,7 +1287,7 @@ export class World {
 
       ctx.rotate(heading);
       ctx.drawImage(
-        this.t.riderWalk,
+        walkSprite,
         frame * cell,
         0,
         cell,

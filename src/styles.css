@@ -998,6 +998,17 @@ input[type="range"] {
 .zone-upgrades.active { background: var(--mint); border-color: var(--mint); }
 .zone-exit.active { background: #e2e8f0; border-color: #e2e8f0; }
 
+.swatch-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  margin-right: 6px;
+  vertical-align: -1px;
+  flex-shrink: 0;
+}
+
 
 
 

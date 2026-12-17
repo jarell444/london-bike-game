@@ -68,7 +68,14 @@ export const LEROY_SELL_SCRIPT = [
     tag: 'MEWS BACKSTREET',
     accent: '#4de0b8',
     pitch: 185,
-    text: "Here's your three hundred quid. Spend it wise — or save up for a proper motor upgrade.",
+    text: "Here's your three hundred quid. Spend it wise — One Plop round the corner does dodgy bike upgrades if you've got the cash.",
+  },
+  {
+    speaker: 'LEROY',
+    tag: 'MEWS BACKSTREET',
+    accent: '#4de0b8',
+    pitch: 185,
+    text: "Oh, and I've got a shitty lock-up garage over in Bateson you can use while you're getting back on your feet — just down in the cul-de-sac corner past the park.",
   },
 ];
 

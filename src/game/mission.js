@@ -100,9 +100,9 @@ export class MissionManager {
     this.shoutTimer = 0;
     this.shoutText = '';
 
-    // Position rider emerging from Sodden Green Station archway onto the pavement
-    this.cutsceneRider = { x: 364, y: 52, heading: Math.PI / 2, stride: 0, mounted: false };
-    this.bike.reset(364, 78);
+    // Position rider stepping onto the paved threshold directly under Sodden Green Station's archway
+    this.cutsceneRider = { x: 364, y: 65, heading: Math.PI / 2, stride: 0, mounted: false };
+    this.bike.reset(364, 80);
     this.bike.angle = Math.PI;
 
     // Reset NPCs to starting spots
@@ -327,22 +327,22 @@ export class MissionManager {
   _updateCutscene(dt) {
     this.cutsceneTime += dt;
 
-    // Phase 1 (0..1.45s): Walk out of Sodden Green Station archway to the parked bike on the pavement
-    if (this.cutsceneTime < 1.45) {
-      const p = this.cutsceneTime / 1.45;
+    // Phase 1 (0..1.25s): Step out under the station archway onto the pavement to the parked bike
+    if (this.cutsceneTime < 1.25) {
+      const p = this.cutsceneTime / 1.25;
       this.cutsceneRider.x = 364;
-      this.cutsceneRider.y = 52 + p * 22;
+      this.cutsceneRider.y = 65 + p * 14;
       this.cutsceneRider.heading = Math.PI / 2;
-      this.cutsceneRider.stride += 34 * dt;
+      this.cutsceneRider.stride += 38 * dt;
       this.cutsceneRider.mounted = false;
     }
-    // Phase 2 (1.45..2.25s): Swing onto the e-bike safely on the pavement
-    else if (this.cutsceneTime < 2.25) {
+    // Phase 2 (1.25..2.05s): Swing onto the e-bike safely on the pavement
+    else if (this.cutsceneTime < 2.05) {
       this.cutsceneRider.mounted = true;
       this.bike.x = 364;
-      this.bike.y = 78;
+      this.bike.y = 80;
       this.bike.angle = Math.PI;
-      if (!this.ringPlayed && this.cutsceneTime > 1.85) {
+      if (!this.ringPlayed && this.cutsceneTime > 1.65) {
         this.ringPlayed = true;
         this.audio.playPhoneRing();
       }

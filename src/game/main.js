@@ -7,6 +7,13 @@ import { World } from './world.js';
 import { TrafficManager } from './traffic.js';
 import { DialogueController } from './dialogue.js';
 import { OnePlopInterior, ONE_PLOP_DOOR_OUTSIDE, UPGRADE_CATALOG } from './interior.js';
+import {
+  LockupInterior,
+  LOCKUP_DOOR_OUTSIDE,
+  OUTFIT_CATALOG,
+  BIKE_CATALOG,
+  buildStyledRiderSprites,
+} from './garage.js';
 import { MissionManager } from './mission.js';
 
 const STORAGE_KEY = 'soddenGreen.v2.settings';
@@ -66,7 +73,10 @@ function loadSave() {
   const defaults = {
     wallet: 0,
     activeBike: 'starter',
+    ownedBikes: ['starter'],
     bikes: { starter: defaultBikeStats() },
+    activeOutfit: 'royal_blue',
+    ownedOutfits: ['royal_blue'],
     mission1Done: false,
   };
   try {
@@ -83,10 +93,22 @@ function loadSave() {
     if (!bikes.starter) {
       bikes.starter = normalizeBikeStats(parsed.upgrades);
     }
+    const ownedBikes = Array.isArray(parsed.ownedBikes) && parsed.ownedBikes.length > 0
+      ? Array.from(new Set(['starter', ...parsed.ownedBikes]))
+      : ['starter'];
+    const ownedOutfits = Array.isArray(parsed.ownedOutfits) && parsed.ownedOutfits.length > 0
+      ? Array.from(new Set(['royal_blue', ...parsed.ownedOutfits]))
+      : ['royal_blue'];
+    const activeOutfit = typeof parsed.activeOutfit === 'string' && ownedOutfits.includes(parsed.activeOutfit)
+      ? parsed.activeOutfit
+      : 'royal_blue';
     return {
       wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
-      activeBike,
+      activeBike: ownedBikes.includes(activeBike) ? activeBike : 'starter',
+      ownedBikes,
       bikes,
+      activeOutfit,
+      ownedOutfits,
       mission1Done: Boolean(parsed.mission1Done),
     };
   } catch {
@@ -115,6 +137,7 @@ async function boot() {
   const missionBanner = document.getElementById('mission-banner');
   const missionBannerSub = document.getElementById('mission-banner-sub');
   const shopModal = document.getElementById('shop-modal');
+  const shopTitleEl = document.getElementById('shop-title');
   const shopWalletEl = document.getElementById('shop-wallet');
   const shopItemsEl = document.getElementById('shop-items');
   const shopSubEl = document.getElementById('shop-sub');
@@ -166,14 +189,23 @@ async function boot() {
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
   const interior = new OnePlopInterior(textures);
+  const lockup = new LockupInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
+  bike.bikeModel = saveData.activeBike;
   bike.upgrades = { ...(saveData.bikes[saveData.activeBike] || defaultBikeStats()) };
+
+  let styledSprites = { riderBike: textures.riderBike, riderWalk: textures.riderWalk };
+  function refreshRiderAppearance() {
+    styledSprites = buildStyledRiderSprites(textures, saveData.activeOutfit, saveData.activeBike);
+    world.styledWalk = styledSprites.riderWalk;
+  }
+  refreshRiderAppearance();
 
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
-  let locationMode = 'street'; // 'street' | 'one_plop'
+  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup'
   let settingsOpen = false;
   let shopOpen = false;
   let shake = 0;
@@ -188,12 +220,12 @@ async function boot() {
   }
 
   function showMissionPassedBanner(payout) {
-    missionBannerSub.textContent = `+£${payout.toLocaleString('en-GB')} · CLEAN GETAWAY`;
+    missionBannerSub.textContent = `+£${payout.toLocaleString('en-GB')} · BATESON LOCK-UP UNLOCKED`;
     missionBanner.hidden = true;
     // Force animation restart cleanly
     void missionBanner.offsetWidth;
     missionBanner.hidden = false;
-    bannerTimer = 3.9;
+    bannerTimer = 4.2;
     audio.playMissionPassed();
   }
 
@@ -207,6 +239,10 @@ async function boot() {
     saveData.wallet = mission.wallet;
     saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
     writeSave(saveData);
+  }
+
+  function isLockupUnlocked() {
+    return Boolean(saveData.mission1Done || mission.state === 'complete');
   }
 
   const mission = new MissionManager(world, bike, audio, dialogue, {
@@ -238,8 +274,8 @@ async function boot() {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
-      hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
-      showToast('Head into One Plop right across Mews Backstreet to upgrade your bike!', 4.2);
+      hudObjective.textContent = 'Free Ride · Visit One Plop or your Bateson Lock-Up';
+      showToast('Bateson Lock-Up Garage unlocked! Ride west past Bateson Park to the cul-de-sac.', 4.6);
     },
   });
   mission.wallet = saveData.wallet;
@@ -274,12 +310,48 @@ async function boot() {
     showToast('Back on Mews Backstreet!', 2.0);
   }
 
+  function enterLockup() {
+    locationMode = 'lockup';
+    stage.classList.add('indoor-mode');
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    input.reset();
+    lockup.enter();
+    audio.playShopBell();
+    audio.setIndoorMode(true);
+    showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
+  }
+
+  function exitLockup() {
+    locationMode = 'street';
+    stage.classList.remove('indoor-mode');
+    bike.x = LOCKUP_DOOR_OUTSIDE.x;
+    bike.y = LOCKUP_DOOR_OUTSIDE.y + 14;
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    bike.angle = Math.PI / 2;
+    view.x = bike.x;
+    view.y = bike.y;
+    input.reset();
+    audio.playShopBell();
+    audio.setIndoorMode(false);
+    showToast('Back out in Bateson Cul-de-Sac!', 2.0);
+  }
+
+  function activeBikeName() {
+    const m = BIKE_CATALOG.find((b) => b.id === saveData.activeBike);
+    return m ? m.name : 'Starter E-Bike';
+  }
+
   function renderShopItems(focusMode = 'bench') {
     syncWalletUI();
+    shopTitleEl.textContent = 'ONE PLOP · UPGRADES';
     shopSubEl.textContent =
       focusMode === 'till'
         ? '"Blue Slush or dodgy bike parts, mate? Cash only, no receipts."'
-        : 'Starter E-Bike · +5% per upgrade level (Max Lvl 5)';
+        : `${activeBikeName()} · +5% per upgrade level (Max Lvl 5)`;
 
     shopItemsEl.innerHTML = '';
     for (const item of UPGRADE_CATALOG) {
@@ -351,13 +423,158 @@ async function boot() {
     }
   }
 
+  function renderWardrobeItems() {
+    syncWalletUI();
+    shopTitleEl.textContent = 'BATESON LOCK-UP · WARDROBE';
+    shopSubEl.textContent = 'Fresh London tracksuits · Black balaclava included';
+    shopItemsEl.innerHTML = '';
+
+    for (const outfit of OUTFIT_CATALOG) {
+      const owned = saveData.ownedOutfits.includes(outfit.id);
+      const equipped = saveData.activeOutfit === outfit.id;
+      const effectivePrice = settings.devMode ? 0 : outfit.price;
+      const canAfford = owned || mission.wallet >= effectivePrice;
+
+      const row = document.createElement('div');
+      row.className = `shop-item${equipped ? ' owned' : ''}`;
+
+      const info = document.createElement('div');
+      info.className = 'shop-item-info';
+      info.innerHTML = `
+        <div class="shop-item-top">
+          <span class="swatch-dot" style="background:${outfit.swatch}"></span>
+          <span class="shop-item-name">${outfit.name}</span>
+          ${equipped ? '<span class="shop-item-badge">WEARING</span>' : owned ? '<span class="shop-item-badge">OWNED</span>' : ''}
+        </div>
+        <div class="shop-item-desc">${outfit.desc}</div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `shop-buy-btn${equipped ? ' fitted' : ''}`;
+
+      if (equipped) {
+        btn.textContent = 'EQUIPPED';
+        btn.disabled = true;
+      } else if (owned) {
+        btn.textContent = 'WEAR';
+        btn.addEventListener('click', () => {
+          saveData.activeOutfit = outfit.id;
+          refreshRiderAppearance();
+          audio.playClick();
+          persistProgress();
+          showToast(`Switched into ${outfit.name}!`, 2.4);
+          renderWardrobeItems();
+        });
+      } else {
+        btn.textContent = settings.devMode ? 'FREE' : `£${outfit.price}`;
+        btn.disabled = !canAfford;
+        btn.addEventListener('click', () => {
+          if (mission.wallet < effectivePrice) return;
+          mission.wallet -= effectivePrice;
+          saveData.ownedOutfits.push(outfit.id);
+          saveData.activeOutfit = outfit.id;
+          refreshRiderAppearance();
+          audio.playCash();
+          syncWalletUI();
+          persistProgress();
+          showToast(`Bought & equipped ${outfit.name}!`, 2.8);
+          renderWardrobeItems();
+        });
+      }
+
+      row.appendChild(info);
+      row.appendChild(btn);
+      shopItemsEl.appendChild(row);
+    }
+  }
+
+  function renderBikeBayItems() {
+    syncWalletUI();
+    shopTitleEl.textContent = 'BATESON LOCK-UP · BIKE BAY';
+    shopSubEl.textContent = 'Buy faster e-bikes & swap rides · Each bike keeps its own One Plop upgrades';
+    shopItemsEl.innerHTML = '';
+
+    for (const model of BIKE_CATALOG) {
+      const owned = saveData.ownedBikes.includes(model.id);
+      const active = saveData.activeBike === model.id;
+      const effectivePrice = settings.devMode ? 0 : model.price;
+      const canAfford = owned || mission.wallet >= effectivePrice;
+      const stats = saveData.bikes[model.id] || defaultBikeStats();
+      const totalLvls = stats.motor + stats.torque + stats.battery + stats.tyres;
+
+      const row = document.createElement('div');
+      row.className = `shop-item${active ? ' owned' : ''}`;
+
+      const info = document.createElement('div');
+      info.className = 'shop-item-info';
+      info.innerHTML = `
+        <div class="shop-item-top">
+          <span class="swatch-dot" style="background:${model.swatch}"></span>
+          <span class="shop-item-name">${model.name}</span>
+          <span class="shop-item-badge">${active ? 'RIDING' : model.badge}</span>
+        </div>
+        <div class="pip-row"><span class="pip-label">${model.stats}${owned ? ` · ${totalLvls}/20 Upgrades` : ''}</span></div>
+        <div class="shop-item-desc">${model.desc}</div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `shop-buy-btn${active ? ' fitted' : ''}`;
+
+      if (active) {
+        btn.textContent = 'ACTIVE';
+        btn.disabled = true;
+      } else if (owned) {
+        btn.textContent = 'RIDE';
+        btn.addEventListener('click', () => {
+          saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
+          saveData.activeBike = model.id;
+          if (!saveData.bikes[model.id]) saveData.bikes[model.id] = defaultBikeStats();
+          bike.bikeModel = model.id;
+          bike.upgrades = { ...saveData.bikes[model.id] };
+          refreshRiderAppearance();
+          audio.playClick();
+          persistProgress();
+          showToast(`Swapped to ${model.name}!`, 2.6);
+          renderBikeBayItems();
+        });
+      } else {
+        btn.textContent = settings.devMode ? 'FREE' : `£${model.price}`;
+        btn.disabled = !canAfford;
+        btn.addEventListener('click', () => {
+          if (mission.wallet < effectivePrice) return;
+          mission.wallet -= effectivePrice;
+          saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
+          saveData.ownedBikes.push(model.id);
+          saveData.activeBike = model.id;
+          saveData.bikes[model.id] = defaultBikeStats();
+          bike.bikeModel = model.id;
+          bike.upgrades = { ...saveData.bikes[model.id] };
+          refreshRiderAppearance();
+          audio.playCash();
+          syncWalletUI();
+          persistProgress();
+          showToast(`Bought ${model.name}! Take it to One Plop to tune it up!`, 3.2);
+          renderBikeBayItems();
+        });
+      }
+
+      row.appendChild(info);
+      row.appendChild(btn);
+      shopItemsEl.appendChild(row);
+    }
+  }
+
   function openShop(focusMode = 'bench') {
     audio.playClick();
     shopOpen = true;
     input.reset();
     touchLayer.hidden = true;
     talkPrompt.hidden = true;
-    renderShopItems(focusMode);
+    if (focusMode === 'wardrobe') renderWardrobeItems();
+    else if (focusMode === 'bikes') renderBikeBayItems();
+    else renderShopItems(focusMode);
     shopModal.hidden = false;
   }
 
@@ -444,8 +661,8 @@ async function boot() {
     applySettings();
     showToast(
       settings.devMode
-        ? 'Dev Mode ON — all One Plop upgrades are FREE!'
-        : 'Dev Mode OFF — normal upgrade prices restored.',
+        ? 'Dev Mode ON — upgrades, outfits & bikes are FREE!'
+        : 'Dev Mode OFF — normal prices restored.',
       2.6
     );
   });
@@ -454,11 +671,16 @@ async function boot() {
     audio.playClick();
     saveData.wallet = 0;
     saveData.activeBike = 'starter';
+    saveData.ownedBikes = ['starter'];
     saveData.bikes = { starter: defaultBikeStats() };
+    saveData.activeOutfit = 'royal_blue';
+    saveData.ownedOutfits = ['royal_blue'];
     saveData.mission1Done = false;
     mission.wallet = 0;
+    bike.bikeModel = 'starter';
     bike.upgrades = defaultBikeStats();
     bike.slushTimer = 0;
+    refreshRiderAppearance();
     writeSave(saveData);
     syncWalletUI();
     closeSettings();
@@ -509,7 +731,7 @@ async function boot() {
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
+        hudObjective.textContent = 'Free Ride · Visit One Plop or your Bateson Lock-Up';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -546,6 +768,11 @@ async function boot() {
     return Math.hypot(bike.x - ONE_PLOP_DOOR_OUTSIDE.x, bike.y - ONE_PLOP_DOOR_OUTSIDE.y) < 34;
   }
 
+  function isNearLockupDoor() {
+    if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
+    return Math.hypot(bike.x - LOCKUP_DOOR_OUTSIDE.x, bike.y - LOCKUP_DOOR_OUTSIDE.y) < 38;
+  }
+
   function handleContextAction() {
     if (locationMode === 'one_plop') {
       const p = interior.getActivePrompt();
@@ -561,10 +788,32 @@ async function boot() {
       return false;
     }
 
+    if (locationMode === 'lockup') {
+      const p = lockup.getActivePrompt();
+      if (!p) return false;
+      if (p.id === 'exit') {
+        exitLockup();
+        return true;
+      }
+      if (p.id === 'wardrobe' || p.id === 'bikes') {
+        openShop(p.id);
+        return true;
+      }
+      return false;
+    }
+
     if (mission.triggerAction()) return true;
 
     if (isNearOnePlopDoor() && bike.speed < 36) {
       enterOnePlop();
+      return true;
+    }
+    if (isNearLockupDoor() && bike.speed < 36) {
+      if (isLockupUnlocked()) {
+        enterLockup();
+        return true;
+      }
+      showToast("Padlocked tight — finish Leroy's job first to get the keys!", 2.8);
       return true;
     }
     return false;
@@ -634,11 +883,12 @@ async function boot() {
       ctx.restore();
     }
 
-    if (textures.riderBike) {
+    const bikeSprite = styledSprites.riderBike || textures.riderBike;
+    if (bikeSprite) {
       ctx.save();
       ctx.translate(bx, by);
       ctx.rotate(bike.angle);
-      ctx.drawImage(textures.riderBike, -20, -13, 40, 26);
+      ctx.drawImage(bikeSprite, -20, -13, 40, 26);
       ctx.restore();
       return;
     }
@@ -658,15 +908,16 @@ async function boot() {
   }
 
   function updateHUD() {
-    if (locationMode === 'one_plop') {
+    if (locationMode === 'one_plop' || locationMode === 'lockup') {
       hudSpeed.textContent = '0';
-      hudZone.textContent = 'ONE PLOP · INTERIOR';
+      hudZone.textContent =
+        locationMode === 'lockup' ? 'BATESON LOCK-UP · SAFE HOUSE' : 'ONE PLOP · INTERIOR';
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
       chaseHud.hidden = true;
 
       if (!settingsOpen && !shopOpen) {
-        const p = interior.getActivePrompt();
+        const p = locationMode === 'lockup' ? lockup.getActivePrompt() : interior.getActivePrompt();
         if (p) {
           talkPrompt.hidden = false;
           talkPromptLabel.textContent = p.label;
@@ -707,6 +958,14 @@ async function boot() {
         talkPrompt.hidden = false;
         talkPromptLabel.textContent =
           bike.speed < 36 ? 'ENTER ONE PLOP' : 'SLOW DOWN TO ENTER ONE PLOP';
+      } else if (isNearLockupDoor()) {
+        talkPrompt.hidden = false;
+        if (!isLockupUnlocked()) {
+          talkPromptLabel.textContent = "LOCKED · FINISH LEROY'S JOB FIRST";
+        } else {
+          talkPromptLabel.textContent =
+            bike.speed < 36 ? 'ENTER BATESON LOCK-UP' : 'SLOW DOWN TO ENTER LOCK-UP';
+        }
       } else {
         talkPrompt.hidden = true;
       }
@@ -733,6 +992,11 @@ async function boot() {
       if (locationMode === 'one_plop') {
         const inp = input.getState();
         interior.update(dt, inp);
+        audio.updateBike(bike, false);
+        updateHUD();
+      } else if (locationMode === 'lockup') {
+        const inp = input.getState();
+        lockup.update(dt, inp);
         audio.updateBike(bike, false);
         updateHUD();
       } else if (dialogue.active) {
@@ -783,10 +1047,14 @@ async function boot() {
       audio.updateBike(bike, false);
     }
 
-    if (locationMode === 'one_plop') {
-      const anchors = interior.draw(ctx, t, world);
+    if (locationMode === 'one_plop' || locationMode === 'lockup') {
+      const isLockup = locationMode === 'lockup';
+      const anchors = isLockup ? lockup.draw(ctx, t, world) : interior.draw(ctx, t, world);
       if (screen === 'play' && !shopOpen && !settingsOpen) {
         shopLabels.hidden = false;
+        lblTill.textContent = isLockup ? 'WARDROBE' : 'TILL';
+        lblUpgrades.textContent = isLockup ? 'BIKES' : 'UPGRADES';
+        lblExit.textContent = 'EXIT';
         const rect = canvas.getBoundingClientRect();
         const sRect = stage.getBoundingClientRect();
         const offX = rect.left - sRect.left;
@@ -796,8 +1064,8 @@ async function boot() {
           el.style.top = `${offY + a.ny * rect.height}px`;
           el.classList.toggle('active', a.active);
         };
-        place(lblTill, anchors.till);
-        place(lblUpgrades, anchors.upgrades);
+        place(lblTill, isLockup ? anchors.wardrobe : anchors.till);
+        place(lblUpgrades, isLockup ? anchors.bikes : anchors.upgrades);
         place(lblExit, anchors.exit);
       } else {
         shopLabels.hidden = true;
@@ -875,8 +1143,21 @@ async function boot() {
         ONE_PLOP_DOOR_OUTSIDE.x,
         ONE_PLOP_DOOR_OUTSIDE.y - 4,
         t,
-        isNearOnePlopDoor()
+        isNearOnePlopDoor(),
+        '#4de0b8',
+        '77, 224, 184'
       );
+      if (isLockupUnlocked()) {
+        world.drawEntranceBeacon(
+          ctx,
+          LOCKUP_DOOR_OUTSIDE.x,
+          LOCKUP_DOOR_OUTSIDE.y - 4,
+          t,
+          isNearLockupDoor(),
+          '#f6c445',
+          '246, 196, 69'
+        );
+      }
     }
     traffic.drawHeadlights(ctx);
     world.drawAtmosphere(ctx, view, dt, bike);
