@@ -94,6 +94,7 @@ export class TrafficManager {
       roofColor: kind === 'van' ? '#d4423b' : kind === 'cab' ? '#282f3a' : roofColor,
       hornCooldown: 0,
       nearMissCooldown: 0,
+      nearMissCandidate: false,
     };
   }
 
@@ -143,7 +144,7 @@ export class TrafficManager {
       const diff = wrapAng(sample.angle - v.angle);
       v.angle = wrapAng(v.angle + diff * Math.min(1, dt * 8));
 
-      // Bike vs Vehicle bumper collision & Near-Miss detection
+      // Bike vs Vehicle bumper collision & Clean-Pass Near-Miss detection
       if (playerActive) {
         const dx = bike.x - v.x;
         const dy = bike.y - v.y;
@@ -154,9 +155,13 @@ export class TrafficManager {
 
         const halfL = v.length / 2 + bike.radius - 1;
         const halfW = v.width / 2 + bike.radius - 1;
+        const inCloseZone = Math.abs(lx) < halfL + 12 && Math.abs(ly) < halfW + 12;
 
         if (Math.abs(lx) < halfL && Math.abs(ly) < halfW) {
-          // Soft elastic bounce off the bumper
+          // Soft elastic bounce off the bumper — immediately cancels any pending near-miss!
+          v.nearMissCandidate = false;
+          v.nearMissCooldown = 2.8;
+
           const penX = halfL - Math.abs(lx);
           const penY = halfW - Math.abs(ly);
           let pushLx = 0;
@@ -174,23 +179,24 @@ export class TrafficManager {
           const len = Math.hypot(wx, wy) || 1;
           bike.vx = (wx / len) * Math.max(45, bike.speed * 0.55);
           bike.vy = (wy / len) * Math.max(45, bike.speed * 0.55);
-          v.nearMissCooldown = 2.0;
 
           if (v.hornCooldown <= 0) {
             v.hornCooldown = 2.2;
             if (callbacks.onHorn) callbacks.onHorn();
           }
           if (callbacks.onBump) callbacks.onBump(0.85);
-        } else if (
-          v.nearMissCooldown <= 0 &&
-          bike.speed > 78 &&
-          Math.abs(lx) < halfL + 13 &&
-          Math.abs(ly) < halfW + 13
-        ) {
+        } else if (inCloseZone && v.nearMissCooldown <= 0 && bike.speed > 78) {
+          // Arm candidate while closely passing at speed — do NOT pay out yet!
+          v.nearMissCandidate = true;
+        } else if (!inCloseZone && v.nearMissCandidate) {
+          // Cleanly cleared the vehicle without hitting it -> award Near-Miss!
+          v.nearMissCandidate = false;
           v.nearMissCooldown = 3.5;
-          this.popups.push({ x: bike.x, y: bike.y - 16, text: 'NEAR MISS +£15', life: 1.25 });
-          if (callbacks.onNearMiss) callbacks.onNearMiss(15);
+          this.popups.push({ x: bike.x, y: bike.y - 16, text: 'NEAR MISS +£5 & BOOST', life: 1.25 });
+          if (callbacks.onNearMiss) callbacks.onNearMiss(5);
         }
+      } else {
+        v.nearMissCandidate = false;
       }
     }
 

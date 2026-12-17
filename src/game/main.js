@@ -28,7 +28,7 @@ function loadImages(assetMap) {
 }
 
 function loadSettings() {
-  const defaults = { steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85 };
+  const defaults = { steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -125,6 +125,7 @@ async function boot() {
   const setMusicBtn = document.getElementById('set-music');
   const setOpacityInput = document.getElementById('set-opacity');
   const setOpacityVal = document.getElementById('set-opacity-val');
+  const setDevModeBtn = document.getElementById('set-devmode');
 
   if (EMBEDDED_ASSETS.menuBg) {
     titleScreen.style.backgroundImage = `url("${EMBEDDED_ASSETS.menuBg}")`;
@@ -246,7 +247,8 @@ async function boot() {
     shopItemsEl.innerHTML = '';
     for (const item of UPGRADE_CATALOG) {
       const owned = !item.consumable && Boolean(bike.upgrades[item.id]);
-      const canAfford = mission.wallet >= item.price;
+      const effectivePrice = settings.devMode ? 0 : item.price;
+      const canAfford = mission.wallet >= effectivePrice;
 
       const row = document.createElement('div');
       row.className = `shop-item${owned ? ' owned' : ''}`;
@@ -269,11 +271,11 @@ async function boot() {
         btn.textContent = 'FITTED';
         btn.disabled = true;
       } else {
-        btn.textContent = `£${item.price}`;
+        btn.textContent = settings.devMode ? 'FREE' : `£${item.price}`;
         btn.disabled = !canAfford;
         btn.addEventListener('click', () => {
-          if (mission.wallet < item.price) return;
-          mission.wallet -= item.price;
+          if (mission.wallet < effectivePrice) return;
+          mission.wallet -= effectivePrice;
           if (item.consumable) {
             bike.boostEnergy = 1;
             bike.slushTimer = 45;
@@ -332,6 +334,8 @@ async function boot() {
     setMusicBtn.classList.toggle('on', settings.music);
     setOpacityInput.value = String(settings.touchOpacity);
     setOpacityVal.textContent = `${settings.touchOpacity}%`;
+    setDevModeBtn.textContent = settings.devMode ? 'ON' : 'OFF';
+    setDevModeBtn.classList.toggle('on', settings.devMode);
     saveSettings(settings);
   }
 
@@ -377,6 +381,19 @@ async function boot() {
   setOpacityInput.addEventListener('input', () => {
     settings.touchOpacity = Number(setOpacityInput.value);
     applySettings();
+  });
+
+  setDevModeBtn.addEventListener('click', () => {
+    audio.unlock();
+    audio.playClick();
+    settings.devMode = !settings.devMode;
+    applySettings();
+    showToast(
+      settings.devMode
+        ? 'Dev Mode ON — all One Plop upgrades are FREE!'
+        : 'Dev Mode OFF — normal upgrade prices restored.',
+      2.6
+    );
   });
 
   btnResetSave.addEventListener('click', () => {
@@ -693,7 +710,7 @@ async function boot() {
           },
           onNearMiss: (bonus) => {
             mission.wallet += bonus;
-            bike.boostEnergy = Math.min(1, bike.boostEnergy + 0.18);
+            bike.boostEnergy = Math.min(1, bike.boostEnergy + 0.25);
             audio.playNearMiss();
             syncWalletUI();
             persistProgress();
