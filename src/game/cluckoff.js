@@ -16,7 +16,6 @@ export const DELIVERY_SPOTS = [
   { id: 'bateson_4', name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
   { id: 'bateson_12', name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
   { id: 'bateson_20', name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
-  { id: 'bateson_28', name: 'No. 28 Bateson Road', x: -404, y: 74, doorX: -404, doorY: 62 },
   { id: 'bateson_44', name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
   // Bateson Park Terrace
   { id: 'bateson_park', name: 'Bateson Park Terraces', x: -176, y: 334, doorX: -176, doorY: 323 },

@@ -5,7 +5,15 @@ import { InputManager } from '../engine/input.js';
 import { BikePhysics } from './physics.js';
 import { World } from './world.js';
 import { TrafficManager } from './traffic.js';
-import { DialogueController } from './dialogue.js';
+import {
+  DialogueController,
+  LEROY_HOUSE_CALL_SCRIPT,
+  LEROY_M2_BRIEF_SCRIPT,
+  M2_PARK_DROP_SCRIPT,
+  M2_ALLEY_DROP_SCRIPT,
+  LEROY_M2_PAYOUT_SCRIPT,
+  LEROY_IDLE_SCRIPT,
+} from './dialogue.js';
 import { OnePlopInterior, ONE_PLOP_DOOR_OUTSIDE, UPGRADE_CATALOG } from './interior.js';
 import {
   LockupInterior,
@@ -19,6 +27,12 @@ import {
   CLUCK_OFF_DOOR_OUTSIDE,
   DeliveryManager,
 } from './cluckoff.js';
+import {
+  LeroyInterior,
+  LEROY_DOOR_OUTSIDE,
+  GreenRunMission,
+} from './leroy.js';
+import { MinimapRenderer } from './minimap.js';
 import { MissionManager } from './mission.js';
 
 const STORAGE_KEY = 'soddenGreen.v2.settings';
@@ -83,6 +97,8 @@ function loadSave() {
     activeOutfit: 'royal_blue',
     ownedOutfits: ['royal_blue'],
     mission1Done: false,
+    leroyCalled: false,
+    mission2Done: false,
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -115,6 +131,8 @@ function loadSave() {
       activeOutfit,
       ownedOutfits,
       mission1Done: Boolean(parsed.mission1Done),
+      leroyCalled: Boolean(parsed.leroyCalled),
+      mission2Done: Boolean(parsed.mission2Done),
     };
   } catch {
     return defaults;
@@ -150,6 +168,13 @@ async function boot() {
   const btnCloseShop = document.getElementById('btn-close-shop');
 
   const hud = document.getElementById('hud');
+  const minimapBox = document.getElementById('minimap-box');
+  const minimapCanvas = document.getElementById('minimap-canvas');
+  const fullmapModal = document.getElementById('fullmap-modal');
+  const fullmapCanvas = document.getElementById('fullmap-canvas');
+  const legLockup = document.getElementById('leg-lockup');
+  const legLeroy = document.getElementById('leg-leroy');
+
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
   const chasePct = document.getElementById('chase-pct');
@@ -202,6 +227,10 @@ async function boot() {
   const interior = new OnePlopInterior(textures);
   const lockup = new LockupInterior(textures);
   const cluckOff = new CluckOffInterior(textures);
+  const leroyHouse = new LeroyInterior(textures);
+  const greenRun = new GreenRunMission();
+  greenRun.syncFromSave(saveData);
+  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas);
   const delivery = new DeliveryManager();
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
@@ -218,9 +247,10 @@ async function boot() {
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
-  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup' | 'cluck_off'
+  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup' | 'cluck_off' | 'leroy_house'
   let settingsOpen = false;
   let shopOpen = false;
+  let fullMapOpen = false;
   let shake = 0;
   let toastTimer = 0;
   let bannerTimer = 0;
@@ -288,6 +318,43 @@ async function boot() {
     return Boolean(saveData.mission1Done || mission.state === 'complete');
   }
 
+  function syncLeroyWorldPresence() {
+    if (world.npcs[1]) {
+      world.npcs[1].hidden = Boolean(saveData.mission1Done || mission.state === 'complete');
+    }
+  }
+
+  function openFullMap() {
+    if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || dialogue.active) return;
+    audio.unlock();
+    audio.playClick();
+    fullMapOpen = true;
+    fullmapModal.hidden = false;
+    legLockup.hidden = !isLockupUnlocked();
+    legLeroy.hidden = !greenRun.isHouseUnlocked();
+    input.reset();
+    touchLayer.hidden = true;
+  }
+
+  function closeFullMap() {
+    if (!fullMapOpen) return;
+    audio.playClick();
+    fullMapOpen = false;
+    fullmapModal.hidden = true;
+    if (screen === 'play' && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked() && !dialogue.active) {
+      touchLayer.hidden = false;
+    }
+  }
+
+  minimapBox.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openFullMap();
+  });
+
+  fullmapModal.addEventListener('click', () => {
+    closeFullMap();
+  });
+
   const mission = new MissionManager(world, bike, audio, dialogue, {
     onObjective: (text) => {
       hudObjective.textContent = text;
@@ -306,14 +373,16 @@ async function boot() {
       setInteractPrompt(null);
     },
     onUnlockInput: () => {
-      if (screen === 'play' && !settingsOpen && !shopOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
     },
     onMissionComplete: (payout) => {
       saveData.mission1Done = true;
+      greenRun.onMission1Completed();
+      syncLeroyWorldPresence();
       persistProgress();
-      if (screen === 'play' && !settingsOpen && !shopOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
@@ -322,6 +391,7 @@ async function boot() {
     },
   });
   mission.wallet = saveData.wallet;
+  syncLeroyWorldPresence();
 
   function enterOnePlop() {
     locationMode = 'one_plop';
@@ -418,6 +488,46 @@ async function boot() {
       showToast(`Hot order! Deliver to ${delivery.active.spot.name} before it goes cold!`, 3.4);
     } else {
       showToast('Back on Sodden Green High Street!', 2.0);
+    }
+  }
+
+  function enterLeroyHouse() {
+    locationMode = 'leroy_house';
+    stage.classList.add('indoor-mode');
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    input.reset();
+    leroyHouse.enter();
+    audio.playShopBell();
+    audio.setIndoorMode(true);
+    if (greenRun.status === 'invite_open') {
+      showToast("Walk up to Leroy's CCTV desk to hear the job!", 3.2);
+    } else if (greenRun.status === 'return_cash') {
+      showToast("Walk up to Leroy's desk to hand in the £550 cash!", 3.2);
+    } else {
+      showToast("Welcome to Leroy's House — No. 28 Bateson Rd.", 2.6);
+    }
+  }
+
+  function exitLeroyHouse() {
+    locationMode = 'street';
+    stage.classList.remove('indoor-mode');
+    bike.x = LEROY_DOOR_OUTSIDE.x;
+    bike.y = LEROY_DOOR_OUTSIDE.y + 10;
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    bike.angle = Math.PI / 2;
+    view.x = bike.x;
+    view.y = bike.y;
+    input.reset();
+    audio.playShopBell();
+    audio.setIndoorMode(false);
+    if (greenRun.status === 'active_drops') {
+      showToast('Check your radar — drop the bags in Bateson Park & Cluck Off Alley!', 3.6);
+    } else {
+      showToast('Back out on Bateson Road!', 2.0);
     }
   }
 
@@ -757,6 +867,9 @@ async function boot() {
     saveData.activeOutfit = 'royal_blue';
     saveData.ownedOutfits = ['royal_blue'];
     saveData.mission1Done = false;
+    saveData.leroyCalled = false;
+    saveData.mission2Done = false;
+    greenRun.syncFromSave(saveData);
     mission.wallet = 0;
     delivery.cancel();
     deliveryHud.hidden = true;
@@ -767,6 +880,7 @@ async function boot() {
     writeSave(saveData);
     syncWalletUI();
     closeSettings();
+    closeFullMap();
     hideBannerImmediate();
     shopOpen = false;
     shopModal.hidden = true;
@@ -778,6 +892,7 @@ async function boot() {
     hud.hidden = false;
     touchLayer.hidden = true;
     mission.startFreshStory();
+    syncLeroyWorldPresence();
     view.x = 364;
     view.y = 92;
     showToast('Save data cleared — starting fresh!', 2.6);
@@ -785,6 +900,7 @@ async function boot() {
 
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
+    closeFullMap();
     hideBannerImmediate();
     delivery.cancel();
     deliveryHud.hidden = true;
@@ -798,6 +914,7 @@ async function boot() {
     hud.hidden = false;
     touchLayer.hidden = true;
     mission.startFreshStory();
+    if (world.npcs[1]) world.npcs[1].hidden = false;
     view.x = 364;
     view.y = 92;
   });
@@ -811,20 +928,26 @@ async function boot() {
     if (mission.state === 'idle') {
       if (saveData.mission1Done) {
         mission.state = 'complete';
+        greenRun.syncFromSave(saveData);
+        syncLeroyWorldPresence();
         bike.reset(324, 376);
         bike.angle = Math.PI;
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
+        hudObjective.textContent =
+          greenRun.status === 'invite_open'
+            ? "Visit Leroy's House (L) on Bateson Rd"
+            : 'Free Ride · Cluck Off / One Plop / Lock-Up';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
         mission.startFreshStory();
+        syncLeroyWorldPresence();
         view.x = 364;
         view.y = 92;
       }
-    } else if (!mission.isPlayerControlLocked() && !shopOpen) {
+    } else if (!mission.isPlayerControlLocked() && !shopOpen && !fullMapOpen) {
       touchLayer.hidden = false;
     }
   });
@@ -838,6 +961,8 @@ async function boot() {
     input.reset();
     dialogue.close();
     hideBannerImmediate();
+    fullMapOpen = false;
+    fullmapModal.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
@@ -862,6 +987,12 @@ async function boot() {
   function isNearCluckOffDoor() {
     if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - CLUCK_OFF_DOOR_OUTSIDE.x, bike.y - CLUCK_OFF_DOOR_OUTSIDE.y) < 36;
+  }
+
+  function isNearLeroyDoor() {
+    if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
+    if (!greenRun.isHouseUnlocked()) return false;
+    return Math.hypot(bike.x - LEROY_DOOR_OUTSIDE.x, bike.y - LEROY_DOOR_OUTSIDE.y) < 36;
   }
 
   function handleContextAction() {
@@ -906,6 +1037,11 @@ async function boot() {
           return true;
         }
         if (mission.state === 'complete') {
+          if (greenRun.isActiveJob()) {
+            audio.playClick();
+            showToast("Finish Leroy's drop run first, then pop back for chicken shifts!", 3.0);
+            return true;
+          }
           if (delivery.active) {
             audio.playClick();
             showToast(`Order already hot! Head outside & deliver to ${delivery.active.spot.name}.`, 3.0);
@@ -924,6 +1060,106 @@ async function boot() {
       return false;
     }
 
+    if (locationMode === 'leroy_house') {
+      const p = leroyHouse.getActivePrompt(greenRun.status);
+      if (!p) return false;
+      if (p.id === 'exit') {
+        exitLeroyHouse();
+        return true;
+      }
+      if (p.id === 'desk') {
+        if (greenRun.status === 'invite_open') {
+          input.reset();
+          touchLayer.hidden = true;
+          setInteractPrompt(null);
+          dialogue.start(
+            LEROY_M2_BRIEF_SCRIPT,
+            () => {
+              greenRun.startDrops();
+              hudObjective.textContent = greenRun.getObjectiveText();
+              if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+                touchLayer.hidden = false;
+              }
+              showToast('Two bags picked up! Check your map for Bateson Park & Cluck Off Alley.', 3.8);
+            },
+            'TAKE BAGS'
+          );
+          return true;
+        }
+        if (greenRun.status === 'active_drops') {
+          audio.playClick();
+          const rem = greenRun.getRemainingDrops().length;
+          showToast(`Still got ${rem} drop${rem === 1 ? '' : 's'} left — check the green pins on your map!`, 3.0);
+          return true;
+        }
+        if (greenRun.status === 'return_cash') {
+          input.reset();
+          touchLayer.hidden = true;
+          setInteractPrompt(null);
+          dialogue.start(
+            LEROY_M2_PAYOUT_SCRIPT,
+            () => {
+              const { payout } = greenRun.completeAtLeroy();
+              mission.wallet += payout;
+              saveData.mission2Done = true;
+              syncWalletUI();
+              persistProgress();
+              if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+                touchLayer.hidden = false;
+              }
+              showBanner('MISSION PASSED', `+£${payout} · LEROY'S CUT`, 3.6, { slim: false, sfx: 'mission' });
+              hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
+            },
+            'TAKE CUT'
+          );
+          return true;
+        }
+        input.reset();
+        touchLayer.hidden = true;
+        setInteractPrompt(null);
+        dialogue.start(
+          LEROY_IDLE_SCRIPT,
+          () => {
+            if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+              touchLayer.hidden = false;
+            }
+          },
+          'LATER'
+        );
+        return true;
+      }
+      return false;
+    }
+
+    // Active Mission 2 weed drop-off to customer
+    const nearM2Drop = greenRun.getNearbyDrop(bike);
+    if (nearM2Drop && bike.speed < 48) {
+      input.reset();
+      touchLayer.hidden = true;
+      setInteractPrompt(null);
+      const script = nearM2Drop.id === 'park' ? M2_PARK_DROP_SCRIPT : M2_ALLEY_DROP_SCRIPT;
+      dialogue.start(
+        script,
+        () => {
+          const res = greenRun.completeDrop(nearM2Drop.id);
+          if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+            touchLayer.hidden = false;
+          }
+          if (res) {
+            hudObjective.textContent = greenRun.getObjectiveText();
+            if (res.remaining > 0) {
+              showBanner('BAG DROPPED', `£${res.drop.cash} COLLECTED · 1 LEFT`, 2.6, { slim: true, sfx: 'delivery' });
+            } else {
+              showBanner('ALL DROPPED', `RETURN £${res.cashHeld} TO LEROY`, 3.0, { slim: true, sfx: 'delivery' });
+              showToast("All cash collected! Head back to Leroy's House (L) on Bateson Rd.", 3.6);
+            }
+          }
+        },
+        'HAND OVER'
+      );
+      return true;
+    }
+
     // Active Cluck Off doorstep delivery drop-off
     if (delivery.isNearCustomer(bike) && bike.speed < 48) {
       const res = delivery.completeDelivery();
@@ -933,13 +1169,20 @@ async function boot() {
         persistProgress();
         const tipPart = res.tip > 0 ? ` (+£${res.tip} TIP)` : '';
         showBanner('DELIVERED', `+£${res.total}${tipPart}`, 2.8, { slim: true, sfx: 'delivery' });
-        hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
+        hudObjective.textContent =
+          greenRun.status === 'invite_open'
+            ? "Visit Leroy's House (L) on Bateson Rd"
+            : 'Free Ride · Cluck Off / One Plop / Lock-Up';
         return true;
       }
     }
 
     if (mission.triggerAction()) return true;
 
+    if (isNearLeroyDoor() && bike.speed < 44) {
+      enterLeroyHouse();
+      return true;
+    }
     if (isNearCluckOffDoor() && bike.speed < 44) {
       enterCluckOff();
       return true;
@@ -964,10 +1207,19 @@ async function boot() {
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'escape') {
+      if (fullMapOpen) { closeFullMap(); return; }
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
     }
     if (screen !== 'play' || settingsOpen || shopOpen) return;
+
+    if (k === 'm' && locationMode === 'street' && !dialogue.active) {
+      e.preventDefault();
+      if (fullMapOpen) closeFullMap();
+      else openFullMap();
+      return;
+    }
+    if (fullMapOpen) return;
 
     if (dialogue.active) {
       if (k === 'e' || k === 'enter' || k === ' ') {
@@ -1061,26 +1313,35 @@ async function boot() {
   }
 
   function updateHUD() {
-    if (locationMode === 'one_plop' || locationMode === 'lockup' || locationMode === 'cluck_off') {
+    if (
+      locationMode === 'one_plop' ||
+      locationMode === 'lockup' ||
+      locationMode === 'cluck_off' ||
+      locationMode === 'leroy_house'
+    ) {
       hudSpeed.textContent = '0';
       hudZone.textContent =
         locationMode === 'lockup'
           ? 'BATESON LOCK-UP · SAFE HOUSE'
           : locationMode === 'cluck_off'
             ? 'CLUCK OFF · TAKEAWAY'
-            : 'ONE PLOP · INTERIOR';
+            : locationMode === 'leroy_house'
+              ? "LEROY'S HOUSE · BATESON"
+              : 'ONE PLOP · INTERIOR';
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
       chaseHud.hidden = true;
       deliveryHud.hidden = true;
 
-      if (!dialogue.active && !settingsOpen && !shopOpen) {
+      if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen) {
         const p =
           locationMode === 'lockup'
             ? lockup.getActivePrompt()
             : locationMode === 'cluck_off'
               ? cluckOff.getActivePrompt(mission.state, Boolean(delivery.active))
-              : interior.getActivePrompt();
+              : locationMode === 'leroy_house'
+                ? leroyHouse.getActivePrompt(greenRun.status)
+                : interior.getActivePrompt();
         if (p) {
           setInteractPrompt(p.verb || 'USE', p.sub || '');
         } else {
@@ -1114,12 +1375,17 @@ async function boot() {
     updateDeliveryHUD();
 
     // Strictly contextual Interact button: ONLY appears when tapping it will actually perform an action!
-    if (!dialogue.active && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked()) {
+    if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
-      if (delivery.isNearCustomer(bike) && bike.speed < 48) {
+      const nearM2Drop = greenRun.getNearbyDrop(bike);
+      if (nearM2Drop && bike.speed < 48) {
+        setInteractPrompt('DROP OFF', nearM2Drop.id === 'park' ? 'PARK BUYER' : 'ALLEY BUYER');
+      } else if (delivery.isNearCustomer(bike) && bike.speed < 48) {
         setInteractPrompt('DELIVER', 'DROP OFF');
       } else if (mPrompt && mPrompt.ready) {
         setInteractPrompt(mPrompt.verb || 'ACT', mPrompt.sub || '');
+      } else if (isNearLeroyDoor() && bike.speed < 44) {
+        setInteractPrompt('ENTER', "LEROY'S");
       } else if (isNearCluckOffDoor() && bike.speed < 44) {
         setInteractPrompt('ENTER', 'CLUCK OFF');
       } else if (isNearOnePlopDoor() && bike.speed < 44) {
@@ -1132,6 +1398,31 @@ async function boot() {
     } else {
       setInteractPrompt(null);
     }
+  }
+
+  function buildMinimapTargets() {
+    const out = [];
+    const m1 = mission.getObjectiveMarker();
+    if (m1) {
+      out.push({ x: m1.x, y: m1.y, color: m1.color || '#f6c445', dot: true });
+      return out;
+    }
+    const del = delivery.getObjectiveMarker();
+    if (del) {
+      out.push({ x: del.x, y: del.y, color: '#ff9d3b', dot: true });
+      return out;
+    }
+    const m2Targets = greenRun.getActiveTargets();
+    if (m2Targets.length > 0) {
+      for (const tg of m2Targets) {
+        out.push({ x: tg.x, y: tg.y, color: tg.color, dot: greenRun.status === 'active_drops' });
+      }
+      return out;
+    }
+    if (greenRun.status === 'invite_open') {
+      out.push({ x: LEROY_DOOR_OUTSIDE.x, y: LEROY_DOOR_OUTSIDE.y, color: '#c084fc', dot: false });
+    }
+    return out;
   }
 
   applySettings();
@@ -1148,7 +1439,7 @@ async function boot() {
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
     }
 
-    if (screen === 'play' && !settingsOpen && !shopOpen) {
+    if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
       if (dialogue.active) {
         dialogue.update(dt);
         if (locationMode === 'street') {
@@ -1171,6 +1462,11 @@ async function boot() {
         cluckOff.update(dt, inp);
         audio.updateBike(bike, false);
         updateHUD();
+      } else if (locationMode === 'leroy_house') {
+        const inp = input.getState();
+        leroyHouse.update(dt, inp);
+        audio.updateBike(bike, false);
+        updateHUD();
       } else {
         if (!mission.isPlayerControlLocked()) {
           const inp = input.getState();
@@ -1184,6 +1480,33 @@ async function boot() {
         }
         mission.update(dt);
         delivery.update(dt);
+
+        // Trigger Leroy's phone call inviting you to his Bateson House once Mission 1 is complete
+        const canRingLeroy =
+          mission.state === 'complete' &&
+          !delivery.active &&
+          !dialogue.active &&
+          !mission.isPlayerControlLocked();
+        if (greenRun.tickCallTimer(dt, canRingLeroy)) {
+          saveData.leroyCalled = true;
+          persistProgress();
+          audio.playPhoneRing();
+          input.reset();
+          touchLayer.hidden = true;
+          setInteractPrompt(null);
+          dialogue.start(
+            LEROY_HOUSE_CALL_SCRIPT,
+            () => {
+              if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+                touchLayer.hidden = false;
+              }
+              hudObjective.textContent = "Visit Leroy's House (L) on Bateson Rd";
+              showToast("Leroy's House (L) pinned on your radar — No. 28 Bateson Rd!", 3.8);
+            },
+            'GOT IT'
+          );
+        }
+
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
           onHorn: () => audio.playHorn(),
           onBump: (intensity) => {
@@ -1215,14 +1538,22 @@ async function boot() {
       audio.updateBike(bike, false);
     }
 
-    if (locationMode === 'one_plop' || locationMode === 'lockup' || locationMode === 'cluck_off') {
+    if (
+      locationMode === 'one_plop' ||
+      locationMode === 'lockup' ||
+      locationMode === 'cluck_off' ||
+      locationMode === 'leroy_house'
+    ) {
       const isLockup = locationMode === 'lockup';
       const isCluck = locationMode === 'cluck_off';
+      const isLeroy = locationMode === 'leroy_house';
       const anchors = isLockup
         ? lockup.draw(ctx, t, world)
         : isCluck
           ? cluckOff.draw(ctx, t, world)
-          : interior.draw(ctx, t, world);
+          : isLeroy
+            ? leroyHouse.draw(ctx, t, world)
+            : interior.draw(ctx, t, world);
       if (screen === 'play' && !shopOpen && !settingsOpen && !dialogue.active) {
         shopLabels.hidden = false;
         const rect = canvas.getBoundingClientRect();
@@ -1238,6 +1569,12 @@ async function boot() {
         if (isCluck) {
           lblTill.textContent = mission.state === 'complete' ? 'DELIVERIES' : 'COUNTER';
           place(lblTill, anchors.counter);
+          lblUpgrades.hidden = true;
+          lblExit.textContent = 'EXIT';
+          place(lblExit, anchors.exit);
+        } else if (isLeroy) {
+          lblTill.textContent = greenRun.status === 'return_cash' ? 'HAND IN £550' : 'LEROY';
+          place(lblTill, anchors.desk);
           lblUpgrades.hidden = true;
           lblExit.textContent = 'EXIT';
           place(lblExit, anchors.exit);
@@ -1308,11 +1645,22 @@ async function boot() {
 
     world.drawGround(ctx, view);
     if (screen === 'play') {
-      const marker = mission.getObjectiveMarker() || delivery.getObjectiveMarker();
+      const m2Targets = greenRun.getActiveTargets();
+      const nearestM2 =
+        m2Targets.length > 0
+          ? m2Targets.reduce((best, cur) =>
+              Math.hypot(cur.x - bike.x, cur.y - bike.y) < Math.hypot(best.x - bike.x, best.y - bike.y) ? cur : best
+            )
+          : null;
+      const marker =
+        mission.getObjectiveMarker() ||
+        delivery.getObjectiveMarker() ||
+        (nearestM2 ? { x: nearestM2.x, y: nearestM2.y, color: nearestM2.color } : null);
       if (marker) world.drawObjectiveMarker(ctx, marker, t, bike);
     }
     world.drawNPCs(ctx);
     delivery.draw(ctx, textures, t, bike, world);
+    greenRun.drawWorld(ctx, t, textures);
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);
@@ -1350,11 +1698,37 @@ async function boot() {
           '246, 196, 69'
         );
       }
+      if (greenRun.isHouseUnlocked()) {
+        world.drawEntranceBeacon(
+          ctx,
+          LEROY_DOOR_OUTSIDE.x,
+          LEROY_DOOR_OUTSIDE.y - 4,
+          t,
+          isNearLeroyDoor(),
+          '#c084fc',
+          '192, 132, 252'
+        );
+      }
     }
     traffic.drawHeadlights(ctx);
     world.drawAtmosphere(ctx, view, dt, bike);
 
     ctx.restore();
+
+    if (screen === 'play') {
+      minimap.render(
+        {
+          riderX: bike.x,
+          riderY: bike.y,
+          riderAngle: bike.angle,
+          lockupUnlocked: isLockupUnlocked(),
+          leroyUnlocked: greenRun.isHouseUnlocked(),
+          targets: buildMinimapTargets(),
+        },
+        t,
+        fullMapOpen
+      );
+    }
 
     requestAnimationFrame(frame);
   }

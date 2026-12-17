@@ -95,12 +95,36 @@
 
       <div class="hud-right">
         <div class="hud-right-btns">
+          <div class="wallet-pill" id="hud-wallet">£0</div>
           <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
           <button id="btn-menu" class="hud-btn" type="button">MENU</button>
         </div>
-        <div class="wallet-pill" id="hud-wallet">£0</div>
+        <button id="minimap-box" class="minimap-box" type="button" aria-label="Expand Full Map">
+          <canvas id="minimap-canvas" width="248" height="156"></canvas>
+          <span class="minimap-tag">MAP</span>
+        </button>
       </div>
     </header>
+
+    <!-- Tap-to-Expand Full Map Overlay -->
+    <div id="fullmap-modal" class="fullmap-modal" hidden>
+      <div class="fullmap-card" role="dialog" aria-label="Sodden Green and Bateson Map">
+        <div class="fullmap-head">
+          <span>SODDEN GREEN &amp; BATESON · MAP</span>
+          <span class="fullmap-close-hint">TAP TO CLOSE</span>
+        </div>
+        <div class="fullmap-body">
+          <canvas id="fullmap-canvas" width="640" height="300"></canvas>
+        </div>
+        <div class="fullmap-legend">
+          <span class="leg-item"><i class="leg-dot" style="background:#f6c445"></i>C Cluck Off</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>P One Plop</span>
+          <span id="leg-lockup" class="leg-item" hidden><i class="leg-dot" style="background:#4de0b8"></i>G Lock-Up</span>
+          <span id="leg-leroy" class="leg-item" hidden><i class="leg-dot" style="background:#c084fc"></i>L Leroy's</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#ffffff"></i>You</span>
+        </div>
+      </div>
+    </div>
 
     <!-- Live Escape / Chase Bar -->
     <div id="chase-hud" class="chase-hud" hidden>

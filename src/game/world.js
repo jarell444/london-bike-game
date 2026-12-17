@@ -90,9 +90,9 @@ export class World {
       { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 28 },
       { x: 748, y: 434, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
 
-      // === BATESON — North Side of Bateson Road (Semi-Detached British Houses) ===
+      // === BATESON — North Side of Bateson Road (Semi-Detached British Houses + Leroy's House) ===
       { x: -720, y: -48, w: 146, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
-      { x: -464, y: -48, w: 134, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
+      { x: -464, y: -48, w: 134, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'leroyHouse', height: 32, facadeLift: 20, isLeroyHouse: true },
       { x: -330, y: -48, w: 134, h: 112, roof: 'roofTar', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
       { x: -196, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
       { x: -64, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
@@ -139,6 +139,7 @@ export class World {
       // Bateson
       { x: -64, y: 82, r: 62, color: '255, 196, 108', alpha: 0.17 },  // Bateson Rd East
       { x: -264, y: 82, r: 64, color: '255, 196, 108', alpha: 0.17 }, // Bateson Rd Mid
+      { x: -397, y: 74, r: 72, color: '255, 202, 112', alpha: 0.25 }, // Leroy's House porch lanterns!
       { x: -470, y: 196, r: 70, color: '255, 204, 118', alpha: 0.2 }, // Bateson Park North Gate lamp
       { x: -470, y: 302, r: 56, color: '255, 206, 128', alpha: 0.15 }, // Park fountain lamp
       { x: -608, y: 302, r: 58, color: '255, 194, 102', alpha: 0.16 }, // Park West Gate
@@ -841,6 +842,12 @@ export class World {
     // Concrete apron & subtle oil stain outside the Bateson Lock-Up Garage
     ctx.fillStyle = 'rgba(20, 24, 30, 0.35)';
     ctx.fillRect(-156, 420, 74, 10);
+
+    // Subtle glowing entrance mat outside Leroy's House (No. 28 Bateson Rd: x: -407..-387, y: 64..71)
+    ctx.fillStyle = 'rgba(192, 132, 252, 0.24)';
+    ctx.fillRect(-408, 64, 22, 8);
+    ctx.fillStyle = '#c89b44';
+    ctx.fillRect(-405, 65, 16, 4);
   }
 
   _drawStreetFurniture(ctx) {
@@ -869,8 +876,8 @@ export class World {
       ctx.fillRect(bx, 84, 2, 1);
     }
 
-    // Classic British green & black wheelie bins on Bateson Road pavements
-    const bins = [-622, -402, -257, -127];
+    // Classic British green & black wheelie bins on Bateson Road pavements (kept clear of Leroy's front door)
+    const bins = [-622, -456, -257, -127];
     for (const bx of bins) {
       ctx.fillStyle = 'rgba(8, 12, 18, 0.42)';
       ctx.fillRect(bx + 1, 70, 18, 10);
@@ -912,11 +919,21 @@ export class World {
     ];
 
     for (const n of this.npcs) {
-      if (n.role === 0) continue; // Counter Bloke works behind the till inside Cluck Off!
+      if (n.role === 0 || n.hidden) continue; // Counter Bloke works indoors; Leroy moves to his Bateson house after Mission 1
       const style = NPC_STYLES[n.role] || NPC_STYLES[1];
       const sprinting = n.mode === 'chase';
       drawPerson(ctx, n.x, n.y, n.heading, n.stride, n.walking, style, sprinting ? 1.25 : 1);
     }
+  }
+
+  drawLeroyCharacter(ctx, x, y, heading = Math.PI / 2) {
+    const leroyStyle = {
+      coatDark: '#17383b', coatMid: '#235357', coatHi: '#39787d',
+      sleeve: '#1d464a', sleeveHi: '#30696e', hand: '#7a543e',
+      hair: '#c88c28', hairHi: '#f0b84a', hatRim: '#8c5e16',
+      shoe: '#262d36', shoeTip: '#cfd6df', collar: '#122a2c',
+    };
+    drawPerson(ctx, x, y, heading, 0, false, leroyStyle, 1);
   }
 
   drawSpray(ctx) {

@@ -79,6 +79,101 @@ export const LEROY_SELL_SCRIPT = [
   },
 ];
 
+export const LEROY_HOUSE_CALL_SCRIPT = [
+  {
+    speaker: 'LEROY',
+    tag: 'INCOMING CALL',
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Yo, it's Leroy. Got myself sorted back at my gaff on Bateson Road — corner house right by the roadworks, dark front door with the porch lamps.",
+  },
+  {
+    speaker: 'LEROY',
+    tag: 'ON THE PHONE',
+    accent: '#c084fc',
+    pitch: 185,
+    text: "I've stuck a pin on your radar. Pop over whenever you need proper work — got a quick run that pays way better than fried chicken.",
+  },
+];
+
+export const LEROY_M2_BRIEF_SCRIPT = [
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Make yourself at home, lad. Right — nice simple earner to see if I can trust you with bigger stuff.",
+  },
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Got two bags of green that need dropping off. First punter's waiting inside Bateson Park by the fountain — second one's tucked in the cut-through alley across from Cluck Off.",
+  },
+  {
+    speaker: 'YOU',
+    tag: 'RIDER',
+    accent: '#7cd2ff',
+    pitch: 240,
+    text: "Easy. Collect the cash and bring it straight back here?",
+  },
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Bang on. Five-fifty total — bring it back to my desk and I'll sort you out with a heavy cut.",
+  },
+];
+
+export const M2_PARK_DROP_SCRIPT = [
+  {
+    speaker: 'PARK BUYER',
+    tag: 'BATESON PARK',
+    accent: '#4de0b8',
+    pitch: 215,
+    text: "Safe, Leroy's lad? Been freezing my nuts off by this fountain. Here's two-fifty, all there.",
+  },
+];
+
+export const M2_ALLEY_DROP_SCRIPT = [
+  {
+    speaker: 'ALLEY BUYER',
+    tag: 'STATION CUT-THROUGH',
+    accent: '#4de0b8',
+    pitch: 170,
+    text: "Nice one, quick on that bike aren't ya. Three hundred quid — tell Leroy we're square.",
+  },
+];
+
+export const LEROY_M2_PAYOUT_SCRIPT = [
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Five-fifty on the nose, not a tenner short. You're actually alright, you know.",
+  },
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Here's your cut — two-fifty straight in your pocket. Keep upgrading that bike at One Plop, I'll bell you once the next big job lands.",
+  },
+];
+
+export const LEROY_IDLE_SCRIPT = [
+  {
+    speaker: 'LEROY',
+    tag: "LEROY'S HOUSE",
+    accent: '#c084fc',
+    pitch: 185,
+    text: "Quiet on the burners right now, lad. Hit some Cluck Off runs or kit out your ride — I'll ring you when the next big job comes through.",
+  },
+];
+
 export class DialogueController {
   constructor(audio) {
     this.audio = audio;
