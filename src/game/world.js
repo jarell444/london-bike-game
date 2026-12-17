@@ -45,8 +45,8 @@ export class World {
       { x: -234, y: 214, w: 244, h: 112, kind: 'bateson-mid-block' },
       // Prominent Brick Lock-Up Garage (Future Safe House!) on north side of Bateson Cul-de-Sac
       { x: -184, y: 344, w: 130, h: 76, kind: 'bateson-lockup' },
-      // 3D brick boundary wall between Bateson Cul-de-Sac & Sodden Green West Lane
-      { x: -12, y: 342, w: 24, h: 210, kind: 'culdesac-divider' },
+      // 3D brick boundary wall between Bateson Cul-de-Sac & Sodden Green West Lane (connects flush to houses)
+      { x: -7, y: 322, w: 14, h: 210, kind: 'culdesac-divider' },
       // South perimeter houses below Bateson Park & Cul-de-Sac
       { x: -820, y: 492, w: 832, h: 90, kind: 'bateson-south-outer' },
 
@@ -109,7 +109,7 @@ export class World {
       { x: -184, y: 344, w: 130, h: 76, roof: 'roofTar', wall: 'side', southWall: 'garageLockup', height: 26, facadeLift: 16, isGarage: true },
 
       // === BATESON — 3D Victorian Brick Boundary Wall between Cul-de-Sac & Sodden Green West Lane ===
-      { x: -12, y: 342, w: 22, h: 152, roof: 'roofTar', wall: 'side', southWall: 'side', height: 15, isBoundaryWall: true },
+      { x: -6, y: 322, w: 12, h: 172, roof: 'roofTar', wall: 'side', southWall: 'side', height: 15, isBoundaryWall: true },
 
       // === BATESON — Outer West & South Residential Terraces ===
       { x: -818, y: 196, w: 90, h: 120, roof: 'roofPitched', wall: 'side', height: 28 },
@@ -466,7 +466,7 @@ export class World {
 
     // 6. Subtle ground shadow footprint under the 3D Bateson Cul-de-Sac brick boundary wall
     ctx.fillStyle = 'rgba(8, 12, 18, 0.34)';
-    ctx.fillRect(-10, 344, 24, 152);
+    ctx.fillRect(-4, 324, 14, 170);
 
     // 7. Crisp UK road markings & UK roadworks barriers on future expansion stubs
     this._drawRoadMarkings(ctx);
@@ -842,16 +842,18 @@ export class World {
     }
 
     // Classic British green & black wheelie bins on Bateson Road pavements
-    const bins = [-620, -400, -255, -125];
+    const bins = [-622, -402, -257, -127];
     for (const bx of bins) {
-      ctx.fillStyle = '#141920';
-      ctx.fillRect(bx, 68, 6, 7);
-      ctx.fillStyle = '#2f6b3c';
-      ctx.fillRect(bx + 1, 69, 4, 5);
-      ctx.fillStyle = '#141920';
-      ctx.fillRect(bx + 7, 68, 6, 7);
-      ctx.fillStyle = '#3b424c';
-      ctx.fillRect(bx + 8, 69, 4, 5);
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.42)';
+      ctx.fillRect(bx + 1, 70, 18, 10);
+      if (this.t.wheelieBins) {
+        ctx.drawImage(this.t.wheelieBins, bx, 64, 19, 12);
+      } else {
+        ctx.fillStyle = '#2f6b3c';
+        ctx.fillRect(bx + 1, 68, 5, 6);
+        ctx.fillStyle = '#3b424c';
+        ctx.fillRect(bx + 8, 68, 5, 6);
+      }
     }
   }
 
@@ -1001,24 +1003,47 @@ export class World {
       const ryR = Math.round(ry);
 
       if (b.isBoundaryWall) {
-        // Weathered Victorian stone coping slabs capping the 3D brick boundary wall
-        ctx.fillStyle = '#7e796e';
+        // Textured mossy Victorian stone coping capping the slim 3D brick boundary wall
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rxR, ryR, b.w, b.h);
+        ctx.clip();
+        ctx.fillStyle = this.slabPattern || '#7e796e';
         ctx.fillRect(rxR, ryR, b.w, b.h);
-        ctx.fillStyle = '#9c9688';
-        ctx.fillRect(rxR + 2, ryR + 1, b.w - 4, b.h - 2);
-        // Individual stone coping blocks with dark mortar seams & mossy highlights
-        for (let sy = ryR + 10; sy < ryR + b.h - 2; sy += 12) {
-          ctx.fillStyle = '#48453f';
+        // Warm weathered limestone tint & subtle red-brick outer edges
+        ctx.fillStyle = 'rgba(122, 108, 92, 0.28)';
+        ctx.fillRect(rxR, ryR, b.w, b.h);
+        ctx.fillStyle = 'rgba(84, 48, 38, 0.55)';
+        ctx.fillRect(rxR, ryR, 2, b.h);
+        ctx.fillRect(rxR + b.w - 2, ryR, 2, b.h);
+        // Coping slab mortar seams & mossy highlights
+        for (let sy = ryR + 10; sy < ryR + b.h - 2; sy += 14) {
+          ctx.fillStyle = 'rgba(20, 24, 28, 0.65)';
           ctx.fillRect(rxR + 1, sy, b.w - 2, 1);
-          ctx.fillStyle = '#b4ad9d';
+          ctx.fillStyle = 'rgba(218, 212, 196, 0.34)';
           ctx.fillRect(rxR + 2, sy + 1, b.w - 4, 1);
         }
-        // Subtle top-left bevel & dark crisp outline
-        ctx.strokeStyle = 'rgba(220, 214, 198, 0.38)';
+        ctx.restore();
+
+        // Crisp dark wall outline & top bevel
+        ctx.strokeStyle = 'rgba(220, 214, 198, 0.32)';
         ctx.lineWidth = 1;
         ctx.strokeRect(rxR + 1.5, ryR + 1.5, b.w - 3, b.h - 3);
-        ctx.strokeStyle = 'rgba(12, 16, 22, 0.78)';
+        ctx.strokeStyle = 'rgba(12, 16, 22, 0.82)';
         ctx.strokeRect(rxR + 0.5, ryR + 0.5, b.w - 1, b.h - 1);
+
+        // Square Victorian stone-capped brick piers at intervals for natural London wall detail
+        const pierYs = [ryR + 2, ryR + Math.round(b.h * 0.36), ryR + Math.round(b.h * 0.7), ryR + b.h - 14];
+        for (const py of pierYs) {
+          ctx.fillStyle = '#141920';
+          ctx.fillRect(rxR - 1, py, b.w + 2, 12);
+          ctx.fillStyle = '#8b8577';
+          ctx.fillRect(rxR, py + 1, b.w, 10);
+          ctx.fillStyle = '#b4ad9d';
+          ctx.fillRect(rxR + 1, py + 2, b.w - 2, 3);
+          ctx.fillStyle = '#5c584e';
+          ctx.fillRect(rxR + 2, py + 7, b.w - 4, 2);
+        }
         continue;
       }
 

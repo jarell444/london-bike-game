@@ -60,20 +60,21 @@ function wrapAng(a) {
 }
 
 export class TrafficManager {
-  constructor() {
+  constructor(textures = {}) {
+    this.t = textures;
     this.outer = buildLoopMeta(OUTER_LOOP);
     this.inner = buildLoopMeta(INNER_LOOP);
     this.bateson = buildLoopMeta(BATESON_LOOP);
 
     this.vehicles = [
-      this._makeVehicle('cab', this.outer, 140, 56),
-      this._makeVehicle('van', this.outer, 820, 50),
-      this._makeVehicle('hatch', this.outer, 1480, 58, '#8d99a8', '#5e6b7a'),
-      this._makeVehicle('cab', this.inner, 220, 55),
-      this._makeVehicle('hatch', this.inner, 1080, 57, '#344c6e', '#22334d'),
+      this._makeVehicle('cab', 'carCab', this.outer, 140, 56),
+      this._makeVehicle('van', 'carVanRed', this.outer, 820, 50),
+      this._makeVehicle('hatch', 'carHatchBlue', this.outer, 1480, 58),
+      this._makeVehicle('cab', 'carCab', this.inner, 220, 55),
+      this._makeVehicle('van', 'carVanWhite', this.inner, 1080, 53),
       // Bateson residential traffic
-      this._makeVehicle('cab', this.bateson, 160, 52),
-      this._makeVehicle('hatch', this.bateson, 920, 50, '#5a7060', '#3d4f43'),
+      this._makeVehicle('cab', 'carCab', this.bateson, 160, 52),
+      this._makeVehicle('hatch', 'carHatchGreen', this.bateson, 920, 50),
     ];
 
     // Strolling London locals on the pavements & in Bateson Park
@@ -92,10 +93,11 @@ export class TrafficManager {
     this.popups = [];
   }
 
-  _makeVehicle(kind, loop, startDist, baseSpeed, bodyColor = '#1c2128', roofColor = '#2a313b') {
+  _makeVehicle(kind, spriteKey, loop, startDist, baseSpeed) {
     const pos = sampleLoop(loop, startDist);
     return {
       kind, // 'cab' | 'van' | 'hatch'
+      spriteKey,
       loop,
       dist: startDist,
       x: pos.x,
@@ -104,10 +106,8 @@ export class TrafficManager {
       speed: baseSpeed,
       baseSpeed,
       braking: false,
-      length: kind === 'van' ? 40 : kind === 'cab' ? 34 : 30,
-      width: kind === 'van' ? 18 : 16,
-      bodyColor: kind === 'van' ? '#b8322c' : kind === 'cab' ? '#1c2128' : bodyColor,
-      roofColor: kind === 'van' ? '#d4423b' : kind === 'cab' ? '#282f3a' : roofColor,
+      length: kind === 'van' ? 42 : kind === 'cab' ? 38 : 34,
+      width: kind === 'van' ? 20 : kind === 'cab' ? 19 : 17,
       hornCooldown: 0,
       nearMissCooldown: 0,
       nearMissCandidate: false,
@@ -282,63 +282,34 @@ export class TrafficManager {
     for (const v of this.vehicles) {
       const hl = v.length / 2;
       const hw = v.width / 2;
+      const sprite = this.t[v.spriteKey];
 
       ctx.save();
       ctx.translate(Math.round(v.x), Math.round(v.y));
       ctx.rotate(v.angle);
 
-      // Ground drop shadow
-      ctx.fillStyle = 'rgba(8, 12, 18, 0.48)';
-      ctx.fillRect(-hl + 2, -hw + 2, v.length, v.width);
+      // Soft rounded ground drop shadow
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.5)';
+      ctx.beginPath();
+      ctx.roundRect(-hl + 2, -hw + 2.5, v.length, v.width, 4);
+      ctx.fill();
 
-      // Outer body + dark 1px outline
-      ctx.fillStyle = '#0e1218';
-      ctx.fillRect(-hl - 1, -hw - 1, v.length + 2, v.width + 2);
-      ctx.fillStyle = v.bodyColor;
-      ctx.fillRect(-hl, -hw, v.length, v.width);
+      if (sprite) {
+        // Draw detailed top-down pixel-art vehicle sprite (slightly wider than collider for mirrors)
+        const dw = v.length + 4;
+        const dh = v.width + 4;
+        ctx.drawImage(sprite, -dw / 2, -dh / 2, dw, dh);
 
-      // Windscreen & rear window
-      ctx.fillStyle = '#3c5266';
-      ctx.fillRect(hl - 9, -hw + 2, 5, v.width - 4);
-      ctx.fillStyle = '#6c8da6';
-      ctx.fillRect(hl - 8, -hw + 3, 2, v.width - 6);
-
-      if (v.kind !== 'van') {
-        ctx.fillStyle = '#314454';
-        ctx.fillRect(-hl + 3, -hw + 2, 4, v.width - 4);
-      }
-
-      // Roof cabin panel
-      ctx.fillStyle = v.roofColor;
-      const roofX = v.kind === 'van' ? -hl + 2 : -hl + 8;
-      const roofW = v.kind === 'van' ? v.length - 12 : v.length - 18;
-      ctx.fillRect(roofX, -hw + 2, roofW, v.width - 4);
-
-      // London Black Cab iconic glowing amber TAXI roof light!
-      if (v.kind === 'cab') {
-        ctx.fillStyle = '#12161d';
-        ctx.fillRect(2, -3.5, 4, 7);
-        ctx.fillStyle = '#ffbe3d';
-        ctx.fillRect(2.5, -2.5, 3, 5);
-      }
-
-      // Red van roof ribs
-      if (v.kind === 'van') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        for (let rx = -hl + 6; rx < hl - 13; rx += 5) {
-          ctx.fillRect(rx, -hw + 3, 1, v.width - 6);
+        // Live glowing brake lamps when braking
+        if (v.braking) {
+          ctx.fillStyle = '#ff3b3b';
+          ctx.fillRect(-hl - 1, -hw + 2, 2, 3);
+          ctx.fillRect(-hl - 1, hw - 5, 2, 3);
         }
+      } else {
+        ctx.fillStyle = '#1c2128';
+        ctx.fillRect(-hl, -hw, v.length, v.width);
       }
-
-      // Twin warm headlights
-      ctx.fillStyle = '#fff5cc';
-      ctx.fillRect(hl - 1, -hw + 2, 2, 3);
-      ctx.fillRect(hl - 1, hw - 5, 2, 3);
-
-      // Red tail lights (brighter when braking!)
-      ctx.fillStyle = v.braking ? '#ff3b3b' : '#a82525';
-      ctx.fillRect(-hl - 1, -hw + 2, 2, 3);
-      ctx.fillRect(-hl - 1, hw - 5, 2, 3);
 
       ctx.restore();
     }

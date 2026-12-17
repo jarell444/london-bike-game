@@ -41,6 +41,12 @@ const TEXTURE_FILES = [
   'parkGrass.png',
   'parkPath.png',
   'parkTree.png',
+  'carCab.png',
+  'carVanRed.png',
+  'carVanWhite.png',
+  'carHatchBlue.png',
+  'carHatchGreen.png',
+  'wheelieBins.png',
 ];
 
 function toDataUri(filePath, mime) {

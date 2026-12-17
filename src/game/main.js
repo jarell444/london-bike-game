@@ -164,7 +164,7 @@ async function boot() {
   const audio = new SoundEngine();
   const input = new InputManager();
   const world = new World(textures);
-  const traffic = new TrafficManager();
+  const traffic = new TrafficManager(textures);
   const interior = new OnePlopInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
