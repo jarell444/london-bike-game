@@ -63,6 +63,7 @@ const JS_MODULES = [
   'src/game/physics.js',
   'src/game/world.js',
   'src/game/dialogue.js',
+  'src/game/mission.js',
   'src/game/main.js',
 ];
 

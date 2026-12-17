@@ -202,15 +202,40 @@ export class World {
     }
   }
 
-  update(dt, bike) {
-    // Update ambient pedestrian (Bloke in dressing gown pacing High St)
-    const robe = this.npcs[2];
-    robe.x += robe.dir * 22 * dt;
-    robe.stride += 22 * dt;
-    robe.heading = robe.dir > 0 ? 0 : Math.PI;
-    if (robe.x > robe.maxX) { robe.x = robe.maxX; robe.dir = -1; }
-    if (robe.x < robe.minX) { robe.x = robe.minX; robe.dir = 1; }
+  hasLineOfSight(x1, y1, x2, y2) {
+    // Check ray against the two central building blocks using slab intersection
+    const blocks = this.colliders.filter((c) => c.kind === 'block-west' || c.kind === 'block-east');
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    for (const b of blocks) {
+      let tmin = 0;
+      let tmax = 1;
+      if (Math.abs(dx) < 1e-6) {
+        if (x1 < b.x || x1 > b.x + b.w) continue;
+      } else {
+        let t1 = (b.x - x1) / dx;
+        let t2 = (b.x + b.w - x1) / dx;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) continue;
+      }
+      if (Math.abs(dy) < 1e-6) {
+        if (y1 < b.y || y1 > b.y + b.h) continue;
+      } else {
+        let t1 = (b.y - y1) / dy;
+        let t2 = (b.y + b.h - y1) / dy;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) continue;
+      }
+      return false;
+    }
+    return true;
+  }
 
+  update(dt, bike) {
     // Update rain ripples
     for (const rp of this.ripples) {
       rp.age += dt;
@@ -577,11 +602,12 @@ export class World {
 
   drawObjectiveMarker(ctx, target, t, bike) {
     if (!target) return;
+    const color = target.color || '#f6c445';
     const pulse = 1 + Math.sin(t * 5) * 0.12;
     const r = 13 * pulse;
 
     ctx.save();
-    ctx.strokeStyle = '#f6c445';
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.lineDashOffset = -Math.floor(t * 14);
@@ -599,7 +625,7 @@ export class World {
     ctx.lineTo(target.x + 5, target.y - 23 + bob);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#f6c445';
+    ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(target.x, target.y - 17 + bob);
     ctx.lineTo(target.x - 3.5, target.y - 22 + bob);
@@ -621,7 +647,7 @@ export class World {
       ctx.lineTo(21, 5);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#f6c445';
+      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.moveTo(26.5, 0);
       ctx.lineTo(21.5, -3.5);
@@ -630,6 +656,33 @@ export class World {
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  drawSpeechBubble(ctx, x, y, text) {
+    ctx.save();
+    ctx.font = 'bold 7px monospace';
+    const tw = Math.ceil(ctx.measureText(text).width);
+    const padX = 5;
+    const bw = tw + padX * 2;
+    const bh = 13;
+    const bx = Math.round(x - bw / 2);
+    const by = Math.round(y - bh);
+
+    ctx.fillStyle = '#141920';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = '#f8ecd0';
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Little tail pointer
+    ctx.fillStyle = '#141920';
+    ctx.fillRect(Math.round(x) - 2, by + bh + 1, 4, 2);
+    ctx.fillStyle = '#f8ecd0';
+    ctx.fillRect(Math.round(x) - 1, by + bh, 2, 2);
+
+    ctx.fillStyle = '#141920';
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, bx + padX, by + 3);
     ctx.restore();
   }
 

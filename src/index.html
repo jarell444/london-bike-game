@@ -83,6 +83,10 @@
             <span class="meter-label">E-BOOST</span>
             <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
           </div>
+          <div class="meter-card wallet-card">
+            <span class="meter-label">WALLET</span>
+            <span class="meter-val wallet-val" id="hud-wallet">£0</span>
+          </div>
         </div>
       </div>
 
@@ -91,6 +95,32 @@
         <button id="btn-menu" class="hud-btn" type="button">MENU</button>
       </div>
     </header>
+
+    <!-- Live Escape / Chase Bar -->
+    <div id="chase-hud" class="chase-hud" hidden>
+      <div class="chase-head">
+        <span id="chase-status" class="chase-status">SPOTTED! BREAK LINE OF SIGHT</span>
+        <span id="chase-pct" class="chase-pct">0%</span>
+      </div>
+      <div class="chase-track"><div id="chase-fill" class="chase-fill"></div></div>
+    </div>
+
+    <!-- Mission Complete Modal -->
+    <div id="mission-modal" class="modal-backdrop" hidden>
+      <div class="modal-card mission-card" role="dialog" aria-label="Mission Complete">
+        <div class="mission-badge">MISSION 1 COMPLETE</div>
+        <h2 class="mission-title">CLEAN GETAWAY</h2>
+        <p class="mission-sub" id="mission-summary">Leroy paid you £300 for the phone. Not bad for your first night in Sodden Green.</p>
+        <div class="mission-stats">
+          <div class="stat-pill"><span>PAYOUT</span><b id="mission-payout">+£300</b></div>
+          <div class="stat-pill"><span>WALLET</span><b id="mission-wallet">£300</b></div>
+        </div>
+        <div class="mission-actions">
+          <button id="btn-keep-riding" class="btn btn-primary" type="button">KEEP FREE-RIDING</button>
+          <button id="btn-replay-mission" class="btn btn-secondary" type="button">REPLAY MISSION</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Contextual Talk / Action Prompt -->
     <button id="btn-talk-prompt" class="talk-prompt" type="button" hidden>

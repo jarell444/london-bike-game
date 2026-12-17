@@ -15,6 +15,7 @@ export class SoundEngine {
     this.rainGain = null;
     this._musicStep = 0;
     this._musicTimer = null;
+    this.chaseMode = false;
   }
 
   unlock() {
@@ -110,61 +111,146 @@ export class SoundEngine {
       [220.0, 277.18, 329.63, 392.0],  // A7
     ];
 
-    const stepMs = 290;
+    const stepMs = 240;
     this._musicTimer = window.setInterval(() => {
       if (!this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const step = this._musicStep % 32;
       this._musicStep += 1;
 
-      // Warm sub-bass pulse
+      // In chill mode play half-density groove; in chase mode play full double-time pulse!
+      const isChase = this.chaseMode;
+
+      // Sub-bass pulse
       const bass = bassNotes[step];
-      if (bass) {
+      if (bass || (isChase && step % 2 === 0)) {
+        const freq = bass || 73.42;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(bass, now);
+        osc.type = isChase ? 'sawtooth' : 'triangle';
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = isChase ? 420 : 280;
+        osc.frequency.setValueAtTime(isChase ? freq * 1.0 : freq, now);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.24, now + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(g);
+        g.gain.linearRampToValueAtTime(isChase ? 0.22 : 0.24, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (isChase ? 0.17 : 0.23));
+        osc.connect(flt);
+        flt.connect(g);
         g.connect(this.musicBus);
         osc.start(now);
-        osc.stop(now + 0.27);
+        osc.stop(now + 0.24);
       }
 
-      // Soft Rhodes-like chord swell every 8 steps (each bar)
-      if (step % 8 === 0) {
+      // Soft Rhodes-like chord swell every 8 steps (stabs in chase mode)
+      if (step % 8 === 0 || (isChase && step % 8 === 3)) {
         const chord = chords[Math.floor(step / 8) % chords.length];
         for (const freq of chord) {
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
-          osc.type = 'sine';
+          osc.type = isChase ? 'triangle' : 'sine';
           osc.frequency.setValueAtTime(freq, now);
           g.gain.setValueAtTime(0.001, now);
-          g.gain.linearRampToValueAtTime(0.055, now + 0.08);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+          g.gain.linearRampToValueAtTime(isChase ? 0.045 : 0.055, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, now + (isChase ? 0.28 : 1.7));
           osc.connect(g);
           g.connect(this.musicBus);
           osc.start(now);
-          osc.stop(now + 1.9);
+          osc.stop(now + (isChase ? 0.32 : 1.75));
         }
       }
 
-      // Subtle off-beat hi-hat tick
-      if (step % 2 === 1) {
+      // Hi-hat tick (tighter UK-garage shuffle during chase)
+      if (step % 2 === 1 || (isChase && step % 4 === 2)) {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'square';
-        osc.frequency.setValueAtTime(step % 4 === 3 ? 6200 : 4800, now);
-        g.gain.setValueAtTime(0.015, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.frequency.setValueAtTime(step % 4 === 3 ? 6400 : 4800, now);
+        g.gain.setValueAtTime(isChase ? 0.024 : 0.014, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
         osc.connect(g);
         g.connect(this.musicBus);
         osc.start(now);
-        osc.stop(now + 0.035);
+        osc.stop(now + 0.032);
       }
     }, stepMs);
+  }
+
+  setChaseMode(active) {
+    this.chaseMode = Boolean(active);
+  }
+
+  playPhoneRing() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const t = now + i * 0.16;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(780, t);
+      osc.frequency.setValueAtTime(1040, t + 0.06);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    }
+  }
+
+  playSnatch() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const notes = [440, 660, 880];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.045;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.075, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    });
+  }
+
+  playCash() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const notes = [587.33, 880, 1174.66];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.07;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
+  playCaught() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.35);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    osc.connect(g);
+    g.connect(this.sfxBus);
+    osc.start(now);
+    osc.stop(now + 0.4);
   }
 
   setSfxEnabled(on) {
