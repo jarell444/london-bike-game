@@ -85,7 +85,7 @@ export const LEROY_HOUSE_CALL_SCRIPT = [
     tag: 'INCOMING CALL',
     accent: '#c084fc',
     pitch: 185,
-    text: "Yo, it's Leroy. Got myself sorted back at my gaff on Bateson Road — corner house right by the roadworks, dark front door with the porch lamps.",
+    text: "Yo, it's Leroy. Saw you checking out that lock-up — not bad for a freebie, eh? I'm just round the corner at my gaff on Bateson Road, dark front door by the roadworks.",
   },
   {
     speaker: 'LEROY',

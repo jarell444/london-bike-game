@@ -97,6 +97,7 @@ function loadSave() {
     activeOutfit: 'royal_blue',
     ownedOutfits: ['royal_blue'],
     mission1Done: false,
+    visitedLockup: false,
     leroyCalled: false,
     mission2Done: false,
   };
@@ -131,6 +132,7 @@ function loadSave() {
       activeOutfit,
       ownedOutfits,
       mission1Done: Boolean(parsed.mission1Done),
+      visitedLockup: Boolean(parsed.visitedLockup),
       leroyCalled: Boolean(parsed.leroyCalled),
       mission2Done: Boolean(parsed.mission2Done),
     };
@@ -379,15 +381,14 @@ async function boot() {
     },
     onMissionComplete: (payout) => {
       saveData.mission1Done = true;
-      greenRun.onMission1Completed();
       syncLeroyWorldPresence();
       persistProgress();
       if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
-      hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
-      showToast('Bateson Lock-Up unlocked! Pop into Cluck Off anytime for £50–£150 delivery runs.', 4.6);
+      hudObjective.textContent = 'Check out your Bateson Lock-Up (G) · or Cluck Off';
+      showToast('Bateson Lock-Up (G) unlocked! Head over to check it out, or hit Cluck Off.', 4.6);
     },
   });
   mission.wallet = saveData.wallet;
@@ -431,6 +432,11 @@ async function boot() {
     bike.speed = 0;
     input.reset();
     lockup.enter();
+    if (!saveData.visitedLockup) {
+      saveData.visitedLockup = true;
+      greenRun.onLockupVisited();
+      persistProgress();
+    }
     audio.playShopBell();
     audio.setIndoorMode(true);
     showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
@@ -867,6 +873,7 @@ async function boot() {
     saveData.activeOutfit = 'royal_blue';
     saveData.ownedOutfits = ['royal_blue'];
     saveData.mission1Done = false;
+    saveData.visitedLockup = false;
     saveData.leroyCalled = false;
     saveData.mission2Done = false;
     greenRun.syncFromSave(saveData);
@@ -938,7 +945,9 @@ async function boot() {
         hudObjective.textContent =
           greenRun.status === 'invite_open'
             ? "Visit Leroy's House (L) on Bateson Rd"
-            : 'Free Ride · Cluck Off / One Plop / Lock-Up';
+            : !saveData.visitedLockup
+              ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
+              : 'Free Ride · Cluck Off / One Plop / Lock-Up';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -1421,6 +1430,8 @@ async function boot() {
     }
     if (greenRun.status === 'invite_open') {
       out.push({ x: LEROY_DOOR_OUTSIDE.x, y: LEROY_DOOR_OUTSIDE.y, color: '#c084fc', dot: false });
+    } else if (mission.state === 'complete' && !saveData.visitedLockup) {
+      out.push({ x: LOCKUP_DOOR_OUTSIDE.x, y: LOCKUP_DOOR_OUTSIDE.y, color: '#4de0b8', dot: false });
     }
     return out;
   }

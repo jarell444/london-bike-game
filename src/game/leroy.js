@@ -8,36 +8,36 @@ export class LeroyInterior {
     this.width = 384;
     this.height = 216;
 
-    // Spawn just inside the bottom-center Victorian tiled hallway doormat
+    // Spawn cleanly on the floorboards right inside the bottom-center dark-plum front door
     this.player = {
       x: 192,
-      y: 164,
+      y: 132,
       heading: -Math.PI / 2,
       stride: 0,
       walking: false,
       radius: 7,
     };
 
-    // Walkable obstacle boxes matching leroyInterior.png (384x216)
+    // Walkable obstacle boxes tightly matched to plastered leroyInterior.png (384x216)
     this.colliders = [
-      { x: 40, y: 44, w: 112, h: 40 },   // Top-left leather sofa & corner floor lamp
-      { x: 80, y: 94, w: 58, h: 34 },    // Living room coffee table
-      { x: 40, y: 130, w: 64, h: 52 },   // Left TV sideboard & cardboard boxes
-      { x: 222, y: 46, w: 116, h: 44 },  // Leroy's CCTV mission desk
-      { x: 300, y: 84, w: 38, h: 46 },   // Side desk extension with stash bag
-      { x: 310, y: 132, w: 34, h: 52 },  // Steel safe & stacked crates
+      { x: 36, y: 40, w: 116, h: 48 },   // Top-left floor lamp & leather sofa
+      { x: 86, y: 90, w: 52, h: 32 },    // Living room coffee table
+      { x: 32, y: 76, w: 34, h: 86 },    // Left TV cabinet & radiator
+      { x: 42, y: 138, w: 44, h: 26 },   // Bottom-left cardboard box & newspapers
+      { x: 216, y: 48, w: 88, h: 68 },   // Leroy's L-shaped CCTV desk & swivel chair
+      { x: 298, y: 56, w: 54, h: 108 },  // Right duffel bag, boxes, steel safe & bar heater
     ];
 
-    // Interactive zones: Leroy's CCTV Desk + Exit doormat
+    // Interactive zones: Leroy's CCTV Desk + Front Door Exit
     this.zones = {
-      desk: { x: 256, y: 102, r: 34 },
-      exit: { x: 192, y: 176, r: 24 },
+      desk: { x: 244, y: 124, r: 34 },
+      exit: { x: 192, y: 138, r: 22 },
     };
   }
 
   enter() {
     this.player.x = 192;
-    this.player.y = 162;
+    this.player.y = 132;
     this.player.heading = -Math.PI / 2;
     this.player.stride = 0;
     this.player.walking = false;
@@ -55,8 +55,8 @@ export class LeroyInterior {
       this.player.stride += Math.hypot(vx, vy) * dt;
     }
 
-    let nx = Math.max(40 + this.player.radius, Math.min(344 - this.player.radius, this.player.x + vx * dt));
-    let ny = Math.max(46 + this.player.radius, Math.min(184 - this.player.radius, this.player.y + vy * dt));
+    let nx = Math.max(38 + this.player.radius, Math.min(346 - this.player.radius, this.player.x + vx * dt));
+    let ny = Math.max(66 + this.player.radius, Math.min(144 - this.player.radius, this.player.y + vy * dt));
 
     for (const box of this.colliders) {
       const cx = Math.max(box.x, Math.min(nx, box.x + box.w));
@@ -127,17 +127,18 @@ export class LeroyInterior {
       ctx.drawImage(this.t.leroyInterior, 0, 0, this.width, this.height);
     }
 
-    // Subtle animated scanline flicker on the 3 CCTV monitors
-    const flicker = 0.08 + 0.06 * Math.sin(t * 7.5);
-    ctx.fillStyle = `rgba(120, 235, 255, ${flicker.toFixed(2)})`;
-    ctx.fillRect(234, 58, 18, 8);
-    ctx.fillRect(260, 58, 18, 8);
-    ctx.fillRect(286, 58, 18, 8);
+    // Subtle soft ambient shimmer from the 3 CCTV monitors and electric bar heater
+    const flicker = 0.08 + 0.04 * Math.sin(t * 6.2);
+    const cctvGlow = ctx.createRadialGradient(256, 62, 4, 256, 66, 36);
+    cctvGlow.addColorStop(0, `rgba(110, 224, 255, ${flicker.toFixed(2)})`);
+    cctvGlow.addColorStop(1, 'rgba(110, 224, 255, 0)');
+    ctx.fillStyle = cctvGlow;
+    ctx.fillRect(216, 32, 84, 68);
 
-    // Draw Leroy seated/standing behind his CCTV mission desk, subtly turning toward player
-    const lookAngle = Math.atan2(this.player.y - 52, this.player.x - 266);
+    // Draw Leroy seated in his swivel chair at the CCTV mission desk, turning toward the player
+    const lookAngle = Math.atan2(this.player.y - 84, this.player.x - 267);
     if (world.drawLeroyCharacter) {
-      world.drawLeroyCharacter(ctx, 266, 52, lookAngle);
+      world.drawLeroyCharacter(ctx, 267, 84, lookAngle);
     }
 
     const p = this.player;
@@ -199,7 +200,7 @@ export class GreenRunMission {
   constructor() {
     // 'locked' | 'awaiting_call' | 'invite_open' | 'active_drops' | 'return_cash' | 'complete'
     this.status = 'locked';
-    this.callDelay = 4.2;
+    this.callDelay = 1.2;
     this.cashHeld = 0;
     this.drops = [];
   }
@@ -213,23 +214,23 @@ export class GreenRunMission {
       this.status = 'invite_open';
       this.drops = [];
       this.cashHeld = 0;
-    } else if (saveData.mission1Done) {
+    } else if (saveData.mission1Done && saveData.visitedLockup) {
       this.status = 'awaiting_call';
-      this.callDelay = 4.0;
+      this.callDelay = 1.2;
       this.drops = [];
       this.cashHeld = 0;
     } else {
       this.status = 'locked';
-      this.callDelay = 4.2;
+      this.callDelay = 1.2;
       this.drops = [];
       this.cashHeld = 0;
     }
   }
 
-  onMission1Completed() {
+  onLockupVisited() {
     if (this.status === 'locked') {
       this.status = 'awaiting_call';
-      this.callDelay = 4.8;
+      this.callDelay = 1.1;
     }
   }
 
