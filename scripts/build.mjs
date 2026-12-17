@@ -16,6 +16,7 @@ const writeAndroid = process.argv.includes('--android');
 const TEXTURE_FILES = [
   'rider.png',
   'riderBike.png',
+  'riderWalk.png',
   'cast.png',
   'front.png',
   'shopPub.png',

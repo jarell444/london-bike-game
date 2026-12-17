@@ -1263,10 +1263,42 @@ export class World {
     ctx.restore();
   }
 
-  // Top-down pixel-art rider walking animation matching rider.png's scale, blue hoodie, gloves & balaclava
+  // Top-down pixel-art rider walking animation matching the straight-down blue tracksuit + balaclava e-bike rider
   drawRiderOnFoot(ctx, x, y, heading, stride, walking) {
     const px = Math.round(x);
     const py = Math.round(y);
+
+    if (this.t.riderWalk) {
+      const cycle = [0, 1, 0, 2];
+      const frame = walking ? cycle[Math.floor(stride * 0.16) % 4] : 0;
+      const cell = 28;
+      const drawSize = 23;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      // Soft ground contact shadow
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.46)';
+      ctx.beginPath();
+      ctx.ellipse(1.5, 2.5, 7.5, 8.8, heading, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(heading);
+      ctx.drawImage(
+        this.t.riderWalk,
+        frame * cell,
+        0,
+        cell,
+        cell,
+        -drawSize / 2,
+        -drawSize / 2,
+        drawSize,
+        drawSize
+      );
+      ctx.restore();
+      return;
+    }
+
     const phase = walking ? Math.sin(stride * 0.28) : 0;
     const step = phase * 3.8;
     const armSwing = -phase * 3.2;
