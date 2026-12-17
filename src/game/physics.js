@@ -9,9 +9,10 @@ function wrapAngle(a) {
 export class BikePhysics {
   constructor(startX = 76, startY = 82) {
     this.upgrades = {
-      motor: false,
-      battery: false,
-      tyres: false,
+      motor: 0,
+      torque: 0,
+      battery: 0,
+      tyres: 0,
     };
     this.slushTimer = 0;
     this.reset(startX, startY);
@@ -38,13 +39,20 @@ export class BikePhysics {
   update(dt, input, world, callbacks = {}) {
     if (this.slushTimer > 0) this.slushTimer = Math.max(0, this.slushTimer - dt);
 
-    const motorMul = this.upgrades.motor ? 1.22 : 1.0;
+    const motorLvl = Number(this.upgrades.motor) || 0;
+    const torqueLvl = Number(this.upgrades.torque) || 0;
+    const batteryLvl = Number(this.upgrades.battery) || 0;
+
+    const motorMul = 1 + motorLvl * 0.05;
+    const torqueMul = 1 + torqueLvl * 0.05;
     const slushMul = this.slushTimer > 0 ? 1.12 : 1.0;
+
     const maxCruise = 112 * motorMul * slushMul;
     const maxBoost = 162 * motorMul * slushMul;
 
-    const drainRate = this.upgrades.battery ? 0.27 : 0.42;
-    const rechargeRate = this.upgrades.battery ? 0.34 : 0.22;
+    // Each battery level gives +5% longer boost duration & +5% faster recharge
+    const drainRate = 0.42 / (1 + batteryLvl * 0.05);
+    const rechargeRate = 0.22 * (1 + batteryLvl * 0.05);
 
     // E-bike boost battery logic
     const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
@@ -58,7 +66,7 @@ export class BikePhysics {
     }
 
     const topSpeed = this.boosting ? maxBoost : maxCruise;
-    const accelRate = (this.boosting ? 260 : 175) * (this.upgrades.motor ? 1.24 : 1.0);
+    const accelRate = (this.boosting ? 260 : 175) * torqueMul;
 
     let forwardX = Math.cos(this.angle);
     let forwardY = Math.sin(this.angle);
@@ -140,8 +148,9 @@ export class BikePhysics {
       }
     }
 
-    // Wet London tarmac lateral grip (upgraded tyres grip tighter & drift cleaner!)
-    const tyreBonus = this.upgrades.tyres ? 1.45 : 1.0;
+    // Wet London tarmac lateral grip (+5% per tyres upgrade level)
+    const tyreLvl = Number(this.upgrades.tyres) || 0;
+    const tyreBonus = 1 + tyreLvl * 0.05;
     const lateralGrip = (handbrake ? 2.4 : 8.5) * tyreBonus;
     latVel *= Math.exp(-lateralGrip * dt);
 

@@ -2,27 +2,40 @@
 
 export const ONE_PLOP_DOOR_OUTSIDE = { x: 324, y: 360 };
 
+export const UPGRADE_PRICES = [100, 175, 275, 400, 550];
+
 export const UPGRADE_CATALOG = [
   {
     id: 'motor',
-    name: 'Dodgy Hub Motor',
-    price: 300,
-    badge: 'PERMANENT',
-    desc: '+22% top speed & punchier acceleration. Definitely not road-legal.',
+    name: 'Motor · Top Speed',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% top cruise & boost speed per level.',
+  },
+  {
+    id: 'torque',
+    name: 'Torque · Acceleration',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% launch punch & throttle pickup per level.',
   },
   {
     id: 'battery',
-    name: 'Overclocked Lithium Pack',
-    price: 250,
-    badge: 'PERMANENT',
-    desc: '+50% E-Boost duration & faster recharge between bursts.',
+    name: 'Battery · E-Boost',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% longer E-Boost duration & faster recharge per level.',
   },
   {
     id: 'tyres',
-    name: 'Wet-Grip Slicks',
-    price: 200,
-    badge: 'PERMANENT',
-    desc: 'Tighter cornering & cleaner high-speed drifts on wet London tarmac.',
+    name: 'Tyres · Wet Grip',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% sharper cornering & wet-tarmac drift control per level.',
   },
   {
     id: 'slush',

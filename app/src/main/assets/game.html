@@ -764,11 +764,58 @@ input[type="range"] {
   margin-top: 4px;
 }
 
-/* One Plop Upgrade Shop Modal */
+/* Seamless GTA-Style Mission Passed Banner */
+.mission-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  text-align: center;
+  padding: 14px 28px;
+  border-radius: 10px;
+  background: rgba(14, 19, 27, 0.88);
+  border: 2px solid var(--gold);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  animation: missionBannerAnim 3.8s ease forwards;
+}
+
+.mission-banner[hidden] {
+  display: none;
+}
+
+.mb-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  text-shadow: 0 3px 0 #141920, 0 0 18px rgba(246, 196, 69, 0.45);
+}
+
+.mb-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--mint);
+}
+
+@keyframes missionBannerAnim {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+}
+
+/* One Plop Upgrade Shop Modal (pinned header, scrollable list) */
 .shop-card {
-  width: min(490px, 100%);
-  max-height: 88vh;
-  overflow-y: auto;
+  width: min(500px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .shop-head-right {
@@ -790,7 +837,37 @@ input[type="range"] {
 .shop-items {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+  overflow-y: auto;
+  padding-right: 4px;
+  min-height: 0;
+}
+
+.pip-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.pip {
+  width: 16px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pip.filled {
+  background: var(--mint);
+  box-shadow: 0 0 6px rgba(77, 224, 184, 0.55);
+}
+
+.pip-label {
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--mint);
+  letter-spacing: 0.05em;
 }
 
 .shop-item {
@@ -1039,21 +1116,10 @@ input[type="range"] {
       <div class="chase-track"><div id="chase-fill" class="chase-fill"></div></div>
     </div>
 
-    <!-- Mission Complete Modal -->
-    <div id="mission-modal" class="modal-backdrop" hidden>
-      <div class="modal-card mission-card" role="dialog" aria-label="Mission Complete">
-        <div class="mission-badge">MISSION 1 COMPLETE</div>
-        <h2 class="mission-title">CLEAN GETAWAY</h2>
-        <p class="mission-sub" id="mission-summary">Leroy paid you £300 for the phone. Not bad for your first night in Sodden Green.</p>
-        <div class="mission-stats">
-          <div class="stat-pill"><span>PAYOUT</span><b id="mission-payout">+£300</b></div>
-          <div class="stat-pill"><span>WALLET</span><b id="mission-wallet">£300</b></div>
-        </div>
-        <div class="mission-actions">
-          <button id="btn-keep-riding" class="btn btn-primary" type="button">KEEP FREE-RIDING</button>
-          <button id="btn-replay-mission" class="btn btn-secondary" type="button">REPLAY MISSION</button>
-        </div>
-      </div>
+    <!-- Seamless GTA-Style Mission Passed Banner -->
+    <div id="mission-banner" class="mission-banner" hidden>
+      <div class="mb-title">MISSION PASSED</div>
+      <div class="mb-sub" id="mission-banner-sub">+£300 · CLEAN GETAWAY</div>
     </div>
 
     <!-- One Plop Upgrade Shop Modal -->
@@ -1425,6 +1491,26 @@ class SoundEngine {
     });
   }
 
+  playMissionPassed() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.11;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (idx === 3 ? 0.65 : 0.24));
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + (idx === 3 ? 0.68 : 0.26));
+    });
+  }
+
   playCaught() {
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
@@ -1716,9 +1802,10 @@ function wrapAngle(a) {
 class BikePhysics {
   constructor(startX = 76, startY = 82) {
     this.upgrades = {
-      motor: false,
-      battery: false,
-      tyres: false,
+      motor: 0,
+      torque: 0,
+      battery: 0,
+      tyres: 0,
     };
     this.slushTimer = 0;
     this.reset(startX, startY);
@@ -1745,13 +1832,20 @@ class BikePhysics {
   update(dt, input, world, callbacks = {}) {
     if (this.slushTimer > 0) this.slushTimer = Math.max(0, this.slushTimer - dt);
 
-    const motorMul = this.upgrades.motor ? 1.22 : 1.0;
+    const motorLvl = Number(this.upgrades.motor) || 0;
+    const torqueLvl = Number(this.upgrades.torque) || 0;
+    const batteryLvl = Number(this.upgrades.battery) || 0;
+
+    const motorMul = 1 + motorLvl * 0.05;
+    const torqueMul = 1 + torqueLvl * 0.05;
     const slushMul = this.slushTimer > 0 ? 1.12 : 1.0;
+
     const maxCruise = 112 * motorMul * slushMul;
     const maxBoost = 162 * motorMul * slushMul;
 
-    const drainRate = this.upgrades.battery ? 0.27 : 0.42;
-    const rechargeRate = this.upgrades.battery ? 0.34 : 0.22;
+    // Each battery level gives +5% longer boost duration & +5% faster recharge
+    const drainRate = 0.42 / (1 + batteryLvl * 0.05);
+    const rechargeRate = 0.22 * (1 + batteryLvl * 0.05);
 
     // E-bike boost battery logic
     const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
@@ -1765,7 +1859,7 @@ class BikePhysics {
     }
 
     const topSpeed = this.boosting ? maxBoost : maxCruise;
-    const accelRate = (this.boosting ? 260 : 175) * (this.upgrades.motor ? 1.24 : 1.0);
+    const accelRate = (this.boosting ? 260 : 175) * torqueMul;
 
     let forwardX = Math.cos(this.angle);
     let forwardY = Math.sin(this.angle);
@@ -1847,8 +1941,9 @@ class BikePhysics {
       }
     }
 
-    // Wet London tarmac lateral grip (upgraded tyres grip tighter & drift cleaner!)
-    const tyreBonus = this.upgrades.tyres ? 1.45 : 1.0;
+    // Wet London tarmac lateral grip (+5% per tyres upgrade level)
+    const tyreLvl = Number(this.upgrades.tyres) || 0;
+    const tyreBonus = 1 + tyreLvl * 0.05;
     const lateralGrip = (handbrake ? 2.4 : 8.5) * tyreBonus;
     latVel *= Math.exp(-lateralGrip * dt);
 
@@ -3417,27 +3512,39 @@ class DialogueController {
 // === src/game/interior.js ===
 // Enterable One Plop Corner Shop Interior & E-Bike Upgrade Catalog
 const ONE_PLOP_DOOR_OUTSIDE = { x: 324, y: 360 };
+const UPGRADE_PRICES = [100, 175, 275, 400, 550];
 const UPGRADE_CATALOG = [
   {
     id: 'motor',
-    name: 'Dodgy Hub Motor',
-    price: 300,
-    badge: 'PERMANENT',
-    desc: '+22% top speed & punchier acceleration. Definitely not road-legal.',
+    name: 'Motor · Top Speed',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% top cruise & boost speed per level.',
+  },
+  {
+    id: 'torque',
+    name: 'Torque · Acceleration',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% launch punch & throttle pickup per level.',
   },
   {
     id: 'battery',
-    name: 'Overclocked Lithium Pack',
-    price: 250,
-    badge: 'PERMANENT',
-    desc: '+50% E-Boost duration & faster recharge between bursts.',
+    name: 'Battery · E-Boost',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% longer E-Boost duration & faster recharge per level.',
   },
   {
     id: 'tyres',
-    name: 'Wet-Grip Slicks',
-    price: 200,
-    badge: 'PERMANENT',
-    desc: 'Tighter cornering & cleaner high-speed drifts on wet London tarmac.',
+    name: 'Tyres · Wet Grip',
+    maxLevel: 5,
+    prices: UPGRADE_PRICES,
+    stepPct: 5,
+    desc: '+5% sharper cornering & wet-tarmac drift control per level.',
   },
   {
     id: 'slush',
@@ -4198,15 +4305,47 @@ function saveSettings(s) {
   }
 }
 
+function defaultBikeStats() {
+  return { motor: 0, torque: 0, battery: 0, tyres: 0 };
+}
+
+function normalizeBikeStats(raw) {
+  const base = defaultBikeStats();
+  if (!raw || typeof raw !== 'object') return base;
+  for (const key of Object.keys(base)) {
+    const val = raw[key];
+    // Seamlessly migrate old boolean upgrades (true -> level 1)
+    if (typeof val === 'boolean') base[key] = val ? 1 : 0;
+    else if (typeof val === 'number' && Number.isFinite(val)) base[key] = Math.max(0, Math.min(5, Math.floor(val)));
+  }
+  return base;
+}
+
 function loadSave() {
-  const defaults = { wallet: 0, upgrades: { motor: false, battery: false, tyres: false }, mission1Done: false };
+  const defaults = {
+    wallet: 0,
+    activeBike: 'starter',
+    bikes: { starter: defaultBikeStats() },
+    mission1Done: false,
+  };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
+    const activeBike = typeof parsed.activeBike === 'string' ? parsed.activeBike : 'starter';
+    const bikes = {};
+    if (parsed.bikes && typeof parsed.bikes === 'object') {
+      for (const [id, stats] of Object.entries(parsed.bikes)) {
+        bikes[id] = normalizeBikeStats(stats);
+      }
+    }
+    if (!bikes.starter) {
+      bikes.starter = normalizeBikeStats(parsed.upgrades);
+    }
     return {
       wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
-      upgrades: { ...defaults.upgrades, ...(parsed.upgrades || {}) },
+      activeBike,
+      bikes,
       mission1Done: Boolean(parsed.mission1Done),
     };
   } catch {
@@ -4232,7 +4371,8 @@ async function boot() {
 
   const titleScreen = document.getElementById('title-screen');
   const settingsModal = document.getElementById('settings-modal');
-  const missionModal = document.getElementById('mission-modal');
+  const missionBanner = document.getElementById('mission-banner');
+  const missionBannerSub = document.getElementById('mission-banner-sub');
   const shopModal = document.getElementById('shop-modal');
   const shopWalletEl = document.getElementById('shop-wallet');
   const shopItemsEl = document.getElementById('shop-items');
@@ -4258,11 +4398,6 @@ async function boot() {
   const hudSpeed = document.getElementById('hud-speed');
   const hudBoostBar = document.getElementById('hud-boost-bar');
   const hudWallet = document.getElementById('hud-wallet');
-
-  const missionPayoutEl = document.getElementById('mission-payout');
-  const missionWalletEl = document.getElementById('mission-wallet');
-  const btnKeepRiding = document.getElementById('btn-keep-riding');
-  const btnReplayMission = document.getElementById('btn-replay-mission');
 
   const btnStart = document.getElementById('btn-start');
   const btnOpenSettings = document.getElementById('btn-open-settings');
@@ -4292,23 +4427,33 @@ async function boot() {
   const interior = new OnePlopInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
-  bike.upgrades = { ...saveData.upgrades };
+  bike.upgrades = { ...(saveData.bikes[saveData.activeBike] || defaultBikeStats()) };
 
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
   let locationMode = 'street'; // 'street' | 'one_plop'
   let settingsOpen = false;
-  let missionModalOpen = false;
   let shopOpen = false;
   let shake = 0;
   let toastTimer = 0;
+  let bannerTimer = 0;
   const view = { x: bike.x, y: bike.y };
 
   function showToast(msg, seconds = 2.8) {
     toastEl.textContent = msg;
     toastEl.hidden = false;
     toastTimer = seconds;
+  }
+
+  function showMissionPassedBanner(payout) {
+    missionBannerSub.textContent = `+£${payout.toLocaleString('en-GB')} · CLEAN GETAWAY`;
+    missionBanner.hidden = true;
+    // Force animation restart cleanly
+    void missionBanner.offsetWidth;
+    missionBanner.hidden = false;
+    bannerTimer = 3.9;
+    audio.playMissionPassed();
   }
 
   function syncWalletUI() {
@@ -4319,7 +4464,7 @@ async function boot() {
 
   function persistProgress() {
     saveData.wallet = mission.wallet;
-    saveData.upgrades = { ...bike.upgrades };
+    saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
     writeSave(saveData);
   }
 
@@ -4341,20 +4486,19 @@ async function boot() {
       talkPrompt.hidden = true;
     },
     onUnlockInput: () => {
-      if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen) {
         touchLayer.hidden = false;
       }
     },
-    onMissionComplete: (payout, total) => {
+    onMissionComplete: (payout) => {
       saveData.mission1Done = true;
       persistProgress();
-      missionPayoutEl.textContent = `+£${payout.toLocaleString('en-GB')}`;
-      missionWalletEl.textContent = `£${total.toLocaleString('en-GB')}`;
-      missionModalOpen = true;
-      missionModal.hidden = false;
-      touchLayer.hidden = true;
-      input.reset();
-      showToast('Head into One Plop right across Mews Backstreet to spend your cash!', 4.2);
+      if (screen === 'play' && !settingsOpen && !shopOpen) {
+        touchLayer.hidden = false;
+      }
+      showMissionPassedBanner(payout);
+      hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
+      showToast('Head into One Plop right across Mews Backstreet to upgrade your bike!', 4.2);
     },
   });
   mission.wallet = saveData.wallet;
@@ -4394,47 +4538,64 @@ async function boot() {
     shopSubEl.textContent =
       focusMode === 'till'
         ? '"Blue Slush or dodgy bike parts, mate? Cash only, no receipts."'
-        : 'Dodgy back-room e-bike parts & corner-shop fuel';
+        : 'Starter E-Bike · +5% per upgrade level (Max Lvl 5)';
 
     shopItemsEl.innerHTML = '';
     for (const item of UPGRADE_CATALOG) {
-      const owned = !item.consumable && Boolean(bike.upgrades[item.id]);
-      const effectivePrice = settings.devMode ? 0 : item.price;
-      const canAfford = mission.wallet >= effectivePrice;
+      const isConsumable = Boolean(item.consumable);
+      const lvl = isConsumable ? 0 : Number(bike.upgrades[item.id]) || 0;
+      const maxLvl = isConsumable ? 1 : item.maxLevel;
+      const maxed = !isConsumable && lvl >= maxLvl;
+      const basePrice = isConsumable ? item.price : maxed ? 0 : item.prices[lvl];
+      const effectivePrice = settings.devMode ? 0 : basePrice;
+      const canAfford = !maxed && mission.wallet >= effectivePrice;
 
       const row = document.createElement('div');
-      row.className = `shop-item${owned ? ' owned' : ''}`;
+      row.className = `shop-item${maxed ? ' owned' : ''}`;
 
       const info = document.createElement('div');
       info.className = 'shop-item-info';
-      info.innerHTML = `
-        <div class="shop-item-top">
-          <span class="shop-item-name">${item.name}</span>
-          <span class="shop-item-badge">${item.badge}</span>
-        </div>
-        <div class="shop-item-desc">${item.desc}</div>
-      `;
+
+      if (isConsumable) {
+        info.innerHTML = `
+          <div class="shop-item-top">
+            <span class="shop-item-name">${item.name}</span>
+            <span class="shop-item-badge">${item.badge}</span>
+          </div>
+          <div class="shop-item-desc">${item.desc}</div>
+        `;
+      } else {
+        const pips = Array.from({ length: maxLvl }, (_, i) => `<span class="pip${i < lvl ? ' filled' : ''}"></span>`).join('');
+        const pct = lvl * item.stepPct;
+        info.innerHTML = `
+          <div class="shop-item-top">
+            <span class="shop-item-name">${item.name}</span>
+          </div>
+          <div class="pip-row">${pips}<span class="pip-label">LVL ${lvl}/${maxLvl}${pct > 0 ? ` · +${pct}%` : ''}</span></div>
+          <div class="shop-item-desc">${item.desc}</div>
+        `;
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `shop-buy-btn${owned ? ' fitted' : ''}`;
+      btn.className = `shop-buy-btn${maxed ? ' fitted' : ''}`;
 
-      if (owned) {
-        btn.textContent = 'FITTED';
+      if (maxed) {
+        btn.textContent = 'MAXED';
         btn.disabled = true;
       } else {
-        btn.textContent = settings.devMode ? 'FREE' : `£${item.price}`;
+        btn.textContent = settings.devMode ? 'FREE' : `£${basePrice}`;
         btn.disabled = !canAfford;
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
-          if (item.consumable) {
+          if (isConsumable) {
             bike.boostEnergy = 1;
             bike.slushTimer = 45;
-            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.2);
+            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.0);
           } else {
-            bike.upgrades[item.id] = true;
-            showToast(`${item.name} fitted to your e-bike!`, 3.2);
+            bike.upgrades[item.id] = lvl + 1;
+            showToast(`${item.name} upgraded to Lvl ${lvl + 1}/${maxLvl} (+${(lvl + 1) * item.stepPct}%)!`, 2.8);
           }
           audio.playCash();
           syncWalletUI();
@@ -4463,7 +4624,7 @@ async function boot() {
     audio.playClick();
     shopOpen = false;
     shopModal.hidden = true;
-    if (screen === 'play' && !settingsOpen && !missionModalOpen) {
+    if (screen === 'play' && !settingsOpen) {
       touchLayer.hidden = false;
     }
   }
@@ -4551,16 +4712,16 @@ async function boot() {
   btnResetSave.addEventListener('click', () => {
     audio.playClick();
     saveData.wallet = 0;
-    saveData.upgrades = { motor: false, battery: false, tyres: false };
+    saveData.activeBike = 'starter';
+    saveData.bikes = { starter: defaultBikeStats() };
     saveData.mission1Done = false;
     mission.wallet = 0;
-    bike.upgrades = { motor: false, battery: false, tyres: false };
+    bike.upgrades = defaultBikeStats();
     bike.slushTimer = 0;
     writeSave(saveData);
     syncWalletUI();
     closeSettings();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -4578,8 +4739,7 @@ async function boot() {
 
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -4592,24 +4752,6 @@ async function boot() {
     mission.startFreshStory();
     view.x = 364;
     view.y = 92;
-  });
-
-  btnKeepRiding.addEventListener('click', () => {
-    audio.playClick();
-    missionModalOpen = false;
-    missionModal.hidden = true;
-    if (screen === 'play') touchLayer.hidden = false;
-  });
-
-  btnReplayMission.addEventListener('click', () => {
-    audio.playClick();
-    missionModalOpen = false;
-    missionModal.hidden = true;
-    locationMode = 'street';
-    stage.classList.remove('indoor-mode');
-    audio.setIndoorMode(false);
-    touchLayer.hidden = false;
-    mission.startMissionOnly();
   });
 
   btnStart.addEventListener('click', () => {
@@ -4626,7 +4768,7 @@ async function boot() {
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Weave traffic or visit One Plop';
+        hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -4634,7 +4776,7 @@ async function boot() {
         view.x = 364;
         view.y = 92;
       }
-    } else if (!mission.isPlayerControlLocked() && !missionModalOpen && !shopOpen) {
+    } else if (!mission.isPlayerControlLocked() && !shopOpen) {
       touchLayer.hidden = false;
     }
   });
@@ -4647,8 +4789,7 @@ async function boot() {
     screen = 'title';
     input.reset();
     dialogue.close();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
@@ -4699,7 +4840,7 @@ async function boot() {
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
     }
-    if (screen !== 'play' || settingsOpen || missionModalOpen || shopOpen) return;
+    if (screen !== 'play' || settingsOpen || shopOpen) return;
 
     if (dialogue.active) {
       if (k === 'e' || k === 'enter' || k === ' ') {
@@ -4805,7 +4946,7 @@ async function boot() {
       chaseHud.hidden = true;
     }
 
-    if (!dialogue.active && !settingsOpen && !missionModalOpen && !shopOpen && !mission.isPlayerControlLocked()) {
+    if (!dialogue.active && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
       if (mPrompt) {
         talkPrompt.hidden = false;
@@ -4831,7 +4972,12 @@ async function boot() {
     lastTime = now;
     const t = now / 1000;
 
-    if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) missionBanner.hidden = true;
+    }
+
+    if (screen === 'play' && !settingsOpen && !shopOpen) {
       if (locationMode === 'one_plop') {
         const inp = input.getState();
         interior.update(dt, inp);

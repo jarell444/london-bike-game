@@ -46,15 +46,47 @@ function saveSettings(s) {
   }
 }
 
+function defaultBikeStats() {
+  return { motor: 0, torque: 0, battery: 0, tyres: 0 };
+}
+
+function normalizeBikeStats(raw) {
+  const base = defaultBikeStats();
+  if (!raw || typeof raw !== 'object') return base;
+  for (const key of Object.keys(base)) {
+    const val = raw[key];
+    // Seamlessly migrate old boolean upgrades (true -> level 1)
+    if (typeof val === 'boolean') base[key] = val ? 1 : 0;
+    else if (typeof val === 'number' && Number.isFinite(val)) base[key] = Math.max(0, Math.min(5, Math.floor(val)));
+  }
+  return base;
+}
+
 function loadSave() {
-  const defaults = { wallet: 0, upgrades: { motor: false, battery: false, tyres: false }, mission1Done: false };
+  const defaults = {
+    wallet: 0,
+    activeBike: 'starter',
+    bikes: { starter: defaultBikeStats() },
+    mission1Done: false,
+  };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
+    const activeBike = typeof parsed.activeBike === 'string' ? parsed.activeBike : 'starter';
+    const bikes = {};
+    if (parsed.bikes && typeof parsed.bikes === 'object') {
+      for (const [id, stats] of Object.entries(parsed.bikes)) {
+        bikes[id] = normalizeBikeStats(stats);
+      }
+    }
+    if (!bikes.starter) {
+      bikes.starter = normalizeBikeStats(parsed.upgrades);
+    }
     return {
       wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
-      upgrades: { ...defaults.upgrades, ...(parsed.upgrades || {}) },
+      activeBike,
+      bikes,
       mission1Done: Boolean(parsed.mission1Done),
     };
   } catch {
@@ -80,7 +112,8 @@ async function boot() {
 
   const titleScreen = document.getElementById('title-screen');
   const settingsModal = document.getElementById('settings-modal');
-  const missionModal = document.getElementById('mission-modal');
+  const missionBanner = document.getElementById('mission-banner');
+  const missionBannerSub = document.getElementById('mission-banner-sub');
   const shopModal = document.getElementById('shop-modal');
   const shopWalletEl = document.getElementById('shop-wallet');
   const shopItemsEl = document.getElementById('shop-items');
@@ -106,11 +139,6 @@ async function boot() {
   const hudSpeed = document.getElementById('hud-speed');
   const hudBoostBar = document.getElementById('hud-boost-bar');
   const hudWallet = document.getElementById('hud-wallet');
-
-  const missionPayoutEl = document.getElementById('mission-payout');
-  const missionWalletEl = document.getElementById('mission-wallet');
-  const btnKeepRiding = document.getElementById('btn-keep-riding');
-  const btnReplayMission = document.getElementById('btn-replay-mission');
 
   const btnStart = document.getElementById('btn-start');
   const btnOpenSettings = document.getElementById('btn-open-settings');
@@ -140,23 +168,33 @@ async function boot() {
   const interior = new OnePlopInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
-  bike.upgrades = { ...saveData.upgrades };
+  bike.upgrades = { ...(saveData.bikes[saveData.activeBike] || defaultBikeStats()) };
 
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
   let locationMode = 'street'; // 'street' | 'one_plop'
   let settingsOpen = false;
-  let missionModalOpen = false;
   let shopOpen = false;
   let shake = 0;
   let toastTimer = 0;
+  let bannerTimer = 0;
   const view = { x: bike.x, y: bike.y };
 
   function showToast(msg, seconds = 2.8) {
     toastEl.textContent = msg;
     toastEl.hidden = false;
     toastTimer = seconds;
+  }
+
+  function showMissionPassedBanner(payout) {
+    missionBannerSub.textContent = `+£${payout.toLocaleString('en-GB')} · CLEAN GETAWAY`;
+    missionBanner.hidden = true;
+    // Force animation restart cleanly
+    void missionBanner.offsetWidth;
+    missionBanner.hidden = false;
+    bannerTimer = 3.9;
+    audio.playMissionPassed();
   }
 
   function syncWalletUI() {
@@ -167,7 +205,7 @@ async function boot() {
 
   function persistProgress() {
     saveData.wallet = mission.wallet;
-    saveData.upgrades = { ...bike.upgrades };
+    saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
     writeSave(saveData);
   }
 
@@ -189,20 +227,19 @@ async function boot() {
       talkPrompt.hidden = true;
     },
     onUnlockInput: () => {
-      if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen) {
         touchLayer.hidden = false;
       }
     },
-    onMissionComplete: (payout, total) => {
+    onMissionComplete: (payout) => {
       saveData.mission1Done = true;
       persistProgress();
-      missionPayoutEl.textContent = `+£${payout.toLocaleString('en-GB')}`;
-      missionWalletEl.textContent = `£${total.toLocaleString('en-GB')}`;
-      missionModalOpen = true;
-      missionModal.hidden = false;
-      touchLayer.hidden = true;
-      input.reset();
-      showToast('Head into One Plop right across Mews Backstreet to spend your cash!', 4.2);
+      if (screen === 'play' && !settingsOpen && !shopOpen) {
+        touchLayer.hidden = false;
+      }
+      showMissionPassedBanner(payout);
+      hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
+      showToast('Head into One Plop right across Mews Backstreet to upgrade your bike!', 4.2);
     },
   });
   mission.wallet = saveData.wallet;
@@ -242,47 +279,64 @@ async function boot() {
     shopSubEl.textContent =
       focusMode === 'till'
         ? '"Blue Slush or dodgy bike parts, mate? Cash only, no receipts."'
-        : 'Dodgy back-room e-bike parts & corner-shop fuel';
+        : 'Starter E-Bike · +5% per upgrade level (Max Lvl 5)';
 
     shopItemsEl.innerHTML = '';
     for (const item of UPGRADE_CATALOG) {
-      const owned = !item.consumable && Boolean(bike.upgrades[item.id]);
-      const effectivePrice = settings.devMode ? 0 : item.price;
-      const canAfford = mission.wallet >= effectivePrice;
+      const isConsumable = Boolean(item.consumable);
+      const lvl = isConsumable ? 0 : Number(bike.upgrades[item.id]) || 0;
+      const maxLvl = isConsumable ? 1 : item.maxLevel;
+      const maxed = !isConsumable && lvl >= maxLvl;
+      const basePrice = isConsumable ? item.price : maxed ? 0 : item.prices[lvl];
+      const effectivePrice = settings.devMode ? 0 : basePrice;
+      const canAfford = !maxed && mission.wallet >= effectivePrice;
 
       const row = document.createElement('div');
-      row.className = `shop-item${owned ? ' owned' : ''}`;
+      row.className = `shop-item${maxed ? ' owned' : ''}`;
 
       const info = document.createElement('div');
       info.className = 'shop-item-info';
-      info.innerHTML = `
-        <div class="shop-item-top">
-          <span class="shop-item-name">${item.name}</span>
-          <span class="shop-item-badge">${item.badge}</span>
-        </div>
-        <div class="shop-item-desc">${item.desc}</div>
-      `;
+
+      if (isConsumable) {
+        info.innerHTML = `
+          <div class="shop-item-top">
+            <span class="shop-item-name">${item.name}</span>
+            <span class="shop-item-badge">${item.badge}</span>
+          </div>
+          <div class="shop-item-desc">${item.desc}</div>
+        `;
+      } else {
+        const pips = Array.from({ length: maxLvl }, (_, i) => `<span class="pip${i < lvl ? ' filled' : ''}"></span>`).join('');
+        const pct = lvl * item.stepPct;
+        info.innerHTML = `
+          <div class="shop-item-top">
+            <span class="shop-item-name">${item.name}</span>
+          </div>
+          <div class="pip-row">${pips}<span class="pip-label">LVL ${lvl}/${maxLvl}${pct > 0 ? ` · +${pct}%` : ''}</span></div>
+          <div class="shop-item-desc">${item.desc}</div>
+        `;
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `shop-buy-btn${owned ? ' fitted' : ''}`;
+      btn.className = `shop-buy-btn${maxed ? ' fitted' : ''}`;
 
-      if (owned) {
-        btn.textContent = 'FITTED';
+      if (maxed) {
+        btn.textContent = 'MAXED';
         btn.disabled = true;
       } else {
-        btn.textContent = settings.devMode ? 'FREE' : `£${item.price}`;
+        btn.textContent = settings.devMode ? 'FREE' : `£${basePrice}`;
         btn.disabled = !canAfford;
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
-          if (item.consumable) {
+          if (isConsumable) {
             bike.boostEnergy = 1;
             bike.slushTimer = 45;
-            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.2);
+            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.0);
           } else {
-            bike.upgrades[item.id] = true;
-            showToast(`${item.name} fitted to your e-bike!`, 3.2);
+            bike.upgrades[item.id] = lvl + 1;
+            showToast(`${item.name} upgraded to Lvl ${lvl + 1}/${maxLvl} (+${(lvl + 1) * item.stepPct}%)!`, 2.8);
           }
           audio.playCash();
           syncWalletUI();
@@ -311,7 +365,7 @@ async function boot() {
     audio.playClick();
     shopOpen = false;
     shopModal.hidden = true;
-    if (screen === 'play' && !settingsOpen && !missionModalOpen) {
+    if (screen === 'play' && !settingsOpen) {
       touchLayer.hidden = false;
     }
   }
@@ -399,16 +453,16 @@ async function boot() {
   btnResetSave.addEventListener('click', () => {
     audio.playClick();
     saveData.wallet = 0;
-    saveData.upgrades = { motor: false, battery: false, tyres: false };
+    saveData.activeBike = 'starter';
+    saveData.bikes = { starter: defaultBikeStats() };
     saveData.mission1Done = false;
     mission.wallet = 0;
-    bike.upgrades = { motor: false, battery: false, tyres: false };
+    bike.upgrades = defaultBikeStats();
     bike.slushTimer = 0;
     writeSave(saveData);
     syncWalletUI();
     closeSettings();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -426,8 +480,7 @@ async function boot() {
 
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -440,24 +493,6 @@ async function boot() {
     mission.startFreshStory();
     view.x = 364;
     view.y = 92;
-  });
-
-  btnKeepRiding.addEventListener('click', () => {
-    audio.playClick();
-    missionModalOpen = false;
-    missionModal.hidden = true;
-    if (screen === 'play') touchLayer.hidden = false;
-  });
-
-  btnReplayMission.addEventListener('click', () => {
-    audio.playClick();
-    missionModalOpen = false;
-    missionModal.hidden = true;
-    locationMode = 'street';
-    stage.classList.remove('indoor-mode');
-    audio.setIndoorMode(false);
-    touchLayer.hidden = false;
-    mission.startMissionOnly();
   });
 
   btnStart.addEventListener('click', () => {
@@ -474,7 +509,7 @@ async function boot() {
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Weave traffic or visit One Plop';
+        hudObjective.textContent = 'Free Ride · Upgrade your bike at One Plop';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -482,7 +517,7 @@ async function boot() {
         view.x = 364;
         view.y = 92;
       }
-    } else if (!mission.isPlayerControlLocked() && !missionModalOpen && !shopOpen) {
+    } else if (!mission.isPlayerControlLocked() && !shopOpen) {
       touchLayer.hidden = false;
     }
   });
@@ -495,8 +530,7 @@ async function boot() {
     screen = 'title';
     input.reset();
     dialogue.close();
-    missionModalOpen = false;
-    missionModal.hidden = true;
+    missionBanner.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
@@ -547,7 +581,7 @@ async function boot() {
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
     }
-    if (screen !== 'play' || settingsOpen || missionModalOpen || shopOpen) return;
+    if (screen !== 'play' || settingsOpen || shopOpen) return;
 
     if (dialogue.active) {
       if (k === 'e' || k === 'enter' || k === ' ') {
@@ -653,7 +687,7 @@ async function boot() {
       chaseHud.hidden = true;
     }
 
-    if (!dialogue.active && !settingsOpen && !missionModalOpen && !shopOpen && !mission.isPlayerControlLocked()) {
+    if (!dialogue.active && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
       if (mPrompt) {
         talkPrompt.hidden = false;
@@ -679,7 +713,12 @@ async function boot() {
     lastTime = now;
     const t = now / 1000;
 
-    if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) missionBanner.hidden = true;
+    }
+
+    if (screen === 'play' && !settingsOpen && !shopOpen) {
       if (locationMode === 'one_plop') {
         const inp = input.getState();
         interior.update(dt, inp);

@@ -757,11 +757,58 @@ input[type="range"] {
   margin-top: 4px;
 }
 
-/* One Plop Upgrade Shop Modal */
+/* Seamless GTA-Style Mission Passed Banner */
+.mission-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  text-align: center;
+  padding: 14px 28px;
+  border-radius: 10px;
+  background: rgba(14, 19, 27, 0.88);
+  border: 2px solid var(--gold);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  animation: missionBannerAnim 3.8s ease forwards;
+}
+
+.mission-banner[hidden] {
+  display: none;
+}
+
+.mb-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  text-shadow: 0 3px 0 #141920, 0 0 18px rgba(246, 196, 69, 0.45);
+}
+
+.mb-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--mint);
+}
+
+@keyframes missionBannerAnim {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+}
+
+/* One Plop Upgrade Shop Modal (pinned header, scrollable list) */
 .shop-card {
-  width: min(490px, 100%);
-  max-height: 88vh;
-  overflow-y: auto;
+  width: min(500px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .shop-head-right {
@@ -783,7 +830,37 @@ input[type="range"] {
 .shop-items {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+  overflow-y: auto;
+  padding-right: 4px;
+  min-height: 0;
+}
+
+.pip-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.pip {
+  width: 16px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pip.filled {
+  background: var(--mint);
+  box-shadow: 0 0 6px rgba(77, 224, 184, 0.55);
+}
+
+.pip-label {
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--mint);
+  letter-spacing: 0.05em;
 }
 
 .shop-item {
