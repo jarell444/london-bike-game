@@ -8,15 +8,27 @@ const LEROY_MEET_SPOT = { x: 274, y: 446 };
 
 // Street & Alley navigation graph for smart chase pathfinding
 const NAV_NODES = [
-  { id: 0, x: 66, y: 144, adj: [1, 3] },   // High St West
-  { id: 1, x: 380, y: 144, adj: [0, 2, 4] }, // High St Alley North
-  { id: 2, x: 694, y: 144, adj: [1, 5] },  // High St East
-  { id: 3, x: 66, y: 280, adj: [0, 6] },   // West Lane Mid
-  { id: 4, x: 380, y: 280, adj: [1, 7] },  // Station Cut-Through Alley
-  { id: 5, x: 694, y: 280, adj: [2, 8] },  // East Lane Mid
-  { id: 6, x: 66, y: 406, adj: [3, 7] },   // Mews West
-  { id: 7, x: 380, y: 406, adj: [4, 6, 8] }, // Mews Alley South
-  { id: 8, x: 694, y: 406, adj: [5, 7] },  // Mews East
+  { id: 0, x: 66, y: 144, adj: [1, 3, 9] },   // High St West
+  { id: 1, x: 380, y: 144, adj: [0, 2, 4] },  // High St Alley North
+  { id: 2, x: 694, y: 144, adj: [1, 5] },     // High St East
+  { id: 3, x: 66, y: 280, adj: [0, 6] },      // West Lane Mid
+  { id: 4, x: 380, y: 280, adj: [1, 7] },     // Station Cut-Through Alley
+  { id: 5, x: 694, y: 280, adj: [2, 8] },     // East Lane Mid
+  { id: 6, x: 66, y: 406, adj: [3, 7] },      // Mews West
+  { id: 7, x: 380, y: 406, adj: [4, 6, 8] },  // Mews Alley South
+  { id: 8, x: 694, y: 406, adj: [5, 7] },     // Mews East
+  // Bateson Road, Bateson Park loop, 4 open gates & Cul-de-Sac
+  { id: 9, x: -290, y: 144, adj: [0, 10, 13] },    // Bateson Rd / East Park Rd
+  { id: 10, x: -470, y: 144, adj: [9, 11, 14] },   // Bateson Rd / Park North Gate
+  { id: 11, x: -650, y: 144, adj: [10, 12] },      // Bateson Rd / West Park Rd
+  { id: 12, x: -650, y: 302, adj: [11, 14, 19, 15] }, // West Park Rd / Park West Gate
+  { id: 13, x: -290, y: 302, adj: [9, 14, 19, 16] },  // East Park Rd / Park East Gate
+  { id: 14, x: -470, y: 272, adj: [10, 12, 13, 19] }, // Bateson Park North-Centre
+  { id: 15, x: -650, y: 444, adj: [12, 17] },      // South-West Park Corner
+  { id: 16, x: -290, y: 444, adj: [13, 17, 18] },  // South-East Park Corner
+  { id: 17, x: -470, y: 444, adj: [19, 15, 16] },  // South Park Rd / Park South Gate
+  { id: 18, x: -118, y: 452, adj: [16] },          // Bateson Cul-de-Sac Lock-Up
+  { id: 19, x: -470, y: 332, adj: [14, 12, 13, 17] }, // Bateson Park South-Centre
 ];
 
 function nearestNode(x, y) {
@@ -88,9 +100,9 @@ export class MissionManager {
     this.shoutTimer = 0;
     this.shoutText = '';
 
-    // Position rider emerging from Sodden Green Station archway
+    // Position rider emerging from Sodden Green Station archway onto the pavement
     this.cutsceneRider = { x: 364, y: 52, heading: Math.PI / 2, stride: 0, mounted: false };
-    this.bike.reset(364, 114);
+    this.bike.reset(364, 78);
     this.bike.angle = Math.PI;
 
     // Reset NPCs to starting spots
@@ -299,11 +311,8 @@ export class MissionManager {
     if (this.state === 'chase') {
       this._updateChase(dt, robe);
     } else if (robe.mode === 'winded') {
-      // Panting after losing the rider
+      // Catch his breath once, then quietly recover without spamming speech bubbles
       robe.walking = false;
-      if (this.shoutTimer <= 0 && Math.random() < dt * 0.45) {
-        this._sayRobe('Huff… me slippers…', 1.8);
-      }
     } else {
       // Ambient High Street stroll
       robe.walking = true;
@@ -318,22 +327,22 @@ export class MissionManager {
   _updateCutscene(dt) {
     this.cutsceneTime += dt;
 
-    // Phase 1 (0..1.75s): Walk out of Sodden Green Station archway to the kerb
-    if (this.cutsceneTime < 1.75) {
-      const p = this.cutsceneTime / 1.75;
+    // Phase 1 (0..1.45s): Walk out of Sodden Green Station archway to the parked bike on the pavement
+    if (this.cutsceneTime < 1.45) {
+      const p = this.cutsceneTime / 1.45;
       this.cutsceneRider.x = 364;
-      this.cutsceneRider.y = 52 + p * 54;
+      this.cutsceneRider.y = 52 + p * 22;
       this.cutsceneRider.heading = Math.PI / 2;
-      this.cutsceneRider.stride += 38 * dt;
+      this.cutsceneRider.stride += 34 * dt;
       this.cutsceneRider.mounted = false;
     }
-    // Phase 2 (1.75..2.55s): Swing onto the e-bike
-    else if (this.cutsceneTime < 2.55) {
+    // Phase 2 (1.45..2.25s): Swing onto the e-bike safely on the pavement
+    else if (this.cutsceneTime < 2.25) {
       this.cutsceneRider.mounted = true;
       this.bike.x = 364;
-      this.bike.y = 114;
+      this.bike.y = 78;
       this.bike.angle = Math.PI;
-      if (!this.ringPlayed && this.cutsceneTime > 2.15) {
+      if (!this.ringPlayed && this.cutsceneTime > 1.85) {
         this.ringPlayed = true;
         this.audio.playPhoneRing();
       }

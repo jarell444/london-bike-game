@@ -16,6 +16,14 @@ const INNER_LOOP = [
   { x: 674, y: 387 },
 ];
 
+// Bateson Park Clockwise Residential Loop (UK left-hand lanes)
+const BATESON_LOOP = [
+  { x: -670, y: 118 },
+  { x: -270, y: 118 },
+  { x: -270, y: 460 },
+  { x: -670, y: 460 },
+];
+
 function buildLoopMeta(pts) {
   const segs = [];
   let total = 0;
@@ -55,6 +63,7 @@ export class TrafficManager {
   constructor() {
     this.outer = buildLoopMeta(OUTER_LOOP);
     this.inner = buildLoopMeta(INNER_LOOP);
+    this.bateson = buildLoopMeta(BATESON_LOOP);
 
     this.vehicles = [
       this._makeVehicle('cab', this.outer, 140, 56),
@@ -62,15 +71,22 @@ export class TrafficManager {
       this._makeVehicle('hatch', this.outer, 1480, 58, '#8d99a8', '#5e6b7a'),
       this._makeVehicle('cab', this.inner, 220, 55),
       this._makeVehicle('hatch', this.inner, 1080, 57, '#344c6e', '#22334d'),
+      // Bateson residential traffic
+      this._makeVehicle('cab', this.bateson, 160, 52),
+      this._makeVehicle('hatch', this.bateson, 920, 50, '#5a7060', '#3d4f43'),
     ];
 
-    // Strolling London locals on the pavements
+    // Strolling London locals on the pavements & in Bateson Park
     this.peds = [
       { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, coat: '#596b52', hair: '#2e2621', stride: 0, startle: 0 },
       { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, coat: '#734b5c', hair: '#1d1c1f', stride: 4, startle: 0 },
       { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, coat: '#4c5f78', hair: '#6b4c35', stride: 8, startle: 0 },
       { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, coat: '#8a6b43', hair: '#232024', stride: 12, startle: 0 },
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, coat: '#3c5e63', hair: '#2c231e', stride: 6, startle: 0 },
+      // Bateson locals
+      { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, coat: '#63536e', hair: '#2c231e', stride: 2, startle: 0 },
+      { x: -535, y: 302, min: -580, max: -502, axis: 'x', dir: 1, speed: 13, coat: '#4c6e58', hair: '#4a3728', stride: 5, startle: 0 },
+      { x: -400, y: 302, min: -438, max: -362, axis: 'x', dir: -1, speed: 14, coat: '#7a5c44', hair: '#1e1c20', stride: 9, startle: 0 },
     ];
 
     this.popups = [];

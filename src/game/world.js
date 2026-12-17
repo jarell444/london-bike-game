@@ -1,80 +1,157 @@
-// Cohesive Sodden Green World — Zero Placeholders, Real Victorian Pixel Art
+// Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 
 export class World {
   constructor(textures) {
     this.t = textures;
-    this.width = 760;
-    this.height = 500;
+    this.minX = -740;
+    this.maxX = 760;
+    this.minY = -88;
+    this.maxY = 534;
+    this.width = this.maxX;
+    this.height = this.maxY;
     this.roadPattern = null;
     this.slabPattern = null;
 
     // Solid collision rectangles { x, y, w, h, kind }
     this.colliders = [
-      // North High Street buildings (y: 0..64)
-      { x: -80, y: -40, w: 920, h: 104, kind: 'north-row' },
-      // West outer perimeter terrace
-      { x: -80, y: 64, w: 92, h: 480, kind: 'west-row' },
-      // East outer perimeter terrace
-      { x: 748, y: 64, w: 92, h: 480, kind: 'east-row' },
-      // South outer perimeter terrace
-      { x: -80, y: 458, w: 920, h: 90, kind: 'south-row' },
+      // === SODDEN GREEN ===
+      // North High Street buildings (x: -42..840, y: -48..64)
+      { x: -464, y: -60, w: 1304, h: 124, kind: 'north-row' },
+      // Bateson West of North Spur (x: -820..-574, y: -60..64)
+      { x: -820, y: -60, w: 246, h: 124, kind: 'north-west-row' },
+      // Bateson North Spur outer walls & roadworks barrier
+      { x: -660, y: -180, w: 86, h: 244, kind: 'spur-west' },
+      { x: -464, y: -180, w: 86, h: 244, kind: 'spur-east' },
+      { x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' },
 
-      // Central block — West half (buildings inset from pavement)
+      // East outer perimeter terrace (Sodden Green)
+      { x: 748, y: 64, w: 100, h: 520, kind: 'east-row' },
+      // Sodden Green South perimeter terrace (between West & East south road stubs)
+      { x: 120, y: 458, w: 520, h: 110, kind: 'south-row' },
+      // Roadworks barriers closing the two future south road stubs under Sodden Green
+      { x: 20, y: 504, w: 92, h: 28, kind: 'barrier-sw' },
+      { x: 648, y: 504, w: 92, h: 28, kind: 'barrier-se' },
+
+      // Sodden Green Central Blocks
       { x: 122, y: 214, w: 222, h: 136, kind: 'block-west' },
-      // Central block — East half
       { x: 416, y: 214, w: 222, h: 136, kind: 'block-east' },
+
+      // === BATESON ===
+      // Far-west roadworks barrier on Bateson Road & outer west houses
+      { x: -820, y: 64, w: 92, h: 520, kind: 'bateson-west-outer' },
+      // Transition residential block between Bateson East Park Rd & Sodden Green West Lane
+      { x: -234, y: 214, w: 244, h: 128, kind: 'bateson-mid-block' },
+      // Prominent Brick Lock-Up Garage (Future Safe House!) on north side of Bateson Cul-de-Sac
+      { x: -184, y: 342, w: 130, h: 78, kind: 'bateson-lockup' },
+      // Dividing brick garden wall between Bateson Cul-de-Sac & Sodden Green West Lane
+      { x: -12, y: 342, w: 24, h: 210, kind: 'culdesac-divider' },
+      // South perimeter houses below Bateson Park & Cul-de-Sac
+      { x: -820, y: 492, w: 832, h: 90, kind: 'bateson-south-outer' },
+
+      // Bateson Park Iron Railings (leaving 4 wide 36px OPEN GATES you can ride through!)
+      // Park bounds: x: -596..-344, y: 208..396 (Gates: N/S x=-488..-452, W/E y=284..320)
+      { x: -596, y: 208, w: 108, h: 5, kind: 'park-fence' }, // North-West railing
+      { x: -452, y: 208, w: 108, h: 5, kind: 'park-fence' }, // North-East railing
+      { x: -596, y: 391, w: 108, h: 5, kind: 'park-fence' }, // South-West railing
+      { x: -452, y: 391, w: 108, h: 5, kind: 'park-fence' }, // South-East railing
+      { x: -596, y: 208, w: 5, h: 76, kind: 'park-fence' },  // West-North railing
+      { x: -596, y: 320, w: 5, h: 76, kind: 'park-fence' },  // West-South railing
+      { x: -349, y: 208, w: 5, h: 76, kind: 'park-fence' },  // East-North railing
+      { x: -349, y: 320, w: 5, h: 76, kind: 'park-fence' },  // East-South railing
+      // Central stone fountain inside Bateson Park (fun to drift around!)
+      { x: -480, y: 292, w: 20, h: 20, kind: 'park-fountain' },
     ];
 
-    // Unified 3D extruded buildings (North High St, Central Blocks, Outer Terraces)
+    // Unified 4-sided textured 3D buildings across BOTH Sodden Green & Bateson
     this.buildings = [
-      // North High Street row (bottom footprint flush at y = 64 on the north pavement)
-      { x: -12, y: -48, w: 80, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 34, facadeLift: 16 },
+      // === SODDEN GREEN — North High Street ===
       { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 36, facadeLift: 24 },
       { x: 188, y: -48, w: 44, h: 112, roof: 'roofTar', wall: 'side', southWall: 'side', height: 30, facadeLift: 14 },
       { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWall', height: 38, facadeLift: 20, isStation: true },
       { x: 496, y: -48, w: 130, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 36, facadeLift: 24 },
       { x: 626, y: -48, w: 130, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
 
-      // Central West Block (Books & Curios + ONE PLOP corner shop facing Mews Backstreet!)
+      // === SODDEN GREEN — Central Blocks ===
       { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBooks', height: 32, facadeLift: 12 },
       { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'shopPlop', height: 34, facadeLift: 18, isOnePlop: true },
-
-      // Central East Block
       { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 25 },
       { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 14 },
 
-      // South perimeter Victorian terrace
-      { x: 12, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 26 },
-      { x: 160, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 30 },
-      { x: 308, y: 458, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 24 },
-      { x: 452, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 28 },
-      { x: 600, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 32 },
+      // === SODDEN GREEN — South & East Perimeters ===
+      { x: 120, y: 458, w: 130, h: 92, roof: 'roof', wall: 'side', height: 26 },
+      { x: 250, y: 458, w: 130, h: 92, roof: 'roofPitched', wall: 'side', height: 30 },
+      { x: 380, y: 458, w: 130, h: 92, roof: 'roofTar', wall: 'side', height: 24 },
+      { x: 510, y: 458, w: 130, h: 92, roof: 'roofPitched', wall: 'side', height: 28 },
 
-      // West outer terraces
-      { x: -78, y: 92, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
-      { x: -78, y: 206, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 24 },
-      { x: -78, y: 320, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 30 },
-
-      // East outer terraces
       { x: 748, y: 92, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 26 },
       { x: 748, y: 206, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 32 },
       { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 25 },
+      { x: 748, y: 434, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
+
+      // === BATESON — North Side of Bateson Road (Semi-Detached British Houses) ===
+      { x: -720, y: -48, w: 146, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
+      { x: -464, y: -48, w: 134, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
+      { x: -330, y: -48, w: 134, h: 112, roof: 'roofTar', wall: 'side', southWall: 'houseSemi', height: 30, facadeLift: 20 },
+      { x: -196, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
+      { x: -64, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
+
+      // === BATESON — North Residential Spur Houses ===
+      { x: -664, y: -156, w: 90, h: 108, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
+      { x: -464, y: -156, w: 90, h: 108, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
+
+      // === BATESON — Transition Residential Block (between Park & Sodden Green) ===
+      { x: -234, y: 214, w: 122, h: 128, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 30, facadeLift: 12 },
+      { x: -112, y: 214, w: 122, h: 128, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 12 },
+
+      // === BATESON — Prominent Cul-de-Sac Lock-Up Garage (Future Safe House!) ===
+      { x: -184, y: 342, w: 130, h: 78, roof: 'roofTar', wall: 'side', southWall: 'garageLockup', height: 28, facadeLift: 16, isGarage: true },
+
+      // === BATESON — Outer West & South Residential Terraces ===
+      { x: -818, y: 196, w: 90, h: 120, roof: 'roofPitched', wall: 'side', height: 28 },
+      { x: -818, y: 316, w: 90, h: 120, roof: 'roofTar', wall: 'side', height: 26 },
+      { x: -818, y: 436, w: 90, h: 120, roof: 'roofPitched', wall: 'side', height: 28 },
+
+      { x: -720, y: 492, w: 144, h: 92, roof: 'roofPitched', wall: 'side', height: 28 },
+      { x: -576, y: 492, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 26 },
+      { x: -432, y: 492, w: 144, h: 92, roof: 'roofPitched', wall: 'side', height: 30 },
+      { x: -288, y: 492, w: 144, h: 92, roof: 'roofPitched', wall: 'side', height: 26 },
+      { x: -144, y: 492, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 28 },
     ];
 
-    // Warm Victorian streetlamps & glowing shop/pub/fridge light pools
+    // Warm Victorian streetlamps & glowing shop/house/garage light pools
     this.lights = [
-      { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off warm glow
-      { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },  // Station archway lamp
-      { x: 560, y: 76, r: 76, color: '255, 186, 84', alpha: 0.23 },  // The Soggy Duck pub glow
-      { x: 688, y: 76, r: 64, color: '255, 198, 110', alpha: 0.18 }, // Books & Curios warm window glow
-      { x: 380, y: 278, r: 64, color: '255, 196, 108', alpha: 0.2 }, // Cut-through alley lamp
-      { x: 178, y: 364, r: 60, color: '255, 194, 102', alpha: 0.16 }, // Mews West bookshop glow
-      { x: 286, y: 364, r: 72, color: '115, 215, 255', alpha: 0.24 }, // ONE PLOP cool-blue drinks fridge glow
-      { x: 582, y: 364, r: 72, color: '255, 186, 84', alpha: 0.2 },  // Mews East pub glow
+      // Sodden Green
+      { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off
+      { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },  // Station archway
+      { x: 560, y: 76, r: 76, color: '255, 186, 84', alpha: 0.23 },  // The Soggy Duck
+      { x: 688, y: 76, r: 64, color: '255, 198, 110', alpha: 0.18 }, // Books & Curios
+      { x: 380, y: 278, r: 64, color: '255, 196, 108', alpha: 0.2 }, // Cut-through alley
+      { x: 178, y: 364, r: 60, color: '255, 194, 102', alpha: 0.16 }, // Mews bookshop
+      { x: 286, y: 364, r: 72, color: '115, 215, 255', alpha: 0.24 }, // One Plop chillers
+      { x: 582, y: 364, r: 72, color: '255, 186, 84', alpha: 0.2 },  // Mews pub
       { x: 380, y: 444, r: 54, color: '255, 194, 102', alpha: 0.15 }, // South Mews lamp
+
+      // Bateson
+      { x: -64, y: 82, r: 62, color: '255, 196, 108', alpha: 0.17 },  // Bateson Rd East
+      { x: -264, y: 82, r: 64, color: '255, 196, 108', alpha: 0.17 }, // Bateson Rd Mid
+      { x: -470, y: 196, r: 70, color: '255, 204, 118', alpha: 0.2 }, // Bateson Park North Gate lamp
+      { x: -470, y: 302, r: 56, color: '255, 206, 128', alpha: 0.15 }, // Park fountain lamp
+      { x: -608, y: 302, r: 58, color: '255, 194, 102', alpha: 0.16 }, // Park West Gate
+      { x: -336, y: 302, r: 58, color: '255, 194, 102', alpha: 0.16 }, // Park East Gate
+      { x: -470, y: 408, r: 62, color: '255, 194, 102', alpha: 0.16 }, // Park South Gate
+      { x: -118, y: 432, r: 76, color: '255, 196, 92', alpha: 0.24 },  // Lock-Up Garage bulkhead light!
+      { x: -518, y: -12, r: 56, color: '255, 194, 102', alpha: 0.15 }, // North Spur lamp
     ];
 
-    // Ambient NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
+    // Park oak trees (drawn over ground/rider for leafy canopy depth)
+    this.parkTrees = [
+      { x: -560, y: 242, r: 22 },
+      { x: -380, y: 242, r: 24 },
+      { x: -558, y: 358, r: 23 },
+      { x: -382, y: 358, r: 21 },
+    ];
+
+    // Story NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
     this.npcs = [
       { role: 0, x: 130, y: 72, heading: Math.PI / 2, stride: 0, walking: false },
       { role: 1, x: 304, y: 74, heading: Math.PI * 0.42, stride: 0, walking: false },
@@ -89,21 +166,28 @@ export class World {
       speed: 220 + Math.random() * 90,
     }));
 
-    this.ripples = Array.from({ length: 24 }, () => this._newRipple());
+    this.ripples = Array.from({ length: 34 }, () => this._newRipple());
     this.spray = [];
     this.skids = [];
   }
 
   _newRipple() {
     return {
-      x: 30 + Math.random() * 700,
-      y: 96 + Math.random() * 345,
+      x: -710 + Math.random() * 1430,
+      y: 96 + Math.random() * 390,
       age: Math.random() * 1.1,
       maxAge: 0.7 + Math.random() * 0.6,
     };
   }
 
   getZoneName(x, y) {
+    // Bateson (west of Sodden Green West Lane)
+    if (x < 18) {
+      if (x >= -598 && x <= -342 && y >= 206 && y <= 398) return 'BATESON PARK';
+      if (x >= -246 && x <= -12 && y >= 412) return 'BATESON · LOCK-UP';
+      return 'BATESON';
+    }
+    // Sodden Green
     if (y < 196 && x > 60 && x < 680) {
       if (x < 210) return 'CLUCK OFF · HIGH ST';
       if (x < 480) return 'SODDEN GREEN STATION';
@@ -117,20 +201,27 @@ export class World {
   }
 
   isPavement(x, y) {
-    // North pavement
-    if (y < 92) return true;
-    // South pavement
-    if (y > 444) return true;
-    // West / East outer pavements
-    if (x < 24 || x > 736) return true;
-    // Central block perimeter pavements & cut-through alley
-    if (x >= 108 && x <= 652 && y >= 196 && y <= 368) return true;
-    return false;
+    // Inside Bateson Park
+    if (x >= -596 && x <= -344 && y >= 208 && y <= 396) return true;
+    // Bateson Road / High St main carriageway
+    if (x >= -726 && x <= 736 && y >= 92 && y <= 196) return false;
+    // Bateson North Spur road
+    if (x >= -560 && x <= -476 && y >= -78 && y <= 92) return false;
+    // Bateson Park road loop (West, East, South) & Cul-de-Sac courtyard
+    if (x >= -692 && x <= -608 && y >= 196 && y <= 480) return false;
+    if (x >= -332 && x <= -248 && y >= 196 && y <= 480) return false;
+    if (x >= -692 && x <= -248 && y >= 408 && y <= 480) return false;
+    if (x >= -248 && x <= -18 && y >= 426 && y <= 488) return false;
+    // Sodden Green roads (West Lane, East Lane, Mews Backstreet + south stubs)
+    if (x >= 24 && x <= 108 && y >= 92 && y <= 504) return false;
+    if (x >= 652 && x <= 736 && y >= 92 && y <= 504) return false;
+    if (x >= 24 && x <= 736 && y >= 368 && y <= 444) return false;
+    return true;
   }
 
   resolveCircle(cx, cy, r) {
-    let x = Math.max(12 + r, Math.min(this.width - 12 - r, cx));
-    let y = Math.max(64 + r, Math.min(458 - r, cy));
+    let x = Math.max(this.minX + 12 + r, Math.min(this.maxX - 12 - r, cx));
+    let y = Math.max(this.minY + 12 + r, Math.min(this.maxY - 12 - r, cy));
     let collided = false;
     let nx = 0;
     let ny = 0;
@@ -154,7 +245,6 @@ export class World {
           nx += ux;
           ny += uy;
         } else {
-          // Inside box fallback: push out along shallowest axis
           const dl = Math.abs(x - box.x);
           const dr = Math.abs(box.x + box.w - x);
           const dt = Math.abs(y - box.y);
@@ -182,7 +272,6 @@ export class World {
     const rearX = bike.x - Math.cos(bike.angle) * 10;
     const rearY = bike.y - Math.sin(bike.angle) * 10;
 
-    // Wet tyre tracks when drifting or boosting
     if (bike.drifting || bike.boosting) {
       this.skids.push({
         x: rearX,
@@ -194,7 +283,6 @@ export class World {
       if (this.skids.length > 140) this.skids.shift();
     }
 
-    // Crisp pixel water spray droplets off the rear tyre
     const rate = bike.drifting ? 34 : bike.boosting ? 24 : 10;
     if (Math.random() < rate * dt) {
       const spread = (Math.random() - 0.5) * (bike.drifting ? 1.5 : 0.8);
@@ -213,8 +301,13 @@ export class World {
   }
 
   hasLineOfSight(x1, y1, x2, y2) {
-    // Check ray against the two central building blocks using slab intersection
-    const blocks = this.colliders.filter((c) => c.kind === 'block-west' || c.kind === 'block-east');
+    const blocks = this.colliders.filter(
+      (c) =>
+        c.kind === 'block-west' ||
+        c.kind === 'block-east' ||
+        c.kind === 'bateson-mid-block' ||
+        c.kind === 'bateson-lockup'
+    );
     const dx = x2 - x1;
     const dy = y2 - y1;
     for (const b of blocks) {
@@ -246,7 +339,6 @@ export class World {
   }
 
   update(dt, bike) {
-    // Update rain ripples
     for (const rp of this.ripples) {
       rp.age += dt;
       if (rp.age >= rp.maxAge) {
@@ -254,7 +346,6 @@ export class World {
       }
     }
 
-    // Update tyre spray particles
     this.spawnTyreEffects(bike, dt);
     for (let i = this.spray.length - 1; i >= 0; i--) {
       const p = this.spray[i];
@@ -266,7 +357,6 @@ export class World {
       if (p.life <= 0) this.spray.splice(i, 1);
     }
 
-    // Fade tyre marks
     for (let i = this.skids.length - 1; i >= 0; i--) {
       this.skids[i].life -= dt;
       if (this.skids[i].life <= 0) this.skids.splice(i, 1);
@@ -287,45 +377,81 @@ export class World {
     ctx.fillStyle = this.slabPattern;
     ctx.fillRect(left, top, w, h);
 
-    // 2. Wet London asphalt roads
+    // 2. Wet London asphalt roads (Sodden Green + Bateson)
     ctx.fillStyle = this.roadPattern;
-    // High Street (North)
-    ctx.fillRect(24, 92, 712, 104);
-    // West Road
-    ctx.fillRect(24, 92, 84, 352);
-    // East Road
-    ctx.fillRect(652, 92, 84, 352);
-    // South Backstreet (Mews)
+    // Continuous East-West Bateson Road + Sodden Green High Street
+    ctx.fillRect(-736, 92, 1472, 104);
+    // Bateson North residential spur road
+    ctx.fillRect(-560, -88, 84, 180);
+    // Bateson Park Loop (West, East, South)
+    ctx.fillRect(-692, 196, 84, 284);
+    ctx.fillRect(-332, 196, 84, 284);
+    ctx.fillRect(-692, 408, 444, 72);
+    // Bateson Diagonal Southeast Cul-de-Sac Courtyard (connecting off bottom-right of Park Loop)
+    ctx.fillRect(-256, 424, 240, 64);
+    ctx.beginPath();
+    ctx.moveTo(-252, 408);
+    ctx.lineTo(-206, 424);
+    ctx.lineTo(-206, 488);
+    ctx.lineTo(-266, 480);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sodden Green West Lane & East Lane (extending south into future expansion stubs!)
+    ctx.fillRect(24, 92, 84, 434);
+    ctx.fillRect(652, 92, 84, 434);
+    // Sodden Green Mews Backstreet
     ctx.fillRect(24, 368, 712, 76);
 
-    // Slight dark wet-tarmac tint over roads for crisp contrast with pavements
+    // Subtle dark wet-tarmac tint over all roads
     ctx.fillStyle = 'rgba(14, 20, 28, 0.22)';
-    ctx.fillRect(24, 92, 712, 104);
-    ctx.fillRect(24, 196, 84, 172);
-    ctx.fillRect(652, 196, 84, 172);
+    ctx.fillRect(-736, 92, 1472, 104);
+    ctx.fillRect(-560, -88, 84, 180);
+    ctx.fillRect(-692, 196, 84, 284);
+    ctx.fillRect(-332, 196, 84, 284);
+    ctx.fillRect(-692, 408, 444, 72);
+    ctx.fillRect(-256, 424, 240, 64);
+    ctx.fillRect(24, 196, 84, 330);
+    ctx.fillRect(652, 196, 84, 330);
     ctx.fillRect(24, 368, 712, 76);
 
-    // 3. Stone kerbs using wetKerb.png along road edges
-    this._drawKerbLineH(ctx, 24, 736, 90);   // North High St kerb
-    this._drawKerbLineH(ctx, 24, 736, 444);  // South Mews kerb
-    this._drawKerbLineH(ctx, 108, 356, 195); // Central West top kerb
-    this._drawKerbLineH(ctx, 404, 652, 195); // Central East top kerb
-    this._drawKerbLineH(ctx, 108, 356, 366); // Central West bottom kerb
-    this._drawKerbLineH(ctx, 404, 652, 366); // Central East bottom kerb
+    // 3. Stone kerbs along road edges
+    // North edge (split at Bateson North Spur x=-560..-476)
+    this._drawKerbLineH(ctx, -736, -560, 90);
+    this._drawKerbLineH(ctx, -476, 736, 90);
+    // Bateson Park outer kerbs
+    this._drawKerbLineH(ctx, -608, -332, 195);
+    this._drawKerbLineH(ctx, -608, -332, 406);
+    this._drawKerbLineH(ctx, -692, -16, 480);
+    // Bateson Transition Block kerbs
+    this._drawKerbLineH(ctx, -248, 24, 195);
+    this._drawKerbLineH(ctx, -248, -16, 422);
+    // Sodden Green kerbs
+    this._drawKerbLineH(ctx, 108, 356, 195);
+    this._drawKerbLineH(ctx, 404, 652, 195);
+    this._drawKerbLineH(ctx, 108, 356, 366);
+    this._drawKerbLineH(ctx, 404, 652, 366);
+    this._drawKerbLineH(ctx, 108, 652, 444);
 
-    // Vertical kerbs (crisp stone edges)
-    this._drawKerbLineV(ctx, 22, 92, 444);
-    this._drawKerbLineV(ctx, 735, 92, 444);
+    // Vertical kerbs
+    this._drawKerbLineV(ctx, -562, -88, 92);
+    this._drawKerbLineV(ctx, -475, -88, 92);
+    this._drawKerbLineV(ctx, -694, 196, 480);
+    this._drawKerbLineV(ctx, -607, 196, 408);
+    this._drawKerbLineV(ctx, -334, 196, 408);
+    this._drawKerbLineV(ctx, -247, 196, 424);
+    this._drawKerbLineV(ctx, -17, 422, 482);
+    this._drawKerbLineV(ctx, 22, 196, 518);
     this._drawKerbLineV(ctx, 107, 196, 368);
+    this._drawKerbLineV(ctx, 107, 444, 518);
     this._drawKerbLineV(ctx, 650, 196, 368);
+    this._drawKerbLineV(ctx, 650, 444, 518);
+    this._drawKerbLineV(ctx, 735, 92, 518);
 
-    // Rounded kerb corners (corner.png) at the central block islands
-    this._drawCorner(ctx, 336, 196, 1, -1);
-    this._drawCorner(ctx, 424, 196, -1, -1);
-    this._drawCorner(ctx, 336, 368, 1, 1);
-    this._drawCorner(ctx, 424, 368, -1, 1);
+    // 4. Bateson Park (lush damp British village green, gravel paths, benches, fountain, 4 open gates!)
+    this._drawBatesonPark(ctx);
 
-    // 4. Cut-through alley detail (darker damp paving + subtle cobble seams)
+    // 5. Cut-through alley detail (Sodden Green)
     ctx.fillStyle = 'rgba(16, 22, 30, 0.24)';
     ctx.fillRect(356, 196, 48, 172);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
@@ -333,10 +459,21 @@ export class World {
       ctx.fillRect(358, ay, 44, 1);
     }
 
-    // 5. Crisp London road markings
-    this._drawRoadMarkings(ctx);
+    // 6. Brick garden divider wall between Bateson Cul-de-Sac & Sodden Green West Lane
+    ctx.fillStyle = '#5a392e';
+    ctx.fillRect(-12, 342, 22, 176);
+    ctx.fillStyle = '#8b6f5c';
+    ctx.fillRect(-12, 342, 22, 3);
+    ctx.fillStyle = '#33221c';
+    for (let wy = 354; wy < 516; wy += 12) {
+      ctx.fillRect(-11, wy, 20, 1);
+    }
 
-    // 6. Subtle animated raindrop ripples on the wet road
+    // 7. Crisp UK road markings & UK roadworks barriers on future expansion stubs
+    this._drawRoadMarkings(ctx);
+    this._drawRoadworksBarriers(ctx);
+
+    // 8. Subtle animated raindrop ripples on the wet road
     ctx.strokeStyle = 'rgba(170, 200, 228, 0.22)';
     ctx.lineWidth = 1;
     for (const rp of this.ripples) {
@@ -350,7 +487,7 @@ export class World {
     }
     ctx.globalAlpha = 1;
 
-    // 7. Wet tyre tracks
+    // 9. Wet tyre tracks
     for (const s of this.skids) {
       const a = Math.min(1, s.life / 1.4) * s.alpha;
       ctx.save();
@@ -361,11 +498,194 @@ export class World {
       ctx.restore();
     }
 
-    // 8. North High Street building facades (Cluck Off + Sodden Green Station + Brick Terraces)
-    this._drawNorthHighStreet(ctx);
+    // 10. Ground AO shadows & One Plop + Lock-Up welcome details
+    this._drawGroundAccents(ctx);
 
-    // 9. Street furniture (drains, bollards, streetlamp posts)
+    // 11. Street furniture (drains, bollards, wheelie bins, red phone box)
     this._drawStreetFurniture(ctx);
+  }
+
+  _drawBatesonPark(ctx) {
+    const px = -596;
+    const py = 208;
+    const pw = 252;
+    const ph = 188;
+    const cx = -470;
+    const cy = 302;
+
+    // Rich damp British park grass
+    ctx.fillStyle = '#3d5738';
+    ctx.fillRect(px, py, pw, ph);
+
+    // Subtle pixel grass turf variation patches
+    ctx.fillStyle = '#476440';
+    for (let gx = px + 6; gx < px + pw - 10; gx += 22) {
+      for (let gy = py + 6; gy < py + ph - 10; gy += 18) {
+        if ((gx + gy) % 3 === 0) ctx.fillRect(gx, gy, 10, 6);
+      }
+    }
+    ctx.fillStyle = '#334a2f';
+    for (let gx = px + 14; gx < px + pw - 10; gx += 28) {
+      for (let gy = py + 12; gy < py + ph - 10; gy += 22) {
+        ctx.fillRect(gx, gy, 8, 5);
+      }
+    }
+
+    // Diagonal & cross mossy gravel footpaths connecting all 4 OPEN GATES
+    ctx.strokeStyle = '#8b8373';
+    ctx.lineWidth = 22;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(cx, py);
+    ctx.lineTo(cx, py + ph);
+    ctx.moveTo(px, cy);
+    ctx.lineTo(px + pw, cy);
+    ctx.stroke();
+
+    // Inner lighter gravel path centre
+    ctx.strokeStyle = '#9e9684';
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(cx, py);
+    ctx.lineTo(cx, py + ph);
+    ctx.moveTo(px, cy);
+    ctx.lineTo(px + pw, cy);
+    ctx.stroke();
+
+    // Diagonal paths to the 4 corners
+    ctx.strokeStyle = '#8c8474';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(px + 26, py + 24);
+    ctx.lineTo(px + pw - 26, py + ph - 24);
+    ctx.moveTo(px + pw - 26, py + 24);
+    ctx.lineTo(px + 26, py + ph - 24);
+    ctx.stroke();
+
+    // Central circular stone plaza + weathered Victorian stone fountain
+    ctx.fillStyle = '#7e796e';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#9b9587';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fountain basin
+    ctx.fillStyle = '#252b30';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a7a194';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4f7a8c';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#95c4d6';
+    ctx.beginPath();
+    ctx.arc(cx - 1.5, cy - 1.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wooden park benches along the paths
+    const benches = [
+      [cx - 46, cy - 22, 16, 5],
+      [cx + 30, cy - 22, 16, 5],
+      [cx - 46, cy + 17, 16, 5],
+      [cx + 30, cy + 17, 16, 5],
+    ];
+    for (const [bx, by, bw, bh] of benches) {
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.35)';
+      ctx.fillRect(bx + 1, by + 2, bw, bh);
+      ctx.fillStyle = '#261d17';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#8b5e3c';
+      ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+      ctx.fillStyle = '#a8764f';
+      ctx.fillRect(bx + 1, by + 1, bw - 2, 1);
+    }
+
+    // Black Victorian iron railings around the perimeter (with 4 OPEN GATES!)
+    const drawFenceH = (x1, x2, y) => {
+      ctx.fillStyle = '#141920';
+      ctx.fillRect(x1, y, x2 - x1, 4);
+      ctx.fillStyle = '#414c57';
+      for (let x = x1 + 2; x < x2 - 2; x += 6) ctx.fillRect(x, y, 2, 2);
+    };
+    const drawFenceV = (x, y1, y2) => {
+      ctx.fillStyle = '#141920';
+      ctx.fillRect(x, y1, 4, y2 - y1);
+      ctx.fillStyle = '#414c57';
+      for (let y = y1 + 2; y < y2 - 2; y += 6) ctx.fillRect(x, y, 2, 2);
+    };
+
+    drawFenceH(-596, -488, 208);
+    drawFenceH(-452, -344, 208);
+    drawFenceH(-596, -488, 392);
+    drawFenceH(-452, -344, 392);
+    drawFenceV(-596, 208, 284);
+    drawFenceV(-596, 320, 396);
+    drawFenceV(-348, 208, 284);
+    drawFenceV(-348, 320, 396);
+
+    // Stone gate pillars framing all 4 OPEN GATES so shortcuts are super clear
+    const pillars = [
+      [-491, 206], [-453, 206],
+      [-491, 390], [-453, 390],
+      [-598, 281], [-598, 319],
+      [-350, 281], [-350, 319],
+    ];
+    for (const [gx, gy] of pillars) {
+      ctx.fillStyle = '#161b22';
+      ctx.fillRect(gx, gy, 7, 7);
+      ctx.fillStyle = '#b4aa97';
+      ctx.fillRect(gx + 1, gy + 1, 5, 5);
+      ctx.fillStyle = '#d4cab6';
+      ctx.fillRect(gx + 1, gy + 1, 3, 2);
+    }
+  }
+
+  _drawRoadworksBarriers(ctx) {
+    const drawBarrier = (x, y, w, horizontal = true) => {
+      ctx.save();
+      if (horizontal) {
+        ctx.fillStyle = 'rgba(8, 12, 18, 0.45)';
+        ctx.fillRect(x + 1, y + 3, w, 7);
+        ctx.fillStyle = '#1c222a';
+        ctx.fillRect(x, y, w, 6);
+        for (let sx = x + 1; sx < x + w - 4; sx += 10) {
+          ctx.fillStyle = (Math.floor((sx - x) / 10) % 2 === 0) ? '#e8682c' : '#ece8dc';
+          ctx.fillRect(sx, y + 1, 6, 4);
+        }
+        // Little orange traffic cones flanking the barrier
+        for (const cx of [x + 6, x + w - 10]) {
+          ctx.fillStyle = '#e8682c';
+          ctx.fillRect(cx, y - 5, 4, 4);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(cx + 1, y - 4, 2, 1);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(8, 12, 18, 0.45)';
+        ctx.fillRect(x + 2, y + 1, 7, w);
+        ctx.fillStyle = '#1c222a';
+        ctx.fillRect(x, y, 6, w);
+        for (let sy = y + 1; sy < y + w - 4; sy += 10) {
+          ctx.fillStyle = (Math.floor((sy - y) / 10) % 2 === 0) ? '#e8682c' : '#ece8dc';
+          ctx.fillRect(x + 1, sy, 4, 6);
+        }
+      }
+      ctx.restore();
+    };
+
+    // Sodden Green two future south road stubs
+    drawBarrier(28, 504, 76, true);
+    drawBarrier(656, 504, 76, true);
+    // Bateson North Spur end & Far West Bateson Road end
+    drawBarrier(-556, -78, 76, true);
+    drawBarrier(-726, 98, 92, false);
   }
 
   _drawKerbLineH(ctx, x1, x2, y) {
@@ -387,21 +707,17 @@ export class World {
     }
   }
 
-  _drawCorner(ctx, cx, cy, sx, sy) {
-    // Subtle stone corner cap matching kerb palette
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(sx, sy);
-    ctx.fillStyle = '#9b968a';
-    ctx.fillRect(16, -2, 4, 4);
-    ctx.restore();
-  }
-
   _drawRoadMarkings(ctx) {
-    // Double yellow lines along High St kerbs
+    // Double yellow lines along High St & Bateson Road corners
     ctx.fillStyle = 'rgba(222, 178, 66, 0.72)';
-    ctx.fillRect(36, 97, 688, 1);
-    ctx.fillRect(36, 100, 688, 1);
+    ctx.fillRect(-720, 97, 152, 1);
+    ctx.fillRect(-720, 100, 152, 1);
+    ctx.fillRect(-468, 97, 1192, 1);
+    ctx.fillRect(-468, 100, 1192, 1);
+    ctx.fillRect(-600, 189, 260, 1);
+    ctx.fillRect(-600, 192, 260, 1);
+    ctx.fillRect(-240, 189, 256, 1);
+    ctx.fillRect(-240, 192, 256, 1);
     ctx.fillRect(112, 189, 240, 1);
     ctx.fillRect(112, 192, 240, 1);
     ctx.fillRect(408, 189, 240, 1);
@@ -409,38 +725,45 @@ export class World {
 
     // Dashed white centre lines
     ctx.fillStyle = 'rgba(220, 224, 218, 0.55)';
-    // High Street centre
-    for (let x = 112; x < 640; x += 30) {
+    // Continuous Bateson Road + High Street centre
+    for (let x = -708; x < 640; x += 30) {
       ctx.fillRect(x, 143, 14, 2);
     }
-    // South Mews centre
+    // Bateson North Spur centre
+    for (let y = -68; y < 86; y += 26) {
+      ctx.fillRect(-519, y, 2, 12);
+    }
+    // Bateson Park Loop centre lines
+    for (let y = 204; y < 440; y += 28) {
+      ctx.fillRect(-651, y, 2, 12);
+      ctx.fillRect(-291, y, 2, 12);
+    }
+    for (let x = -636; x < -296; x += 30) {
+      ctx.fillRect(x, 443, 13, 2);
+    }
+    // Sodden Green Mews & Lanes
     for (let x = 112; x < 640; x += 30) {
       ctx.fillRect(x, 405, 13, 2);
     }
-    // West Road centre
-    for (let y = 172; y < 372; y += 28) {
+    for (let y = 172; y < 492; y += 28) {
       ctx.fillRect(65, y, 2, 12);
-    }
-    // East Road centre
-    for (let y = 172; y < 372; y += 28) {
       ctx.fillRect(693, y, 2, 12);
     }
 
-    // Zebra crossing outside Cluck Off / Station
+    // Zebra crossings (Sodden Green High St + Bateson Park North Gate!)
     ctx.fillStyle = 'rgba(226, 228, 222, 0.58)';
     for (let y = 104; y <= 182; y += 10) {
       ctx.fillRect(194, y, 16, 5);
-    }
-    // Zebra crossing near East end of High St
-    for (let y = 104; y <= 182; y += 10) {
       ctx.fillRect(548, y, 16, 5);
+      ctx.fillRect(-478, y, 16, 5); // Crossing into Bateson Park!
     }
   }
 
-  _drawNorthHighStreet(ctx) {
+  _drawGroundAccents(ctx) {
     // Ground-level ambient occlusion shadow along the north building line
     ctx.fillStyle = 'rgba(10, 14, 20, 0.42)';
-    ctx.fillRect(0, 64, this.width, 7);
+    ctx.fillRect(-720, 64, 152, 7);
+    ctx.fillRect(-464, 64, 1224, 7);
 
     // Subtle glowing entrance mat outside One Plop on Mews Backstreet (x: 315..336, y: 350..358)
     ctx.fillStyle = 'rgba(77, 224, 184, 0.28)';
@@ -449,6 +772,10 @@ export class World {
     ctx.fillRect(317, 351, 16, 5);
     ctx.fillStyle = '#3a2c18';
     ctx.fillRect(319, 353, 12, 1);
+
+    // Concrete apron & subtle oil stain outside the Bateson Lock-Up Garage
+    ctx.fillStyle = 'rgba(20, 24, 30, 0.35)';
+    ctx.fillRect(-156, 420, 74, 10);
   }
 
   _drawStreetFurniture(ctx) {
@@ -456,6 +783,8 @@ export class World {
     const drains = [
       [152, 94], [380, 94], [610, 94],
       [164, 369], [590, 369], [360, 440],
+      [-140, 94], [-370, 94], [-630, 94],
+      [-410, 410], [-530, 410],
     ];
     for (const [dx, dy] of drains) {
       ctx.fillStyle = '#242a30';
@@ -464,7 +793,7 @@ export class World {
       for (let i = 1; i < 9; i += 2) ctx.fillRect(dx + i, dy + 1, 1, 2);
     }
 
-    // Cast-iron bollards along the High Street kerb
+    // Cast-iron bollards along Sodden Green High Street
     const bollards = [86, 174, 246, 482, 622];
     for (const bx of bollards) {
       ctx.fillStyle = 'rgba(10, 14, 20, 0.45)';
@@ -473,6 +802,19 @@ export class World {
       ctx.fillRect(bx, 84, 3, 6);
       ctx.fillStyle = '#8b959e';
       ctx.fillRect(bx, 84, 2, 1);
+    }
+
+    // Classic British green & black wheelie bins on Bateson Road pavements
+    const bins = [-620, -400, -255, -125];
+    for (const bx of bins) {
+      ctx.fillStyle = '#141920';
+      ctx.fillRect(bx, 68, 6, 7);
+      ctx.fillStyle = '#2f6b3c';
+      ctx.fillRect(bx + 1, 69, 4, 5);
+      ctx.fillStyle = '#141920';
+      ctx.fillRect(bx + 7, 68, 6, 7);
+      ctx.fillStyle = '#3b424c';
+      ctx.fillRect(bx + 8, 69, 4, 5);
     }
   }
 
@@ -508,16 +850,15 @@ export class World {
     }
   }
 
-  // Unified 4-sided textured 2.5D top-down building extrusion for EVERY building on the map
+  // Unified 4-sided textured 2.5D top-down building extrusion + Park Oak Tree canopies
   drawOverhangs(ctx, view) {
-    // Filter visible buildings and sort shorter -> taller so taller rooftops cleanly overlap
     const visible = [];
     for (const b of this.buildings) {
       if (
-        b.x > view.x + ctx.canvas.width / 2 + 80 ||
-        b.x + b.w < view.x - ctx.canvas.width / 2 - 80 ||
-        b.y > view.y + ctx.canvas.height / 2 + 80 ||
-        b.y + b.h < view.y - ctx.canvas.height / 2 - 80
+        b.x > view.x + ctx.canvas.width / 2 + 90 ||
+        b.x + b.w < view.x - ctx.canvas.width / 2 - 90 ||
+        b.y > view.y + ctx.canvas.height / 2 + 90 ||
+        b.y + b.h < view.y - ctx.canvas.height / 2 - 90
       ) {
         continue;
       }
@@ -525,7 +866,7 @@ export class World {
     }
     visible.sort((a, b) => a.height - b.height);
 
-    // Pass 1: Soft directional ground drop shadows under all visible footprints
+    // Pass 1: Soft directional ground drop shadows
     for (const b of visible) {
       const sh = Math.round(b.height * 0.24);
       ctx.fillStyle = 'rgba(8, 12, 18, 0.34)';
@@ -540,7 +881,6 @@ export class World {
       const cy = b.y + b.h / 2;
       const hScale = b.height / 26;
 
-      // Consistent radial top-down 3D extrusion away from camera center
       const ox = Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
       const baseOy = Math.max(-26, Math.min(18, (cy - view.y) * 0.11 * hScale)) - b.height * 0.34;
       const oy = baseOy - (b.facadeLift || 0);
@@ -555,7 +895,7 @@ export class World {
       const sideTex = this.t[b.wall];
       const southTex = this.t[b.southWall || b.wall];
 
-      // 1. NORTH WALL (visible when camera is north of building and roof shifts south)
+      // 1. NORTH WALL
       if (ry > b.y + 0.5) {
         const wallH = ry - b.y;
         ctx.save();
@@ -570,13 +910,12 @@ export class World {
         ctx.restore();
       }
 
-      // 2. SOUTH WALL (visible when roof shifts north)
+      // 2. SOUTH WALL
       if (ry < b.y - 0.5) {
         const wallH = b.y - ry;
         ctx.save();
         ctx.transform(1, 0, (b.x - rx) / wallH, 1, rx, ry + b.h);
         if (b.southWall && b.southWall !== 'side') {
-          // Draw full shopfront / station wall clearly in 3D perspective
           ctx.drawImage(southTex, 0, 0, southTex.width, southTex.height, 0, 0, b.w, wallH);
         } else {
           const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.7)));
@@ -590,7 +929,7 @@ export class World {
         ctx.restore();
       }
 
-      // 3. WEST WALL (visible when camera is west of building, rx > b.x)
+      // 3. WEST WALL
       if (rx > b.x + 0.5) {
         const wallW = rx - b.x;
         ctx.save();
@@ -605,7 +944,7 @@ export class World {
         ctx.restore();
       }
 
-      // 4. EAST WALL (visible when camera is east of building, rx < b.x)
+      // 4. EAST WALL
       if (rx < b.x - 0.5) {
         const wallW = b.x - rx;
         ctx.save();
@@ -626,7 +965,6 @@ export class World {
       const roofTex = this.t[b.roof];
       this._drawCover(ctx, roofTex, rxR, ryR, b.w, b.h);
 
-      // Highlighted stone parapet edge + crisp dark 3D rim
       ctx.strokeStyle = 'rgba(218, 206, 182, 0.28)';
       ctx.lineWidth = 1;
       ctx.strokeRect(rxR + 1.5, ryR + 1.5, b.w - 3, b.h - 3);
@@ -634,11 +972,58 @@ export class World {
       ctx.strokeRect(rxR + 0.5, ryR + 0.5, b.w - 1, b.h - 1);
     }
 
-    // Sodden Green Station glass canopy projecting cleanly in sync with the 3D station wall!
+    // Sodden Green Station glass canopy synced with 3D station extrusion
     if (stationOffset) {
       const cx = Math.round(294 + stationOffset.ox * 0.75);
       const cy = Math.round(14 + stationOffset.oy * 0.65);
       ctx.drawImage(this.t.glassCanopy, cx, cy, 140, 56);
+    }
+
+    // Pass 3: Bateson Park leafy oak tree canopies (with subtle 3D parallax!)
+    for (const tr of this.parkTrees) {
+      if (
+        tr.x > view.x + ctx.canvas.width / 2 + 40 ||
+        tr.x < view.x - ctx.canvas.width / 2 - 40 ||
+        tr.y > view.y + ctx.canvas.height / 2 + 40 ||
+        tr.y < view.y - ctx.canvas.height / 2 - 40
+      ) {
+        continue;
+      }
+      const tox = (tr.x - view.x) * 0.06;
+      const toy = (tr.y - view.y) * 0.06 - 6;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+      ctx.beginPath();
+      ctx.arc(tr.x + 5, tr.y + 6, tr.r * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Trunk peeking under canopy
+      ctx.fillStyle = '#3b291f';
+      ctx.fillRect(tr.x - 3, tr.y - 3, 6, 6);
+
+      // Layered leafy canopy clusters
+      const tx = Math.round(tr.x + tox);
+      const ty = Math.round(tr.y + toy);
+      ctx.fillStyle = '#1d2d1b';
+      ctx.beginPath();
+      ctx.arc(tx, ty, tr.r + 1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#2f4c2b';
+      ctx.beginPath();
+      ctx.arc(tx, ty, tr.r - 1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#42663a';
+      ctx.beginPath();
+      ctx.arc(tx - 4, ty - 4, tr.r * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5a804c';
+      ctx.beginPath();
+      ctx.arc(tx - 6, ty - 6, tr.r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -673,7 +1058,6 @@ export class World {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Floating arrow above target
     const bob = Math.sin(t * 6) * 2.5;
     ctx.fillStyle = '#141920';
     ctx.beginPath();
@@ -690,7 +1074,6 @@ export class World {
     ctx.closePath();
     ctx.fill();
 
-    // Directional compass chevron around bike when far from objective
     const dist = Math.hypot(target.x - bike.x, target.y - bike.y);
     if (dist > 34) {
       const ang = Math.atan2(target.y - bike.y, target.x - bike.x);
@@ -731,7 +1114,6 @@ export class World {
     ctx.fillStyle = '#f8ecd0';
     ctx.fillRect(bx, by, bw, bh);
 
-    // Little tail pointer
     ctx.fillStyle = '#141920';
     ctx.fillRect(Math.round(x) - 2, by + bh + 1, 4, 2);
     ctx.fillStyle = '#f8ecd0';
@@ -750,7 +1132,6 @@ export class World {
     const rgb = '77, 224, 184';
 
     ctx.save();
-    // Soft glowing floor pad on the welcome mat
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
     grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.48 : 0.3})`);
     grad.addColorStop(1, `rgba(${rgb}, 0)`);
@@ -759,7 +1140,6 @@ export class World {
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean solid ring + center dot
     ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.72})`;
     ctx.lineWidth = active ? 1.5 : 1.1;
     ctx.beginPath();
@@ -771,7 +1151,6 @@ export class World {
     ctx.arc(x, y, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bobbing icon-only chevron arrow above doorway mat (no text)
     const bob = Math.sin(t * 5) * 2.0;
     const ay = Math.round(y - r - 6 + bob);
     ctx.fillStyle = '#10151c';
@@ -804,18 +1183,14 @@ export class World {
     ctx.save();
     ctx.translate(px, py);
 
-    // Soft ground shadow
     ctx.fillStyle = 'rgba(10, 14, 20, 0.45)';
     ctx.beginPath();
     ctx.ellipse(1, 3, 8, 9, heading, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotate so +X is forward (matching bike & cast.png convention)
     ctx.rotate(heading + torsoTwist);
 
-    // 1. Alternating trainers/boots peeking out fore & aft when walking
     if (walking) {
-      // Left foot
       ctx.fillStyle = '#0f131a';
       ctx.fillRect(Math.round(step) - 3, -6, 6, 4);
       ctx.fillStyle = '#3c434d';
@@ -823,7 +1198,6 @@ export class World {
       ctx.fillStyle = '#d4dbe4';
       ctx.fillRect(Math.round(step) + 1, -5, 1, 2);
 
-      // Right foot
       ctx.fillStyle = '#0f131a';
       ctx.fillRect(Math.round(-step) - 3, 2, 6, 4);
       ctx.fillStyle = '#3c434d';
@@ -832,17 +1206,14 @@ export class World {
       ctx.fillRect(Math.round(-step) + 1, 3, 1, 2);
     }
 
-    // 2. Swinging hoodie sleeves + black gloved hands
     const drawArm = (sideY, swingX) => {
       const ax = Math.round(swingX);
-      // Sleeve outline + royal blue fabric
       ctx.fillStyle = '#0f131a';
       ctx.fillRect(ax - 3, sideY - 2, 7, 5);
       ctx.fillStyle = '#2353cf';
       ctx.fillRect(ax - 2, sideY - 1, 5, 3);
       ctx.fillStyle = '#477bf7';
       ctx.fillRect(ax - 1, sideY - 1, 3, 1);
-      // Black gloved hand at front of arm
       ctx.fillStyle = '#0f131a';
       ctx.fillRect(ax + 2, sideY - 1, 4, 3);
       ctx.fillStyle = '#2a303a';
@@ -851,22 +1222,18 @@ export class World {
     drawArm(-8, armSwing);
     drawArm(6, -armSwing);
 
-    // 3. Chunky royal-blue puffer hoodie torso (matches rider.png width & palette)
     ctx.fillStyle = '#0f131a';
     ctx.fillRect(-6, -8, 12, 16);
     ctx.fillStyle = '#1b40a6';
     ctx.fillRect(-5, -7, 10, 14);
     ctx.fillStyle = '#2b61e8';
     ctx.fillRect(-4, -6, 8, 12);
-    // Puffer shoulder highlights
     ctx.fillStyle = '#5386ff';
     ctx.fillRect(-2, -6, 4, 3);
     ctx.fillRect(-2, 3, 4, 3);
-    // Dark hood collar behind head
     ctx.fillStyle = '#162742';
     ctx.fillRect(-5, -4, 4, 8);
 
-    // 4. Matte black balaclava head (centered slightly forward)
     ctx.fillStyle = '#0f131a';
     ctx.beginPath();
     ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
@@ -875,7 +1242,6 @@ export class World {
     ctx.beginPath();
     ctx.arc(1, 0, 4.3, 0, Math.PI * 2);
     ctx.fill();
-    // Subtle crown highlight + eye-slit skin peek on front
     ctx.fillStyle = '#333c4a';
     ctx.fillRect(-1, -2, 3, 3);
     ctx.fillStyle = '#d9a47c';
@@ -884,12 +1250,18 @@ export class World {
     ctx.restore();
   }
 
-  // Clean atmospheric lighting + rain overlay (replaces messy static reflection sprites)
   drawAtmosphere(ctx, view, dt, bike) {
-    // 1. Warm amber light pools from Cluck Off & Victorian streetlamps (world space)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const l of this.lights) {
+      if (
+        l.x + l.r < view.x - ctx.canvas.width / 2 - 20 ||
+        l.x - l.r > view.x + ctx.canvas.width / 2 + 20 ||
+        l.y + l.r < view.y - ctx.canvas.height / 2 - 20 ||
+        l.y - l.r > view.y + ctx.canvas.height / 2 + 20
+      ) {
+        continue;
+      }
       const g = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, l.r);
       g.addColorStop(0, `rgba(${l.color}, ${l.alpha})`);
       g.addColorStop(0.55, `rgba(${l.color}, ${(l.alpha * 0.35).toFixed(3)})`);
@@ -921,7 +1293,7 @@ export class World {
 
     ctx.restore();
 
-    // 2. Subtle slanted London rain streaks in screen space
+    // Subtle slanted London rain streaks in screen space
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const cw = ctx.canvas.width;
@@ -942,7 +1314,6 @@ export class World {
     }
     ctx.stroke();
 
-    // Subtle cool moody vignette around screen edges
     const vig = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, cw * 0.72);
     vig.addColorStop(0, 'rgba(10, 15, 22, 0)');
     vig.addColorStop(1, 'rgba(10, 15, 22, 0.32)');

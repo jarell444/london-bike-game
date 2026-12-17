@@ -20,6 +20,8 @@ const TEXTURE_FILES = [
   'shopPub.png',
   'shopBooks.png',
   'shopPlop.png',
+  'houseSemi.png',
+  'garageLockup.png',
   'plopInterior.png',
   'stationWall.png',
   'glassCanopy.png',

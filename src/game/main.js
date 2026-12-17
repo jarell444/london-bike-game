@@ -813,10 +813,14 @@ async function boot() {
 
     const halfW = canvas.width / 2;
     const halfH = canvas.height / 2;
-    const minX = Math.min(world.width / 2, Math.max(20, halfW - 32));
-    const maxX = Math.max(world.width / 2, world.width - halfW + 32);
-    const minY = Math.min(world.height / 2, Math.max(24, halfH - 28));
-    const maxY = Math.max(world.height / 2, world.height - halfH + 28);
+    const worldSpanX = world.maxX - world.minX;
+    const worldSpanY = world.maxY - world.minY;
+    const midX = (world.minX + world.maxX) / 2;
+    const midY = (world.minY + world.maxY) / 2;
+    const minX = worldSpanX <= canvas.width ? midX : world.minX + halfW - 32;
+    const maxX = worldSpanX <= canvas.width ? midX : world.maxX - halfW + 32;
+    const minY = worldSpanY <= canvas.height ? midY : world.minY + halfH - 28;
+    const maxY = worldSpanY <= canvas.height ? midY : world.maxY - halfH + 28;
     view.x = Math.max(minX, Math.min(maxX, view.x));
     view.y = Math.max(minY, Math.min(maxY, view.y));
 
