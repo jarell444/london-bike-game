@@ -38,6 +38,9 @@ const TEXTURE_FILES = [
   'wetSlab1.png',
   'wetSlab2.png',
   'wetSlab3.png',
+  'parkGrass.png',
+  'parkPath.png',
+  'parkTree.png',
 ];
 
 function toDataUri(filePath, mime) {
