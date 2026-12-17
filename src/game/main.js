@@ -4,11 +4,13 @@ import { SoundEngine } from '../engine/audio.js';
 import { InputManager } from '../engine/input.js';
 import { BikePhysics } from './physics.js';
 import { World } from './world.js';
+import { TrafficManager } from './traffic.js';
 import { DialogueController } from './dialogue.js';
 import { OnePlopInterior, ONE_PLOP_DOOR_OUTSIDE, UPGRADE_CATALOG } from './interior.js';
 import { MissionManager } from './mission.js';
 
 const STORAGE_KEY = 'soddenGreen.v2.settings';
+const SAVE_KEY = 'soddenGreen.v2.save';
 
 function loadImages(assetMap) {
   const entries = Object.entries(assetMap);
@@ -39,6 +41,30 @@ function loadSettings() {
 function saveSettings(s) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadSave() {
+  const defaults = { wallet: 0, upgrades: { motor: false, battery: false, tyres: false }, mission1Done: false };
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
+      upgrades: { ...defaults.upgrades, ...(parsed.upgrades || {}) },
+      mission1Done: Boolean(parsed.mission1Done),
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function writeSave(data) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch {
     // ignore storage errors
   }
@@ -92,6 +118,7 @@ async function boot() {
   const btnCloseSettings = document.getElementById('btn-close-settings');
   const btnMenu = document.getElementById('btn-menu');
   const btnReplayIntro = document.getElementById('btn-replay-intro');
+  const btnResetSave = document.getElementById('btn-reset-save');
 
   const setSteeringBtn = document.getElementById('set-steering');
   const setSfxBtn = document.getElementById('set-sfx');
@@ -103,12 +130,16 @@ async function boot() {
     titleScreen.style.backgroundImage = `url("${EMBEDDED_ASSETS.menuBg}")`;
   }
 
+  const saveData = loadSave();
+
   const audio = new SoundEngine();
   const input = new InputManager();
   const world = new World(textures);
+  const traffic = new TrafficManager();
   const interior = new OnePlopInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
+  bike.upgrades = { ...saveData.upgrades };
 
   const dialogue = new DialogueController(audio);
 
@@ -133,6 +164,12 @@ async function boot() {
     shopWalletEl.textContent = formatted;
   }
 
+  function persistProgress() {
+    saveData.wallet = mission.wallet;
+    saveData.upgrades = { ...bike.upgrades };
+    writeSave(saveData);
+  }
+
   const mission = new MissionManager(world, bike, audio, dialogue, {
     onObjective: (text) => {
       hudObjective.textContent = text;
@@ -141,7 +178,10 @@ async function boot() {
     onShake: (amt) => {
       shake = Math.max(shake, amt);
     },
-    onWalletChange: () => syncWalletUI(),
+    onWalletChange: () => {
+      syncWalletUI();
+      persistProgress();
+    },
     onLockInput: () => {
       input.reset();
       touchLayer.hidden = true;
@@ -153,6 +193,8 @@ async function boot() {
       }
     },
     onMissionComplete: (payout, total) => {
+      saveData.mission1Done = true;
+      persistProgress();
       missionPayoutEl.textContent = `+£${payout.toLocaleString('en-GB')}`;
       missionWalletEl.textContent = `£${total.toLocaleString('en-GB')}`;
       missionModalOpen = true;
@@ -162,6 +204,7 @@ async function boot() {
       showToast('Head into One Plop right across Mews Backstreet to spend your cash!', 4.2);
     },
   });
+  mission.wallet = saveData.wallet;
 
   function enterOnePlop() {
     locationMode = 'one_plop';
@@ -241,6 +284,7 @@ async function boot() {
           }
           audio.playCash();
           syncWalletUI();
+          persistProgress();
           renderShopItems(focusMode);
         });
       }
@@ -335,6 +379,34 @@ async function boot() {
     applySettings();
   });
 
+  btnResetSave.addEventListener('click', () => {
+    audio.playClick();
+    saveData.wallet = 0;
+    saveData.upgrades = { motor: false, battery: false, tyres: false };
+    saveData.mission1Done = false;
+    mission.wallet = 0;
+    bike.upgrades = { motor: false, battery: false, tyres: false };
+    bike.slushTimer = 0;
+    writeSave(saveData);
+    syncWalletUI();
+    closeSettings();
+    missionModalOpen = false;
+    missionModal.hidden = true;
+    shopOpen = false;
+    shopModal.hidden = true;
+    locationMode = 'street';
+    stage.classList.remove('indoor-mode');
+    audio.setIndoorMode(false);
+    screen = 'play';
+    titleScreen.hidden = true;
+    hud.hidden = false;
+    touchLayer.hidden = true;
+    mission.startFreshStory();
+    view.x = 364;
+    view.y = 92;
+    showToast('Save data cleared — starting fresh!', 2.6);
+  });
+
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
     missionModalOpen = false;
@@ -378,10 +450,21 @@ async function boot() {
     titleScreen.hidden = true;
     hud.hidden = false;
     if (mission.state === 'idle') {
-      touchLayer.hidden = true;
-      mission.startFreshStory();
-      view.x = 364;
-      view.y = 92;
+      if (saveData.mission1Done) {
+        mission.state = 'complete';
+        bike.reset(324, 376);
+        bike.angle = Math.PI;
+        view.x = bike.x;
+        view.y = bike.y;
+        touchLayer.hidden = false;
+        hudObjective.textContent = 'Free Ride · Weave traffic or visit One Plop';
+        showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
+      } else {
+        touchLayer.hidden = true;
+        mission.startFreshStory();
+        view.x = 364;
+        view.y = 92;
+      }
     } else if (!mission.isPlayerControlLocked() && !missionModalOpen && !shopOpen) {
       touchLayer.hidden = false;
     }
@@ -602,6 +685,20 @@ async function boot() {
           });
         }
         mission.update(dt);
+        traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
+          onHorn: () => audio.playHorn(),
+          onBump: (intensity) => {
+            audio.playWallBump(intensity);
+            shake = Math.max(shake, intensity * 5.2);
+          },
+          onNearMiss: (bonus) => {
+            mission.wallet += bonus;
+            bike.boostEnergy = Math.min(1, bike.boostEnergy + 0.18);
+            audio.playNearMiss();
+            syncWalletUI();
+            persistProgress();
+          },
+        });
         world.update(dt, mission.isPlayerControlLocked() ? { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 } : bike);
         audio.updateBike(bike, !mission.isPlayerControlLocked());
         updateHUD();
@@ -613,6 +710,7 @@ async function boot() {
       }
     } else {
       if (locationMode === 'street') {
+        traffic.update(dt, bike, false);
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
       }
       audio.updateBike(bike, false);
@@ -693,9 +791,12 @@ async function boot() {
       if (marker) world.drawObjectiveMarker(ctx, marker, t, bike);
     }
     world.drawNPCs(ctx);
+    traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
+    traffic.drawVehicles(ctx);
     drawBike();
     mission.drawExtras(ctx, textures, t);
+    traffic.drawPopups(ctx);
     world.drawOverhangs(ctx, view);
     if (screen === 'play' && mission.state !== 'chase') {
       world.drawEntranceBeacon(
@@ -706,6 +807,7 @@ async function boot() {
         isNearOnePlopDoor()
       );
     }
+    traffic.drawHeadlights(ctx);
     world.drawAtmosphere(ctx, view, dt, bike);
 
     ctx.restore();

@@ -66,6 +66,7 @@ const JS_MODULES = [
   'src/engine/input.js',
   'src/game/physics.js',
   'src/game/world.js',
+  'src/game/traffic.js',
   'src/game/dialogue.js',
   'src/game/interior.js',
   'src/game/mission.js',

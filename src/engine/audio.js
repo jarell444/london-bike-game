@@ -204,6 +204,46 @@ export class SoundEngine {
     });
   }
 
+  playHorn() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    // Classic dual-tone British car horn (F4 + A4)
+    [349.23, 440.0].forEach((freq) => {
+      const osc = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      flt.type = 'lowpass';
+      flt.frequency.value = 950;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.065, now + 0.02);
+      g.gain.setValueAtTime(0.065, now + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    });
+  }
+
+  playNearMiss() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.exponentialRampToValueAtTime(1100, now + 0.11);
+    g.gain.setValueAtTime(0.075, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(g);
+    g.connect(this.sfxBus);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
   playPhoneRing() {
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
