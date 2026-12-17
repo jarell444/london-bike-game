@@ -869,5 +869,57 @@ input[type="range"] {
   display: none !important;
 }
 
+/* Razor-sharp HD Interior Zone Pills */
+.shop-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.shop-labels[hidden] {
+  display: none;
+}
+
+.zone-pill {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 19, 27, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.zone-till {
+  color: var(--gold);
+  border-color: rgba(246, 196, 69, 0.72);
+}
+
+.zone-upgrades {
+  color: var(--mint);
+  border-color: rgba(77, 224, 184, 0.72);
+}
+
+.zone-exit {
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.6);
+}
+
+.zone-pill.active {
+  transform: translate(-50%, -115%) scale(1.08);
+  color: #141920;
+}
+
+.zone-till.active { background: var(--gold); border-color: var(--gold); }
+.zone-upgrades.active { background: var(--mint); border-color: var(--mint); }
+.zone-exit.active { background: #e2e8f0; border-color: #e2e8f0; }
+
+
 
 

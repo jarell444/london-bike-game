@@ -484,26 +484,15 @@ export class MissionManager {
       ctx.fillRect(-9, 1, 2, 2);
       ctx.restore();
 
-      // Rider walking out of Sodden Green Station (blue hoodie top-down figure)
-      const rx = Math.round(this.cutsceneRider.x);
-      const ry = Math.round(this.cutsceneRider.y);
-      const step = Math.sin(this.cutsceneRider.stride * 0.45) * 2;
-      ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(rx + 1, ry + 3, 6, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Shoulders (blue tracksuit)
-      ctx.fillStyle = '#141920';
-      ctx.fillRect(rx - 7, ry - 4 + Math.round(step * 0.3), 14, 9);
-      ctx.fillStyle = '#2452c7';
-      ctx.fillRect(rx - 6, ry - 3 + Math.round(step * 0.3), 12, 7);
-      // Balaclava head
-      ctx.fillStyle = '#161b22';
-      ctx.beginPath();
-      ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#2d3540';
-      ctx.fillRect(rx - 2, ry - 2, 3, 2);
+      // Rider walking out of Sodden Green Station (matching bike rider hoodie, gloves & balaclava!)
+      this.world.drawRiderOnFoot(
+        ctx,
+        this.cutsceneRider.x,
+        this.cutsceneRider.y,
+        this.cutsceneRider.heading,
+        this.cutsceneRider.stride,
+        true
+      );
     }
 
     // Phone ring bubble right before Leroy's call

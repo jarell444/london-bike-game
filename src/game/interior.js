@@ -124,7 +124,7 @@ export class OnePlopInterior {
     return null;
   }
 
-  draw(ctx, t) {
+  draw(ctx, t, world) {
     const cw = ctx.canvas.width;
     const ch = ctx.canvas.height;
 
@@ -158,60 +158,54 @@ export class OnePlopInterior {
       ctx.drawImage(this.t.plopInterior, 0, 0, this.width, this.height);
     }
 
-    // Sleek glowing floor beacons for Till, Upgrade Bay, and Exit
+    // Sleek glowing floor pads for Till, Upgrade Bay, and Exit (HD labels rendered via DOM overlay)
     const p = this.player;
     const nearBench = Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r;
     const nearTill = Math.hypot(p.x - this.zones.till.x, p.y - this.zones.till.y) < this.zones.till.r;
     const nearExit = Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r;
 
-    this._drawBeacon(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', 'UPGRADES', t, nearBench);
-    this._drawBeacon(ctx, this.zones.till.x, this.zones.till.y, '#f6c445', '246, 196, 69', 'TILL', t, nearTill);
-    this._drawBeacon(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', 'EXIT', t, nearExit);
+    this._drawFloorPad(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', t, nearBench);
+    this._drawFloorPad(ctx, this.zones.till.x, this.zones.till.y, '#f6c445', '246, 196, 69', t, nearTill);
+    this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
-    // Draw player walking on foot (blue tracksuit + balaclava)
-    const px = Math.round(this.player.x);
-    const py = Math.round(this.player.y);
-    const bob = this.player.walking ? Math.sin(this.player.stride * 0.35) * 1.5 : 0;
-
-    ctx.fillStyle = 'rgba(10, 14, 20, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(px + 1, py + 3, 6, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(px, py + Math.round(bob * 0.4));
-    ctx.rotate(this.player.heading + Math.PI / 2);
-    ctx.fillStyle = '#141920';
-    ctx.fillRect(-7, -4, 14, 9);
-    ctx.fillStyle = '#2452c7';
-    ctx.fillRect(-6, -3, 12, 7);
-    ctx.fillStyle = '#161b22';
-    ctx.beginPath();
-    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#2d3540';
-    ctx.fillRect(-2, -3, 4, 2);
-    ctx.restore();
+    // Draw rider on foot with full matching walking animation
+    world.drawRiderOnFoot(
+      ctx,
+      this.player.x,
+      this.player.y,
+      this.player.heading,
+      this.player.stride,
+      this.player.walking
+    );
 
     ctx.restore();
+
+    // Return normalized canvas coordinates (0..1) for crisp HD HTML label positioning
+    const toNorm = (zx, zy) => ({
+      nx: (ox + zx * fitScale) / cw,
+      ny: (oy + (zy - 14) * fitScale) / ch,
+    });
+    return {
+      till: { ...toNorm(this.zones.till.x, this.zones.till.y), active: nearTill },
+      upgrades: { ...toNorm(this.zones.bench.x, this.zones.bench.y), active: nearBench },
+      exit: { ...toNorm(this.zones.exit.x, this.zones.exit.y), active: nearExit },
+    };
   }
 
-  _drawBeacon(ctx, x, y, hex, rgb, label, t, active) {
+  _drawFloorPad(ctx, x, y, hex, rgb, t, active) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
-    const r = (active ? 11 : 9) + pulse * 1.5;
+    const r = (active ? 11 : 9) + pulse * 1.4;
 
     ctx.save();
-    // Soft glowing floor pad
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
-    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.42 : 0.25})`);
+    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.44 : 0.26})`);
     grad.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean solid thin ring + center dot
-    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.65})`;
+    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.68})`;
     ctx.lineWidth = active ? 1.5 : 1;
     ctx.beginPath();
     ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
@@ -221,38 +215,6 @@ export class OnePlopInterior {
     ctx.beginPath();
     ctx.arc(x, y, 1.8, 0, Math.PI * 2);
     ctx.fill();
-
-    // Clean floating pill badge with subtle bob
-    const bob = Math.sin(t * 4.5) * 1.4;
-    ctx.font = 'bold 6.5px sans-serif';
-    const tw = Math.ceil(ctx.measureText(label).width);
-    const pw = tw + 10;
-    const ph = 11;
-    const bx = Math.round(x - pw / 2);
-    const by = Math.round(y - r - 14 + bob);
-
-    ctx.fillStyle = 'rgba(14, 19, 27, 0.9)';
-    ctx.beginPath();
-    ctx.roundRect(bx, by, pw, ph, 3);
-    ctx.fill();
-
-    ctx.strokeStyle = active ? hex : `rgba(${rgb}, 0.65)`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Tiny downward triangle pointer
-    ctx.fillStyle = active ? hex : `rgba(${rgb}, 0.75)`;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5, by + ph);
-    ctx.lineTo(x + 2.5, by + ph);
-    ctx.lineTo(x, by + ph + 3);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = active ? '#ffffff' : hex;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, by + ph / 2 + 0.5);
     ctx.restore();
   }
 }

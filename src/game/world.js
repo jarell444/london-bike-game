@@ -743,7 +743,7 @@ export class World {
     ctx.restore();
   }
 
-  drawEntranceBeacon(ctx, x, y, label, t, active) {
+  drawEntranceBeacon(ctx, x, y, t, active) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
     const r = (active ? 10 : 8) + pulse * 1.4;
     const hex = '#4de0b8';
@@ -752,55 +752,135 @@ export class World {
     ctx.save();
     // Soft glowing floor pad on the welcome mat
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
-    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.45 : 0.28})`);
+    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.48 : 0.3})`);
     grad.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean solid thin ring + center dot
-    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.7})`;
-    ctx.lineWidth = active ? 1.5 : 1;
+    // Clean solid ring + center dot
+    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.72})`;
+    ctx.lineWidth = active ? 1.5 : 1.1;
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 0.74, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = hex;
     ctx.beginPath();
-    ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+    ctx.arc(x, y, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean floating pill badge
-    const bob = Math.sin(t * 4.5) * 1.4;
-    ctx.font = 'bold 6.5px sans-serif';
-    const tw = Math.ceil(ctx.measureText(label).width);
-    const pw = tw + 10;
-    const ph = 11;
-    const bx = Math.round(x - pw / 2);
-    const by = Math.round(y - r - 14 + bob);
-
-    ctx.fillStyle = 'rgba(14, 19, 27, 0.9)';
+    // Bobbing icon-only chevron arrow above doorway mat (no text)
+    const bob = Math.sin(t * 5) * 2.0;
+    const ay = Math.round(y - r - 6 + bob);
+    ctx.fillStyle = '#10151c';
     ctx.beginPath();
-    ctx.roundRect(bx, by, pw, ph, 3);
-    ctx.fill();
-
-    ctx.strokeStyle = active ? hex : `rgba(${rgb}, 0.7)`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = active ? hex : `rgba(${rgb}, 0.8)`;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5, by + ph);
-    ctx.lineTo(x + 2.5, by + ph);
-    ctx.lineTo(x, by + ph + 3);
+    ctx.moveTo(x, ay + 5);
+    ctx.lineTo(x - 5, ay - 1);
+    ctx.lineTo(x + 5, ay - 1);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = active ? '#ffffff' : hex;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, by + ph / 2 + 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x, ay + 3.6);
+    ctx.lineTo(x - 3.6, ay);
+    ctx.lineTo(x + 3.6, ay);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Top-down pixel-art rider walking animation matching rider.png's scale, blue hoodie, gloves & balaclava
+  drawRiderOnFoot(ctx, x, y, heading, stride, walking) {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const phase = walking ? Math.sin(stride * 0.28) : 0;
+    const step = phase * 3.8;
+    const armSwing = -phase * 3.2;
+    const torsoTwist = phase * 0.09;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(1, 3, 8, 9, heading, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotate so +X is forward (matching bike & cast.png convention)
+    ctx.rotate(heading + torsoTwist);
+
+    // 1. Alternating trainers/boots peeking out fore & aft when walking
+    if (walking) {
+      // Left foot
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(Math.round(step) - 3, -6, 6, 4);
+      ctx.fillStyle = '#3c434d';
+      ctx.fillRect(Math.round(step) - 2, -5, 4, 2);
+      ctx.fillStyle = '#d4dbe4';
+      ctx.fillRect(Math.round(step) + 1, -5, 1, 2);
+
+      // Right foot
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(Math.round(-step) - 3, 2, 6, 4);
+      ctx.fillStyle = '#3c434d';
+      ctx.fillRect(Math.round(-step) - 2, 3, 4, 2);
+      ctx.fillStyle = '#d4dbe4';
+      ctx.fillRect(Math.round(-step) + 1, 3, 1, 2);
+    }
+
+    // 2. Swinging hoodie sleeves + black gloved hands
+    const drawArm = (sideY, swingX) => {
+      const ax = Math.round(swingX);
+      // Sleeve outline + royal blue fabric
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(ax - 3, sideY - 2, 7, 5);
+      ctx.fillStyle = '#2353cf';
+      ctx.fillRect(ax - 2, sideY - 1, 5, 3);
+      ctx.fillStyle = '#477bf7';
+      ctx.fillRect(ax - 1, sideY - 1, 3, 1);
+      // Black gloved hand at front of arm
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(ax + 2, sideY - 1, 4, 3);
+      ctx.fillStyle = '#2a303a';
+      ctx.fillRect(ax + 3, sideY, 2, 1);
+    };
+    drawArm(-8, armSwing);
+    drawArm(6, -armSwing);
+
+    // 3. Chunky royal-blue puffer hoodie torso (matches rider.png width & palette)
+    ctx.fillStyle = '#0f131a';
+    ctx.fillRect(-6, -8, 12, 16);
+    ctx.fillStyle = '#1b40a6';
+    ctx.fillRect(-5, -7, 10, 14);
+    ctx.fillStyle = '#2b61e8';
+    ctx.fillRect(-4, -6, 8, 12);
+    // Puffer shoulder highlights
+    ctx.fillStyle = '#5386ff';
+    ctx.fillRect(-2, -6, 4, 3);
+    ctx.fillRect(-2, 3, 4, 3);
+    // Dark hood collar behind head
+    ctx.fillStyle = '#162742';
+    ctx.fillRect(-5, -4, 4, 8);
+
+    // 4. Matte black balaclava head (centered slightly forward)
+    ctx.fillStyle = '#0f131a';
+    ctx.beginPath();
+    ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e242e';
+    ctx.beginPath();
+    ctx.arc(1, 0, 4.3, 0, Math.PI * 2);
+    ctx.fill();
+    // Subtle crown highlight + eye-slit skin peek on front
+    ctx.fillStyle = '#333c4a';
+    ctx.fillRect(-1, -2, 3, 3);
+    ctx.fillStyle = '#d9a47c';
+    ctx.fillRect(4, -2, 1.5, 4);
+
     ctx.restore();
   }
 

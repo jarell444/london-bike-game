@@ -876,6 +876,58 @@ input[type="range"] {
   display: none !important;
 }
 
+/* Razor-sharp HD Interior Zone Pills */
+.shop-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.shop-labels[hidden] {
+  display: none;
+}
+
+.zone-pill {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 19, 27, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.zone-till {
+  color: var(--gold);
+  border-color: rgba(246, 196, 69, 0.72);
+}
+
+.zone-upgrades {
+  color: var(--mint);
+  border-color: rgba(77, 224, 184, 0.72);
+}
+
+.zone-exit {
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.6);
+}
+
+.zone-pill.active {
+  transform: translate(-50%, -115%) scale(1.08);
+  color: #141920;
+}
+
+.zone-till.active { background: var(--gold); border-color: var(--gold); }
+.zone-upgrades.active { background: var(--mint); border-color: var(--mint); }
+.zone-exit.active { background: #e2e8f0; border-color: #e2e8f0; }
+
+
 
 
 
@@ -1029,6 +1081,13 @@ input[type="range"] {
         <span class="dlg-hint">Press E / Enter or tap to continue</span>
         <button id="dlg-next" class="btn btn-primary btn-dlg" type="button">NEXT</button>
       </div>
+    </div>
+
+    <!-- Crisp HD Interior Zone Labels -->
+    <div id="shop-labels" class="shop-labels" hidden>
+      <div id="lbl-till" class="zone-pill zone-till">TILL</div>
+      <div id="lbl-upgrades" class="zone-pill zone-upgrades">UPGRADES</div>
+      <div id="lbl-exit" class="zone-pill zone-exit">EXIT</div>
     </div>
 
     <!-- Subtle bottom toast -->
@@ -2548,7 +2607,7 @@ class World {
     ctx.restore();
   }
 
-  drawEntranceBeacon(ctx, x, y, label, t, active) {
+  drawEntranceBeacon(ctx, x, y, t, active) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
     const r = (active ? 10 : 8) + pulse * 1.4;
     const hex = '#4de0b8';
@@ -2557,55 +2616,135 @@ class World {
     ctx.save();
     // Soft glowing floor pad on the welcome mat
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
-    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.45 : 0.28})`);
+    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.48 : 0.3})`);
     grad.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean solid thin ring + center dot
-    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.7})`;
-    ctx.lineWidth = active ? 1.5 : 1;
+    // Clean solid ring + center dot
+    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.72})`;
+    ctx.lineWidth = active ? 1.5 : 1.1;
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 0.74, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = hex;
     ctx.beginPath();
-    ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+    ctx.arc(x, y, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean floating pill badge
-    const bob = Math.sin(t * 4.5) * 1.4;
-    ctx.font = 'bold 6.5px sans-serif';
-    const tw = Math.ceil(ctx.measureText(label).width);
-    const pw = tw + 10;
-    const ph = 11;
-    const bx = Math.round(x - pw / 2);
-    const by = Math.round(y - r - 14 + bob);
-
-    ctx.fillStyle = 'rgba(14, 19, 27, 0.9)';
+    // Bobbing icon-only chevron arrow above doorway mat (no text)
+    const bob = Math.sin(t * 5) * 2.0;
+    const ay = Math.round(y - r - 6 + bob);
+    ctx.fillStyle = '#10151c';
     ctx.beginPath();
-    ctx.roundRect(bx, by, pw, ph, 3);
-    ctx.fill();
-
-    ctx.strokeStyle = active ? hex : `rgba(${rgb}, 0.7)`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = active ? hex : `rgba(${rgb}, 0.8)`;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5, by + ph);
-    ctx.lineTo(x + 2.5, by + ph);
-    ctx.lineTo(x, by + ph + 3);
+    ctx.moveTo(x, ay + 5);
+    ctx.lineTo(x - 5, ay - 1);
+    ctx.lineTo(x + 5, ay - 1);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = active ? '#ffffff' : hex;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, by + ph / 2 + 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x, ay + 3.6);
+    ctx.lineTo(x - 3.6, ay);
+    ctx.lineTo(x + 3.6, ay);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Top-down pixel-art rider walking animation matching rider.png's scale, blue hoodie, gloves & balaclava
+  drawRiderOnFoot(ctx, x, y, heading, stride, walking) {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const phase = walking ? Math.sin(stride * 0.28) : 0;
+    const step = phase * 3.8;
+    const armSwing = -phase * 3.2;
+    const torsoTwist = phase * 0.09;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(1, 3, 8, 9, heading, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotate so +X is forward (matching bike & cast.png convention)
+    ctx.rotate(heading + torsoTwist);
+
+    // 1. Alternating trainers/boots peeking out fore & aft when walking
+    if (walking) {
+      // Left foot
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(Math.round(step) - 3, -6, 6, 4);
+      ctx.fillStyle = '#3c434d';
+      ctx.fillRect(Math.round(step) - 2, -5, 4, 2);
+      ctx.fillStyle = '#d4dbe4';
+      ctx.fillRect(Math.round(step) + 1, -5, 1, 2);
+
+      // Right foot
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(Math.round(-step) - 3, 2, 6, 4);
+      ctx.fillStyle = '#3c434d';
+      ctx.fillRect(Math.round(-step) - 2, 3, 4, 2);
+      ctx.fillStyle = '#d4dbe4';
+      ctx.fillRect(Math.round(-step) + 1, 3, 1, 2);
+    }
+
+    // 2. Swinging hoodie sleeves + black gloved hands
+    const drawArm = (sideY, swingX) => {
+      const ax = Math.round(swingX);
+      // Sleeve outline + royal blue fabric
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(ax - 3, sideY - 2, 7, 5);
+      ctx.fillStyle = '#2353cf';
+      ctx.fillRect(ax - 2, sideY - 1, 5, 3);
+      ctx.fillStyle = '#477bf7';
+      ctx.fillRect(ax - 1, sideY - 1, 3, 1);
+      // Black gloved hand at front of arm
+      ctx.fillStyle = '#0f131a';
+      ctx.fillRect(ax + 2, sideY - 1, 4, 3);
+      ctx.fillStyle = '#2a303a';
+      ctx.fillRect(ax + 3, sideY, 2, 1);
+    };
+    drawArm(-8, armSwing);
+    drawArm(6, -armSwing);
+
+    // 3. Chunky royal-blue puffer hoodie torso (matches rider.png width & palette)
+    ctx.fillStyle = '#0f131a';
+    ctx.fillRect(-6, -8, 12, 16);
+    ctx.fillStyle = '#1b40a6';
+    ctx.fillRect(-5, -7, 10, 14);
+    ctx.fillStyle = '#2b61e8';
+    ctx.fillRect(-4, -6, 8, 12);
+    // Puffer shoulder highlights
+    ctx.fillStyle = '#5386ff';
+    ctx.fillRect(-2, -6, 4, 3);
+    ctx.fillRect(-2, 3, 4, 3);
+    // Dark hood collar behind head
+    ctx.fillStyle = '#162742';
+    ctx.fillRect(-5, -4, 4, 8);
+
+    // 4. Matte black balaclava head (centered slightly forward)
+    ctx.fillStyle = '#0f131a';
+    ctx.beginPath();
+    ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e242e';
+    ctx.beginPath();
+    ctx.arc(1, 0, 4.3, 0, Math.PI * 2);
+    ctx.fill();
+    // Subtle crown highlight + eye-slit skin peek on front
+    ctx.fillStyle = '#333c4a';
+    ctx.fillRect(-1, -2, 3, 3);
+    ctx.fillStyle = '#d9a47c';
+    ctx.fillRect(4, -2, 1.5, 4);
+
     ctx.restore();
   }
 
@@ -2964,7 +3103,7 @@ class OnePlopInterior {
     return null;
   }
 
-  draw(ctx, t) {
+  draw(ctx, t, world) {
     const cw = ctx.canvas.width;
     const ch = ctx.canvas.height;
 
@@ -2998,60 +3137,54 @@ class OnePlopInterior {
       ctx.drawImage(this.t.plopInterior, 0, 0, this.width, this.height);
     }
 
-    // Sleek glowing floor beacons for Till, Upgrade Bay, and Exit
+    // Sleek glowing floor pads for Till, Upgrade Bay, and Exit (HD labels rendered via DOM overlay)
     const p = this.player;
     const nearBench = Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r;
     const nearTill = Math.hypot(p.x - this.zones.till.x, p.y - this.zones.till.y) < this.zones.till.r;
     const nearExit = Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r;
 
-    this._drawBeacon(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', 'UPGRADES', t, nearBench);
-    this._drawBeacon(ctx, this.zones.till.x, this.zones.till.y, '#f6c445', '246, 196, 69', 'TILL', t, nearTill);
-    this._drawBeacon(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', 'EXIT', t, nearExit);
+    this._drawFloorPad(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', t, nearBench);
+    this._drawFloorPad(ctx, this.zones.till.x, this.zones.till.y, '#f6c445', '246, 196, 69', t, nearTill);
+    this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
-    // Draw player walking on foot (blue tracksuit + balaclava)
-    const px = Math.round(this.player.x);
-    const py = Math.round(this.player.y);
-    const bob = this.player.walking ? Math.sin(this.player.stride * 0.35) * 1.5 : 0;
-
-    ctx.fillStyle = 'rgba(10, 14, 20, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(px + 1, py + 3, 6, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(px, py + Math.round(bob * 0.4));
-    ctx.rotate(this.player.heading + Math.PI / 2);
-    ctx.fillStyle = '#141920';
-    ctx.fillRect(-7, -4, 14, 9);
-    ctx.fillStyle = '#2452c7';
-    ctx.fillRect(-6, -3, 12, 7);
-    ctx.fillStyle = '#161b22';
-    ctx.beginPath();
-    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#2d3540';
-    ctx.fillRect(-2, -3, 4, 2);
-    ctx.restore();
+    // Draw rider on foot with full matching walking animation
+    world.drawRiderOnFoot(
+      ctx,
+      this.player.x,
+      this.player.y,
+      this.player.heading,
+      this.player.stride,
+      this.player.walking
+    );
 
     ctx.restore();
+
+    // Return normalized canvas coordinates (0..1) for crisp HD HTML label positioning
+    const toNorm = (zx, zy) => ({
+      nx: (ox + zx * fitScale) / cw,
+      ny: (oy + (zy - 14) * fitScale) / ch,
+    });
+    return {
+      till: { ...toNorm(this.zones.till.x, this.zones.till.y), active: nearTill },
+      upgrades: { ...toNorm(this.zones.bench.x, this.zones.bench.y), active: nearBench },
+      exit: { ...toNorm(this.zones.exit.x, this.zones.exit.y), active: nearExit },
+    };
   }
 
-  _drawBeacon(ctx, x, y, hex, rgb, label, t, active) {
+  _drawFloorPad(ctx, x, y, hex, rgb, t, active) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
-    const r = (active ? 11 : 9) + pulse * 1.5;
+    const r = (active ? 11 : 9) + pulse * 1.4;
 
     ctx.save();
-    // Soft glowing floor pad
     const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
-    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.42 : 0.25})`);
+    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.44 : 0.26})`);
     grad.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clean solid thin ring + center dot
-    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.65})`;
+    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.68})`;
     ctx.lineWidth = active ? 1.5 : 1;
     ctx.beginPath();
     ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
@@ -3061,38 +3194,6 @@ class OnePlopInterior {
     ctx.beginPath();
     ctx.arc(x, y, 1.8, 0, Math.PI * 2);
     ctx.fill();
-
-    // Clean floating pill badge with subtle bob
-    const bob = Math.sin(t * 4.5) * 1.4;
-    ctx.font = 'bold 6.5px sans-serif';
-    const tw = Math.ceil(ctx.measureText(label).width);
-    const pw = tw + 10;
-    const ph = 11;
-    const bx = Math.round(x - pw / 2);
-    const by = Math.round(y - r - 14 + bob);
-
-    ctx.fillStyle = 'rgba(14, 19, 27, 0.9)';
-    ctx.beginPath();
-    ctx.roundRect(bx, by, pw, ph, 3);
-    ctx.fill();
-
-    ctx.strokeStyle = active ? hex : `rgba(${rgb}, 0.65)`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Tiny downward triangle pointer
-    ctx.fillStyle = active ? hex : `rgba(${rgb}, 0.75)`;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5, by + ph);
-    ctx.lineTo(x + 2.5, by + ph);
-    ctx.lineTo(x, by + ph + 3);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = active ? '#ffffff' : hex;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, by + ph / 2 + 0.5);
     ctx.restore();
   }
 }
@@ -3582,26 +3683,15 @@ class MissionManager {
       ctx.fillRect(-9, 1, 2, 2);
       ctx.restore();
 
-      // Rider walking out of Sodden Green Station (blue hoodie top-down figure)
-      const rx = Math.round(this.cutsceneRider.x);
-      const ry = Math.round(this.cutsceneRider.y);
-      const step = Math.sin(this.cutsceneRider.stride * 0.45) * 2;
-      ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(rx + 1, ry + 3, 6, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Shoulders (blue tracksuit)
-      ctx.fillStyle = '#141920';
-      ctx.fillRect(rx - 7, ry - 4 + Math.round(step * 0.3), 14, 9);
-      ctx.fillStyle = '#2452c7';
-      ctx.fillRect(rx - 6, ry - 3 + Math.round(step * 0.3), 12, 7);
-      // Balaclava head
-      ctx.fillStyle = '#161b22';
-      ctx.beginPath();
-      ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#2d3540';
-      ctx.fillRect(rx - 2, ry - 2, 3, 2);
+      // Rider walking out of Sodden Green Station (matching bike rider hoodie, gloves & balaclava!)
+      this.world.drawRiderOnFoot(
+        ctx,
+        this.cutsceneRider.x,
+        this.cutsceneRider.y,
+        this.cutsceneRider.heading,
+        this.cutsceneRider.stride,
+        true
+      );
     }
 
     // Phone ring bubble right before Leroy's call
@@ -3695,6 +3785,10 @@ async function boot() {
   const chaseFill = document.getElementById('chase-fill');
   const touchLayer = document.getElementById('touch-layer');
   const toastEl = document.getElementById('toast');
+  const shopLabels = document.getElementById('shop-labels');
+  const lblTill = document.getElementById('lbl-till');
+  const lblUpgrades = document.getElementById('lbl-upgrades');
+  const lblExit = document.getElementById('lbl-exit');
   const talkPrompt = document.getElementById('btn-talk-prompt');
   const talkPromptLabel = document.getElementById('talk-prompt-label');
 
@@ -4242,10 +4336,29 @@ async function boot() {
     }
 
     if (locationMode === 'one_plop') {
-      interior.draw(ctx, t);
+      const anchors = interior.draw(ctx, t, world);
+      if (screen === 'play' && !shopOpen && !settingsOpen) {
+        shopLabels.hidden = false;
+        const rect = canvas.getBoundingClientRect();
+        const sRect = stage.getBoundingClientRect();
+        const offX = rect.left - sRect.left;
+        const offY = rect.top - sRect.top;
+        const place = (el, a) => {
+          el.style.left = `${offX + a.nx * rect.width}px`;
+          el.style.top = `${offY + a.ny * rect.height}px`;
+          el.classList.toggle('active', a.active);
+        };
+        place(lblTill, anchors.till);
+        place(lblUpgrades, anchors.upgrades);
+        place(lblExit, anchors.exit);
+      } else {
+        shopLabels.hidden = true;
+      }
       requestAnimationFrame(frame);
       return;
     }
+
+    shopLabels.hidden = true;
 
     // Street camera
     const focusX =
@@ -4306,7 +4419,6 @@ async function boot() {
         ctx,
         ONE_PLOP_DOOR_OUTSIDE.x,
         ONE_PLOP_DOOR_OUTSIDE.y - 4,
-        'ENTER',
         t,
         isNearOnePlopDoor()
       );

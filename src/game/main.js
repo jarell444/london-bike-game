@@ -68,6 +68,10 @@ async function boot() {
   const chaseFill = document.getElementById('chase-fill');
   const touchLayer = document.getElementById('touch-layer');
   const toastEl = document.getElementById('toast');
+  const shopLabels = document.getElementById('shop-labels');
+  const lblTill = document.getElementById('lbl-till');
+  const lblUpgrades = document.getElementById('lbl-upgrades');
+  const lblExit = document.getElementById('lbl-exit');
   const talkPrompt = document.getElementById('btn-talk-prompt');
   const talkPromptLabel = document.getElementById('talk-prompt-label');
 
@@ -615,10 +619,29 @@ async function boot() {
     }
 
     if (locationMode === 'one_plop') {
-      interior.draw(ctx, t);
+      const anchors = interior.draw(ctx, t, world);
+      if (screen === 'play' && !shopOpen && !settingsOpen) {
+        shopLabels.hidden = false;
+        const rect = canvas.getBoundingClientRect();
+        const sRect = stage.getBoundingClientRect();
+        const offX = rect.left - sRect.left;
+        const offY = rect.top - sRect.top;
+        const place = (el, a) => {
+          el.style.left = `${offX + a.nx * rect.width}px`;
+          el.style.top = `${offY + a.ny * rect.height}px`;
+          el.classList.toggle('active', a.active);
+        };
+        place(lblTill, anchors.till);
+        place(lblUpgrades, anchors.upgrades);
+        place(lblExit, anchors.exit);
+      } else {
+        shopLabels.hidden = true;
+      }
       requestAnimationFrame(frame);
       return;
     }
+
+    shopLabels.hidden = true;
 
     // Street camera
     const focusX =
@@ -679,7 +702,6 @@ async function boot() {
         ctx,
         ONE_PLOP_DOOR_OUTSIDE.x,
         ONE_PLOP_DOOR_OUTSIDE.y - 4,
-        'ENTER',
         t,
         isNearOnePlopDoor()
       );
