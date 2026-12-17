@@ -51,7 +51,7 @@ export const CLUCK_OFF_INTRO = [
     tag: 'CLUCK OFF',
     accent: '#f6c445',
     pitch: 160,
-    text: 'See that bloke in the dressing gown and slippers strolling down the High Street? Three hundred quid for his phone. Lose him and bring it to Leroy.',
+    text: "There's some posh bloke in a red dressing gown and slippers wandering around down the High Street. Three hundred quid for his phone — lose him and bring it to Leroy.",
   },
 ];
 
@@ -68,7 +68,7 @@ export const LEROY_SELL_SCRIPT = [
     tag: 'MEWS BACKSTREET',
     accent: '#4de0b8',
     pitch: 185,
-    text: "Here's your three hundred quid. Spend it wise — One Plop round the corner does dodgy bike upgrades if you've got the cash.",
+    text: "Here's your three hundred quid. Spend it wise — One Plop right across the road does dodgy bike upgrades if you've got the cash.",
   },
   {
     speaker: 'LEROY',

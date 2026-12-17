@@ -16,12 +16,15 @@
     <div id="title-screen" class="overlay">
       <div class="title-scrim"></div>
       <div class="title-content">
-        <div class="title-badge">SODDEN GREEN · LONDON</div>
-        <div class="title-buttons">
-          <button id="btn-start" class="btn btn-primary" type="button">START GAME</button>
-          <button id="btn-open-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+        <div class="title-logo" aria-label="Sodden Green London">
+          <span class="title-word">SODDEN</span>
+          <span class="title-word">GREEN</span>
+          <span class="title-sub">LONDON</span>
         </div>
-        <p class="title-hint">WASD / Arrows to ride · Shift to Boost · Space to Drift · E / Enter to Talk</p>
+        <div class="title-buttons">
+          <button id="btn-start" class="btn btn-menu-start" type="button">START</button>
+          <button id="btn-open-settings" class="btn btn-menu-settings" type="button">SETTINGS</button>
+        </div>
       </div>
     </div>
 
@@ -81,26 +84,21 @@
           <span class="dot"></span>
           <span id="hud-zone">SODDEN GREEN STATION</span>
         </div>
-        <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
-        <div class="hud-meters">
-          <div class="meter-card">
-            <span class="meter-label">SPEED</span>
-            <span class="meter-val"><b id="hud-speed">0</b> <small>mph</small></span>
-          </div>
-          <div class="meter-card battery-card">
-            <span class="meter-label">E-BOOST</span>
-            <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
-          </div>
-          <div class="meter-card wallet-card">
-            <span class="meter-label">WALLET</span>
-            <span class="meter-val wallet-val" id="hud-wallet">£0</span>
-          </div>
+        <div class="speed-boost-pill">
+          <span class="sb-speed"><b id="hud-speed">0</b> <small>mph</small></span>
+          <span class="sb-sep" aria-hidden="true"></span>
+          <span class="sb-label">BOOST</span>
+          <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
         </div>
+        <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
       </div>
 
       <div class="hud-right">
-        <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
-        <button id="btn-menu" class="hud-btn" type="button">MENU</button>
+        <div class="hud-right-btns">
+          <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
+          <button id="btn-menu" class="hud-btn" type="button">MENU</button>
+        </div>
+        <div class="wallet-pill" id="hud-wallet">£0</div>
       </div>
     </header>
 
@@ -122,10 +120,10 @@
       <div class="chase-track"><div id="delivery-fill" class="delivery-fill"></div></div>
     </div>
 
-    <!-- Seamless GTA-Style Mission / Delivery Banner -->
-    <div id="mission-banner" class="mission-banner" hidden>
+    <!-- Top-Center Slide-Down Mission / Delivery Notification -->
+    <div id="mission-banner" class="mission-banner" aria-live="polite">
       <div class="mb-title" id="mission-banner-title">MISSION PASSED</div>
-      <div class="mb-sub" id="mission-banner-sub">+£300 · CLEAN GETAWAY</div>
+      <div class="mb-sub" id="mission-banner-sub">+£300 · LOCK-UP UNLOCKED</div>
     </div>
 
     <!-- Shared One Plop / Bateson Lock-Up Modal -->

@@ -232,18 +232,33 @@ async function boot() {
     toastTimer = seconds;
   }
 
-  function showBanner(title, sub, seconds = 3.6) {
+  function hideBannerImmediate() {
+    missionBanner.classList.remove('show');
+    bannerTimer = 0;
+  }
+
+  function showBanner(title, sub, seconds = 3.2, opts = {}) {
+    const slim = Boolean(opts.slim);
+    const sfx = opts.sfx || 'mission';
     missionBannerTitle.textContent = title;
     missionBannerSub.textContent = sub;
-    missionBanner.hidden = true;
+    missionBanner.classList.toggle('slim', slim);
+    missionBanner.classList.remove('show');
     void missionBanner.offsetWidth;
-    missionBanner.hidden = false;
+    missionBanner.classList.add('show');
     bannerTimer = seconds;
-    audio.playMissionPassed();
+    if (sfx === 'delivery') {
+      audio.playCash();
+    } else if (sfx === 'mission') {
+      audio.playMissionPassed();
+    }
   }
 
   function showMissionPassedBanner(payout) {
-    showBanner('MISSION PASSED', `+£${payout.toLocaleString('en-GB')} · BATESON LOCK-UP UNLOCKED`, 4.2);
+    showBanner('MISSION PASSED', `+£${payout.toLocaleString('en-GB')} · LOCK-UP UNLOCKED`, 3.6, {
+      slim: false,
+      sfx: 'mission',
+    });
   }
 
   function setInteractPrompt(verb, sub = '', locked = false) {
@@ -302,7 +317,7 @@ async function boot() {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
-      hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
+      hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
       showToast('Bateson Lock-Up unlocked! Pop into Cluck Off anytime for £50–£150 delivery runs.', 4.6);
     },
   });
@@ -752,7 +767,7 @@ async function boot() {
     writeSave(saveData);
     syncWalletUI();
     closeSettings();
-    missionBanner.hidden = true;
+    hideBannerImmediate();
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -770,7 +785,7 @@ async function boot() {
 
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
-    missionBanner.hidden = true;
+    hideBannerImmediate();
     delivery.cancel();
     deliveryHud.hidden = true;
     shopOpen = false;
@@ -801,7 +816,7 @@ async function boot() {
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
+        hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -822,7 +837,7 @@ async function boot() {
     screen = 'title';
     input.reset();
     dialogue.close();
-    missionBanner.hidden = true;
+    hideBannerImmediate();
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
@@ -898,7 +913,7 @@ async function boot() {
           }
           const job = delivery.startRandomOrder();
           audio.playCash();
-          hudObjective.textContent = `Deliver Cluck Off order to ${job.spot.name}`;
+          hudObjective.textContent = `Deliver to ${job.spot.name}`;
           showToast(`Fresh chicken bagged! Deliver to ${job.spot.name} — head out the door!`, 3.6);
           return true;
         }
@@ -914,12 +929,11 @@ async function boot() {
       const res = delivery.completeDelivery();
       if (res) {
         mission.wallet += res.total;
-        audio.playCash();
         syncWalletUI();
         persistProgress();
-        const tipLine = res.tip > 0 ? `+£${res.tip} SPEED TIP` : 'HOT DROP-OFF';
-        showBanner('DELIVERED!', `+£${res.total} · ${tipLine} · ${res.spotName.toUpperCase()}`, 3.4);
-        hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
+        const tipPart = res.tip > 0 ? ` (+£${res.tip} TIP)` : '';
+        showBanner('DELIVERED', `+£${res.total}${tipPart}`, 2.8, { slim: true, sfx: 'delivery' });
+        hudObjective.textContent = 'Free Ride · Cluck Off / One Plop / Lock-Up';
         return true;
       }
     }
@@ -1131,7 +1145,7 @@ async function boot() {
 
     if (bannerTimer > 0) {
       bannerTimer -= dt;
-      if (bannerTimer <= 0) missionBanner.hidden = true;
+      if (bannerTimer <= 0) missionBanner.classList.remove('show');
     }
 
     if (screen === 'play' && !settingsOpen && !shopOpen) {
