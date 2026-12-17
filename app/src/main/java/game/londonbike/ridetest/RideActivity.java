@@ -10,12 +10,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 
 public final class RideActivity extends Activity {
-    private static final String APP_HOST = "ride.invalid";
-    private static final String APP_URL = "https://" + APP_HOST + "/game.html";
     private WebView game;
 
     @Override public void onCreate(Bundle saved) {
@@ -29,13 +25,13 @@ public final class RideActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setBlockNetworkLoads(false);
+        settings.setBlockNetworkLoads(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
-        // Stream the bundled game.html directly from APK assets over a synthetic HTTPS origin.
-        // This avoids Android WebView's data-URI size limit while keeping all external traffic blocked.
+        // Allow only the bundled APK asset via Android's native /android_asset/ handler.
+        // Zero permissions required, 100% offline, and no data-URI size limit.
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
@@ -43,28 +39,16 @@ public final class RideActivity extends Activity {
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && "https".equals(uri.getScheme()) && APP_HOST.equals(uri.getHost())) {
-                    String path = uri.getPath();
-                    if ("/game.html".equals(path) || "/".equals(path) || path == null || path.isEmpty()) {
-                        try {
-                            InputStream assetStream = getAssets().open("game.html");
-                            return new WebResourceResponse("text/html", "UTF-8", 200, "OK", null, assetStream);
-                        } catch (IOException e) {
-                            return new WebResourceResponse("text/plain", "UTF-8", 500, "Asset Error", null,
-                                    new ByteArrayInputStream(new byte[0]));
-                        }
-                    }
-                    if ("/favicon.ico".equals(path)) {
-                        return new WebResourceResponse("image/x-icon", null, 204, "No Content", null,
-                                new ByteArrayInputStream(new byte[0]));
-                    }
+                if (uri != null && "file".equals(uri.getScheme())
+                        && uri.getPath() != null && uri.getPath().startsWith("/android_asset/")) {
+                    return null;
                 }
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null,
                         new ByteArrayInputStream(new byte[0]));
             }
         });
 
-        game.loadUrl(APP_URL);
+        game.loadUrl("file:///android_asset/game.html");
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
