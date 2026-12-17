@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Sodden Green — Ride Test v2</title>
+  <title>Sodden Green — London Bike Game</title>
   <style>
 /* __INLINE_CSS__ */
   </style>
@@ -12,16 +12,57 @@
   <main id="stage">
     <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
 
-    <!-- Title / Startup Overlay -->
+    <!-- Title / Startup Screen -->
     <div id="title-screen" class="overlay">
       <div class="title-scrim"></div>
       <div class="title-content">
         <div class="title-badge">SODDEN GREEN · LONDON</div>
         <div class="title-buttons">
-          <button id="btn-start" class="btn btn-primary" type="button">START RIDE</button>
-          <button id="btn-controls-mode" class="btn btn-secondary" type="button">STEERING: DIRECT STICK</button>
+          <button id="btn-start" class="btn btn-primary" type="button">START GAME</button>
+          <button id="btn-open-settings" class="btn btn-secondary" type="button">SETTINGS</button>
         </div>
-        <p class="title-hint">WASD / Arrows to ride · Shift to Boost · Space to Drift · Touch stick supported</p>
+        <p class="title-hint">WASD / Arrows to ride · Shift to Boost · Space to Drift · E / Enter to Talk</p>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-label="Game Settings">
+        <div class="modal-head">
+          <h2>SETTINGS</h2>
+          <button id="btn-close-settings" class="hud-btn" type="button">DONE</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Steering Style</div>
+            <div class="setting-desc">Direct Stick points where you go; Steer uses Left/Right + Gas</div>
+          </div>
+          <button id="set-steering" class="toggle-btn" type="button">DIRECT</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Sound Effects</div>
+            <div class="setting-desc">E-bike motor, rain, tyre drift, kerb hops, dialogue blips</div>
+          </div>
+          <button id="set-sfx" class="toggle-btn on" type="button">ON</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">London Groove Music</div>
+            <div class="setting-desc">Chill procedural rainy-night soundtrack</div>
+          </div>
+          <button id="set-music" class="toggle-btn on" type="button">ON</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Touch Controls Opacity</div>
+            <div class="setting-desc"><span id="set-opacity-val">85%</span> visibility on screen</div>
+          </div>
+          <input id="set-opacity" type="range" min="40" max="100" step="5" value="85" />
+        </div>
+        <div class="modal-footer">
+          <button id="btn-replay-intro" class="btn btn-secondary btn-small" type="button">REPLAY INTRO STORY</button>
+        </div>
       </div>
     </div>
 
@@ -30,8 +71,9 @@
       <div class="hud-left">
         <div class="hud-pill location-pill">
           <span class="dot"></span>
-          <span id="hud-zone">SODDEN GREEN HIGH ST</span>
+          <span id="hud-zone">SODDEN GREEN STATION</span>
         </div>
+        <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
         <div class="hud-meters">
           <div class="meter-card">
             <span class="meter-label">SPEED</span>
@@ -45,13 +87,31 @@
       </div>
 
       <div class="hud-right">
-        <button id="btn-mode-toggle" class="hud-btn" type="button" title="Switch steering mode">DIRECT</button>
-        <button id="btn-mute" class="hud-btn" type="button" title="Toggle sound">SFX ON</button>
-        <button id="btn-menu" class="hud-btn" type="button" title="Back to title">MENU</button>
+        <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
+        <button id="btn-menu" class="hud-btn" type="button">MENU</button>
       </div>
     </header>
 
-    <!-- Subtle bottom toast / status prompt -->
+    <!-- Contextual Talk / Action Prompt -->
+    <button id="btn-talk-prompt" class="talk-prompt" type="button" hidden>
+      <span class="talk-key">E</span>
+      <span id="talk-prompt-label">TALK TO COUNTER BLOKE</span>
+    </button>
+
+    <!-- Retro Dialogue Box -->
+    <div id="dialogue-box" class="dialogue-box" hidden>
+      <div class="dlg-header">
+        <span id="dlg-speaker" class="dlg-speaker">COUNTER BLOKE</span>
+        <span id="dlg-tag" class="dlg-tag">CLUCK OFF</span>
+      </div>
+      <p id="dlg-text" class="dlg-text"></p>
+      <div class="dlg-footer">
+        <span class="dlg-hint">Press E / Enter or tap to continue</span>
+        <button id="dlg-next" class="btn btn-primary btn-dlg" type="button">NEXT</button>
+      </div>
+    </div>
+
+    <!-- Subtle bottom toast -->
     <div id="toast" hidden></div>
 
     <!-- Touch Controls -->

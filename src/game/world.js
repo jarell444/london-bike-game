@@ -20,40 +20,37 @@ export class World {
       { x: -80, y: 458, w: 920, h: 90, kind: 'south-row' },
 
       // Central block — West half (buildings inset from pavement)
-      { x: 122, y: 210, w: 222, h: 144, kind: 'block-west' },
+      { x: 122, y: 214, w: 222, h: 136, kind: 'block-west' },
       // Central block — East half
-      { x: 416, y: 210, w: 222, h: 144, kind: 'block-east' },
-
-      // Parked runabout car on south backstreet
-      { x: 520, y: 374, w: 34, h: 18, kind: 'car' },
+      { x: 416, y: 214, w: 222, h: 136, kind: 'block-east' },
     ];
 
-    // 2.5D Buildings rendered with real textures (drawn after ground/actors or with depth)
+    // 2.5D Buildings rendered with crisp 1:1 pixel-art textures
     this.buildings = [
-      // Central West Block (2 cohesive Victorian buildings)
-      { x: 122, y: 210, w: 112, h: 144, roof: 'roof', wall: 'side', height: 22 },
-      { x: 234, y: 210, w: 110, h: 144, roof: 'wingSlate', wall: 'side', height: 20 },
+      // Central West Block (pitched slate terrace + flat commercial tar roof)
+      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', height: 22 },
+      { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', height: 20 },
 
-      // Central East Block (2 cohesive Victorian buildings)
-      { x: 416, y: 210, w: 110, h: 144, roof: 'wingSlate', wall: 'side', height: 20 },
-      { x: 526, y: 210, w: 112, h: 144, roof: 'roof', wall: 'side', height: 22 },
+      // Central East Block (flat commercial roof + pitched terrace)
+      { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', height: 20 },
+      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', height: 22 },
 
-      // South perimeter Victorian terrace
-      { x: 12, y: 458, w: 148, h: 86, roof: 'roof', wall: 'side', height: 18 },
-      { x: 160, y: 458, w: 148, h: 86, roof: 'wingSlate', wall: 'side', height: 18 },
-      { x: 308, y: 458, w: 144, h: 86, roof: 'roof', wall: 'side', height: 18 },
-      { x: 452, y: 458, w: 148, h: 86, roof: 'wingSlate', wall: 'side', height: 18 },
-      { x: 600, y: 458, w: 148, h: 86, roof: 'roof', wall: 'side', height: 18 },
+      // South perimeter Victorian terrace (wide proportions matching roof.png & roofPitched)
+      { x: 12, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 18 },
+      { x: 160, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 18 },
+      { x: 308, y: 458, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 18 },
+      { x: 452, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 18 },
+      { x: 600, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 18 },
 
-      // West outer terraces
-      { x: -78, y: 92, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
-      { x: -78, y: 214, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
-      { x: -78, y: 336, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
+      // West outer terraces (near-square proportions)
+      { x: -78, y: 92, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
+      { x: -78, y: 206, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
+      { x: -78, y: 320, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
 
       // East outer terraces
-      { x: 748, y: 92, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
-      { x: 748, y: 214, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
-      { x: 748, y: 336, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
+      { x: 748, y: 92, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
+      { x: 748, y: 206, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
+      { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
     ];
 
     // Warm Victorian streetlamps & shop light pools (clean atmospheric lighting)
@@ -332,12 +329,7 @@ export class World {
     // 8. North High Street building facades (Cluck Off + Sodden Green Station + Brick Terraces)
     this._drawNorthHighStreet(ctx);
 
-    // 9. Parked runabout car on South Mews
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
-    ctx.fillRect(521, 377, 34, 17);
-    ctx.drawImage(this.t['runabout-east'], 518, 365, 38, 38);
-
-    // 10. Street furniture (drains, bollards, streetlamp posts)
+    // 9. Street furniture (drains, bollards, streetlamp posts)
     this._drawStreetFurniture(ctx);
   }
 
@@ -527,12 +519,13 @@ export class World {
 
       // Visible brick wall faces connecting footprint to raised roof
       const wallTex = this.t[b.wall];
-      // South-facing wall (always visible because of slight north-up tilt)
+      // South-facing wall: crop clean brick courses without squishing the window
       if (ry + b.h < b.y + b.h) {
-        const wallH = b.y + b.h - (ry + b.h);
-        ctx.drawImage(wallTex, 0, 0, wallTex.width, wallTex.height, rx, ry + b.h, b.w, wallH);
-        ctx.fillStyle = 'rgba(12, 16, 24, 0.22)';
-        ctx.fillRect(rx, ry + b.h, b.w, wallH);
+        const wallH = Math.ceil(b.y + b.h - (ry + b.h));
+        const srcH = Math.min(46, Math.max(14, Math.round(wallH * 1.6)));
+        ctx.drawImage(wallTex, 0, 44, wallTex.width, srcH, Math.round(rx), Math.round(ry + b.h), b.w, wallH);
+        ctx.fillStyle = 'rgba(12, 16, 24, 0.24)';
+        ctx.fillRect(Math.round(rx), Math.round(ry + b.h), b.w, wallH);
       }
 
       // Left / Right side bevel strips when camera is off-centre
@@ -556,15 +549,88 @@ export class World {
         ctx.fill();
       }
 
-      // Real pixel-art slate roof texture
+      // Real pixel-art roof texture rendered at 1:1 square pixel aspect (cover crop)
       const roofTex = this.t[b.roof];
-      ctx.drawImage(roofTex, Math.round(rx), Math.round(ry), b.w, b.h);
+      this._drawCover(ctx, roofTex, Math.round(rx), Math.round(ry), b.w, b.h);
 
-      // Crisp dark outline around roof parapet
-      ctx.strokeStyle = 'rgba(16, 20, 26, 0.55)';
+      // Crisp stone parapet border & dark outline around roof
+      ctx.strokeStyle = 'rgba(16, 20, 26, 0.58)';
       ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(rx) + 0.5, Math.round(ry) + 0.5, b.w - 1, b.h - 1);
     }
+  }
+
+  _drawCover(ctx, img, dx, dy, dw, dh) {
+    if (!img) return;
+    const srcRatio = img.width / img.height;
+    const dstRatio = dw / dh;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (srcRatio > dstRatio) {
+      sw = Math.round(img.height * dstRatio);
+      sx = Math.round((img.width - sw) / 2);
+    } else if (srcRatio < dstRatio) {
+      sh = Math.round(img.width / dstRatio);
+      sy = Math.round((img.height - sh) / 2);
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  drawObjectiveMarker(ctx, target, t, bike) {
+    if (!target) return;
+    const pulse = 1 + Math.sin(t * 5) * 0.12;
+    const r = 13 * pulse;
+
+    ctx.save();
+    ctx.strokeStyle = '#f6c445';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.lineDashOffset = -Math.floor(t * 14);
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Floating arrow above target
+    const bob = Math.sin(t * 6) * 2.5;
+    ctx.fillStyle = '#141920';
+    ctx.beginPath();
+    ctx.moveTo(target.x, target.y - 16 + bob);
+    ctx.lineTo(target.x - 5, target.y - 23 + bob);
+    ctx.lineTo(target.x + 5, target.y - 23 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f6c445';
+    ctx.beginPath();
+    ctx.moveTo(target.x, target.y - 17 + bob);
+    ctx.lineTo(target.x - 3.5, target.y - 22 + bob);
+    ctx.lineTo(target.x + 3.5, target.y - 22 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Directional compass chevron around bike when far from objective
+    const dist = Math.hypot(target.x - bike.x, target.y - bike.y);
+    if (dist > 34) {
+      const ang = Math.atan2(target.y - bike.y, target.x - bike.x);
+      ctx.translate(Math.round(bike.x), Math.round(bike.y));
+      ctx.rotate(ang);
+      ctx.fillStyle = '#141920';
+      ctx.beginPath();
+      ctx.moveTo(28, 0);
+      ctx.lineTo(21, -5);
+      ctx.lineTo(23, 0);
+      ctx.lineTo(21, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f6c445';
+      ctx.beginPath();
+      ctx.moveTo(26.5, 0);
+      ctx.lineTo(21.5, -3.5);
+      ctx.lineTo(23, 0);
+      ctx.lineTo(21.5, 3.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   // Clean atmospheric lighting + rain overlay (replaces messy static reflection sprites)

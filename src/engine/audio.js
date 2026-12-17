@@ -1,16 +1,20 @@
-// Procedural Web Audio Engine — E-Bike Motor, Wet Drift, Kerb Bumps & Rain
+// Procedural Web Audio Engine — E-Bike Motor, Wet Drift, Kerb Bumps, Rain, Voice Blips & London Groove
 
 export class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.sfxEnabled = true;
+    this.musicEnabled = true;
     this.started = false;
-    this.master = null;
+    this.sfxBus = null;
+    this.musicBus = null;
     this.motorOsc = null;
     this.motorGain = null;
     this.motorFilter = null;
     this.driftGain = null;
     this.rainGain = null;
+    this._musicStep = 0;
+    this._musicTimer = null;
   }
 
   unlock() {
@@ -24,11 +28,15 @@ export class SoundEngine {
     this.ctx = new AC();
     this.started = true;
 
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.7;
-    this.master.connect(this.ctx.destination);
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.gain.value = this.sfxEnabled ? 0.72 : 0;
+    this.sfxBus.connect(this.ctx.destination);
 
-    // Reusable noise buffer for rain and wet tyre drift hiss
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.gain.value = this.musicEnabled ? 0.24 : 0;
+    this.musicBus.connect(this.ctx.destination);
+
+    // Reusable pink-ish noise buffer for rain and wet tyre drift hiss
     const bufLen = this.ctx.sampleRate * 2;
     const noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
@@ -51,10 +59,10 @@ export class SoundEngine {
     this.rainGain.gain.value = 0.055;
     rainSrc.connect(rainFilter);
     rainFilter.connect(this.rainGain);
-    this.rainGain.connect(this.master);
+    this.rainGain.connect(this.sfxBus);
     rainSrc.start();
 
-    // 2. Electric bike motor hum (triangle wave through gentle lowpass)
+    // 2. Electric bike motor hum
     this.motorOsc = this.ctx.createOscillator();
     this.motorOsc.type = 'triangle';
     this.motorOsc.frequency.value = 95;
@@ -65,7 +73,7 @@ export class SoundEngine {
     this.motorGain.gain.value = 0;
     this.motorOsc.connect(this.motorFilter);
     this.motorFilter.connect(this.motorGain);
-    this.motorGain.connect(this.master);
+    this.motorGain.connect(this.sfxBus);
     this.motorOsc.start();
 
     // 3. Wet tyre drift / spray hiss
@@ -79,14 +87,97 @@ export class SoundEngine {
     this.driftGain.gain.value = 0;
     driftSrc.connect(driftFilter);
     driftFilter.connect(this.driftGain);
-    this.driftGain.connect(this.master);
+    this.driftGain.connect(this.sfxBus);
     driftSrc.start();
+
+    // 4. Chill London UK-garage / lo-fi synth groove (102 BPM eighth notes)
+    this._startMusicLoop();
   }
 
-  setMuted(muted) {
-    this.muted = muted;
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(muted ? 0 : 0.7, this.ctx.currentTime, 0.04);
+  _startMusicLoop() {
+    if (this._musicTimer) return;
+    // Dm9 -> Am7 -> Bbmaj7 -> A7 moody London groove
+    const bassNotes = [
+      73.42, 0, 73.42, 87.31, 0, 73.42, 65.41, 0,
+      55.0, 0, 55.0, 65.41, 0, 55.0, 58.27, 0,
+      58.27, 0, 58.27, 73.42, 0, 58.27, 55.0, 0,
+      55.0, 0, 65.41, 0, 69.3, 0, 55.0, 0,
+    ];
+    const chords = [
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [220.0, 261.63, 329.63, 392.0],  // Am7
+      [233.08, 293.66, 349.23, 440.0], // Bbmaj7
+      [220.0, 277.18, 329.63, 392.0],  // A7
+    ];
+
+    const stepMs = 290;
+    this._musicTimer = window.setInterval(() => {
+      if (!this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const step = this._musicStep % 32;
+      this._musicStep += 1;
+
+      // Warm sub-bass pulse
+      const bass = bassNotes[step];
+      if (bass) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(bass, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.24, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(g);
+        g.connect(this.musicBus);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+
+      // Soft Rhodes-like chord swell every 8 steps (each bar)
+      if (step % 8 === 0) {
+        const chord = chords[Math.floor(step / 8) % chords.length];
+        for (const freq of chord) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.055, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+          osc.connect(g);
+          g.connect(this.musicBus);
+          osc.start(now);
+          osc.stop(now + 1.9);
+        }
+      }
+
+      // Subtle off-beat hi-hat tick
+      if (step % 2 === 1) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(step % 4 === 3 ? 6200 : 4800, now);
+        g.gain.setValueAtTime(0.015, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.connect(g);
+        g.connect(this.musicBus);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      }
+    }, stepMs);
+  }
+
+  setSfxEnabled(on) {
+    this.sfxEnabled = Boolean(on);
+    if (this.sfxBus && this.ctx) {
+      this.sfxBus.gain.setTargetAtTime(this.sfxEnabled ? 0.72 : 0, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setMusicEnabled(on) {
+    this.musicEnabled = Boolean(on);
+    if (this.musicBus && this.ctx) {
+      this.musicBus.gain.setTargetAtTime(this.musicEnabled ? 0.24 : 0, this.ctx.currentTime, 0.08);
     }
   }
 
@@ -113,7 +204,7 @@ export class SoundEngine {
   }
 
   playKerbHop(intensity = 0.6) {
-    if (!this.started || !this.ctx || this.muted) return;
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -123,13 +214,13 @@ export class SoundEngine {
     gain.gain.setValueAtTime(0.14 * intensity, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
     osc.connect(gain);
-    gain.connect(this.master);
+    gain.connect(this.sfxBus);
     osc.start(now);
     osc.stop(now + 0.095);
   }
 
   playWallBump(intensity = 0.7) {
-    if (!this.started || !this.ctx || this.muted) return;
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -139,13 +230,29 @@ export class SoundEngine {
     gain.gain.setValueAtTime(0.22 * intensity, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
     osc.connect(gain);
-    gain.connect(this.master);
+    gain.connect(this.sfxBus);
     osc.start(now);
     osc.stop(now + 0.14);
   }
 
+  playVoiceBlip(pitch = 200) {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    const jitter = (Math.random() - 0.5) * 18;
+    osc.frequency.setValueAtTime(pitch + jitter, now);
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    osc.connect(gain);
+    gain.connect(this.sfxBus);
+    osc.start(now);
+    osc.stop(now + 0.036);
+  }
+
   playClick() {
-    if (!this.started || !this.ctx || this.muted) return;
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -155,7 +262,7 @@ export class SoundEngine {
     gain.gain.setValueAtTime(0.05, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
     osc.connect(gain);
-    gain.connect(this.master);
+    gain.connect(this.sfxBus);
     osc.start(now);
     osc.stop(now + 0.05);
   }

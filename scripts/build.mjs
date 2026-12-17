@@ -22,6 +22,8 @@ const TEXTURE_FILES = [
   'corner.png',
   'side.png',
   'roof.png',
+  'roofPitched.png',
+  'roofTar.png',
   'wingSlate.png',
   'road.png',
   'slabs.png',
@@ -30,7 +32,6 @@ const TEXTURE_FILES = [
   'wetSlab1.png',
   'wetSlab2.png',
   'wetSlab3.png',
-  'runabout-east.png',
 ];
 
 function toDataUri(filePath, mime) {
@@ -61,6 +62,7 @@ const JS_MODULES = [
   'src/engine/input.js',
   'src/game/physics.js',
   'src/game/world.js',
+  'src/game/dialogue.js',
   'src/game/main.js',
 ];
 
