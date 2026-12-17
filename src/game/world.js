@@ -743,6 +743,67 @@ export class World {
     ctx.restore();
   }
 
+  drawEntranceBeacon(ctx, x, y, label, t, active) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+    const r = (active ? 10 : 8) + pulse * 1.4;
+    const hex = '#4de0b8';
+    const rgb = '77, 224, 184';
+
+    ctx.save();
+    // Soft glowing floor pad on the welcome mat
+    const grad = ctx.createRadialGradient(x, y, 1, x, y, r + 5);
+    grad.addColorStop(0, `rgba(${rgb}, ${active ? 0.45 : 0.28})`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clean solid thin ring + center dot
+    ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.95 : 0.7})`;
+    ctx.lineWidth = active ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = hex;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clean floating pill badge
+    const bob = Math.sin(t * 4.5) * 1.4;
+    ctx.font = 'bold 6.5px sans-serif';
+    const tw = Math.ceil(ctx.measureText(label).width);
+    const pw = tw + 10;
+    const ph = 11;
+    const bx = Math.round(x - pw / 2);
+    const by = Math.round(y - r - 14 + bob);
+
+    ctx.fillStyle = 'rgba(14, 19, 27, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, pw, ph, 3);
+    ctx.fill();
+
+    ctx.strokeStyle = active ? hex : `rgba(${rgb}, 0.7)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = active ? hex : `rgba(${rgb}, 0.8)`;
+    ctx.beginPath();
+    ctx.moveTo(x - 2.5, by + ph);
+    ctx.lineTo(x + 2.5, by + ph);
+    ctx.lineTo(x, by + ph + 3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = active ? '#ffffff' : hex;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, by + ph / 2 + 0.5);
+    ctx.restore();
+  }
+
   // Clean atmospheric lighting + rain overlay (replaces messy static reflection sprites)
   drawAtmosphere(ctx, view, dt, bike) {
     // 1. Warm amber light pools from Cluck Off & Victorian streetlamps (world space)

@@ -862,4 +862,12 @@ input[type="range"] {
   color: var(--mint);
 }
 
+/* Clean indoor UI: hide bike-only meters & buttons while walking inside One Plop */
+.indoor-mode .meter-card:not(.wallet-card),
+.indoor-mode #hud-objective,
+.indoor-mode .action-cluster {
+  display: none !important;
+}
+
+
 

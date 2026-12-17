@@ -161,6 +161,7 @@ async function boot() {
 
   function enterOnePlop() {
     locationMode = 'one_plop';
+    stage.classList.add('indoor-mode');
     bike.vx = 0;
     bike.vy = 0;
     bike.speed = 0;
@@ -168,11 +169,12 @@ async function boot() {
     interior.enter();
     audio.playShopBell();
     audio.setIndoorMode(true);
-    showToast('Welcome to One Plop! Walk to the fenced Upgrade Bay or Till.', 3.2);
+    showToast('Welcome to One Plop! Walk to Upgrades or the Till.', 3.0);
   }
 
   function exitOnePlop() {
     locationMode = 'street';
+    stage.classList.remove('indoor-mode');
     bike.x = ONE_PLOP_DOOR_OUTSIDE.x;
     bike.y = ONE_PLOP_DOOR_OUTSIDE.y + 10;
     bike.vx = 0;
@@ -336,6 +338,7 @@ async function boot() {
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
+    stage.classList.remove('indoor-mode');
     audio.setIndoorMode(false);
     screen = 'play';
     titleScreen.hidden = true;
@@ -358,6 +361,7 @@ async function boot() {
     missionModalOpen = false;
     missionModal.hidden = true;
     locationMode = 'street';
+    stage.classList.remove('indoor-mode');
     audio.setIndoorMode(false);
     touchLayer.hidden = false;
     mission.startMissionOnly();
@@ -670,6 +674,16 @@ async function boot() {
     drawBike();
     mission.drawExtras(ctx, textures, t);
     world.drawOverhangs(ctx, view);
+    if (screen === 'play' && mission.state !== 'chase') {
+      world.drawEntranceBeacon(
+        ctx,
+        ONE_PLOP_DOOR_OUTSIDE.x,
+        ONE_PLOP_DOOR_OUTSIDE.y - 4,
+        'ENTER',
+        t,
+        isNearOnePlopDoor()
+      );
+    }
     world.drawAtmosphere(ctx, view, dt, bike);
 
     ctx.restore();
