@@ -240,9 +240,13 @@ export class MissionManager {
     this.lastSeenX = this.bike.x;
     this.lastSeenY = this.bike.y;
 
+    // Adrenaline boost surge so you can always pull away cleanly even from a standstill
+    this.bike.boostEnergy = Math.min(1, this.bike.boostEnergy + 0.35);
+
     const robe = this.world.npcs[2];
     robe.mode = 'chase';
-    robe.walking = true;
+    robe.walking = false;
+    robe.reactionTimer = 0.55; // Brief shocked double-take before sprinting
 
     this.audio.playSnatch();
     this.audio.setChaseMode(true);
@@ -363,6 +367,14 @@ export class MissionManager {
       this.lastSeenY = this.bike.y;
     }
 
+    // Shocked double-take freeze right after the snatch so the rider can pull away cleanly
+    if (robe.reactionTimer > 0) {
+      robe.reactionTimer -= dt;
+      robe.walking = false;
+      robe.heading = Math.atan2(this.bike.y - robe.y, this.bike.x - robe.x);
+      return;
+    }
+
     // Dynamic pursuit speed: fast sprint early, slight fatigue after 14s
     const chaseSpeed = this.chaseElapsed > 14 ? 82 : 95;
 
@@ -412,8 +424,8 @@ export class MissionManager {
       this.escapeProgress = Math.max(0, this.escapeProgress - 13 * dt);
     }
 
-    // Check if caught (after 1.1s grace period so you can pull away from the snatch)
-    if (this.chaseElapsed > 1.1 && dist < 17) {
+    // Check if caught (2.2s grace period right after snatch so you never get instagrabbed)
+    if (this.chaseElapsed > 2.2 && dist < 17) {
       this.audio.playCaught();
       this.audio.setChaseMode(false);
       this.cb.onShake(7);

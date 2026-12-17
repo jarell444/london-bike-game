@@ -17,6 +17,8 @@ const TEXTURE_FILES = [
   'rider.png',
   'cast.png',
   'front.png',
+  'shopPub.png',
+  'shopBooks.png',
   'stationWall.png',
   'glassCanopy.png',
   'corner.png',

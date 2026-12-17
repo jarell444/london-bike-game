@@ -25,42 +25,43 @@ export class World {
       { x: 416, y: 214, w: 222, h: 136, kind: 'block-east' },
     ];
 
-    // 2.5D Buildings rendered with crisp 1:1 pixel-art textures
+    // 2.5D Buildings rendered with crisp 1:1 pixel-art textures & varied 3D heights
     this.buildings = [
-      // Central West Block (pitched slate terrace + flat commercial tar roof)
-      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', height: 22 },
-      { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', height: 20 },
+      // Central West Block (varied heights + Victorian shopfronts facing Mews Backstreet)
+      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBooks', height: 32 },
+      { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 24 },
 
-      // Central East Block (flat commercial roof + pitched terrace)
-      { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', height: 20 },
-      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', height: 22 },
+      // Central East Block
+      { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 25 },
+      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34 },
 
-      // South perimeter Victorian terrace (wide proportions matching roof.png & roofPitched)
-      { x: 12, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 18 },
-      { x: 160, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 18 },
-      { x: 308, y: 458, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 18 },
-      { x: 452, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 18 },
-      { x: 600, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 18 },
+      // South perimeter Victorian terrace
+      { x: 12, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 26 },
+      { x: 160, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 30 },
+      { x: 308, y: 458, w: 144, h: 92, roof: 'roofTar', wall: 'side', height: 24 },
+      { x: 452, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 28 },
+      { x: 600, y: 458, w: 148, h: 92, roof: 'roofPitched', wall: 'side', height: 32 },
 
-      // West outer terraces (near-square proportions)
-      { x: -78, y: 92, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
-      { x: -78, y: 206, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
-      { x: -78, y: 320, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
+      // West outer terraces
+      { x: -78, y: 92, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
+      { x: -78, y: 206, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 24 },
+      { x: -78, y: 320, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 30 },
 
       // East outer terraces
-      { x: 748, y: 92, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
-      { x: 748, y: 206, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 18 },
-      { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 18 },
+      { x: 748, y: 92, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 26 },
+      { x: 748, y: 206, w: 90, h: 114, roof: 'roofPitched', wall: 'side', height: 32 },
+      { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 25 },
     ];
 
-    // Warm Victorian streetlamps & shop light pools (clean atmospheric lighting)
+    // Warm Victorian streetlamps & glowing shop/pub light pools
     this.lights = [
-      { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off warm shopfront glow
+      { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off warm glow
       { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },  // Station archway lamp
-      { x: 584, y: 82, r: 58, color: '255, 194, 102', alpha: 0.16 }, // East High St streetlamp
+      { x: 560, y: 76, r: 76, color: '255, 186, 84', alpha: 0.23 },  // The Soggy Duck pub glow
+      { x: 688, y: 76, r: 64, color: '255, 198, 110', alpha: 0.18 }, // Books & Curios warm window glow
       { x: 380, y: 278, r: 64, color: '255, 196, 108', alpha: 0.2 }, // Cut-through alley lamp
-      { x: 108, y: 368, r: 58, color: '255, 194, 102', alpha: 0.16 }, // SW corner lamp
-      { x: 652, y: 368, r: 58, color: '255, 194, 102', alpha: 0.16 }, // SE corner lamp
+      { x: 178, y: 364, r: 64, color: '255, 194, 102', alpha: 0.17 }, // Mews West bookshop glow
+      { x: 582, y: 364, r: 72, color: '255, 186, 84', alpha: 0.2 },  // Mews East pub glow
       { x: 380, y: 444, r: 54, color: '255, 194, 102', alpha: 0.15 }, // South Mews lamp
     ];
 
@@ -428,33 +429,34 @@ export class World {
   }
 
   _drawNorthHighStreet(ctx) {
-    // Ground-level shadow along the north building line
-    ctx.fillStyle = 'rgba(10, 14, 20, 0.35)';
-    ctx.fillRect(0, 64, this.width, 6);
+    // Ground-level ambient occlusion shadow along the north building line
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.42)';
+    ctx.fillRect(0, 64, this.width, 7);
 
     // Far-west brick wall (x: 0..68)
     ctx.drawImage(this.t.side, 0, -2, 68, 66);
 
-    // CLUCK OFF chicken shop (x: 68..188, real front.png!)
+    // CLUCK OFF chicken shop (x: 68..188)
     ctx.drawImage(this.t.front, 68, -6, 120, 70);
 
     // Brick infill between Cluck Off and Station (x: 188..232)
     ctx.drawImage(this.t.side, 188, -2, 44, 66);
 
-    // SODDEN GREEN STATION (x: 232..496, real stationWall.png!)
+    // SODDEN GREEN STATION (x: 232..496)
     ctx.drawImage(this.t.stationWall, 232, 4, 264, 60);
 
-    // East Victorian brick shops/terraces (x: 496..760)
-    ctx.drawImage(this.t.side, 496, -2, 88, 66);
-    ctx.drawImage(this.t.side, 584, -2, 88, 66);
-    ctx.drawImage(this.t.side, 672, -2, 88, 66);
+    // THE SOGGY DUCK Victorian corner pub (x: 496..626)
+    ctx.drawImage(this.t.shopPub, 496, -6, 130, 70);
+
+    // BOOKS & CURIOS brick terrace shopfront (x: 626..756)
+    ctx.drawImage(this.t.shopBooks, 626, -6, 130, 70);
 
     // Roof ledges along the very top of the north buildings
     ctx.drawImage(this.t.roof, 66, -54, 124, 52);
     ctx.drawImage(this.t.wingSlate, 232, -40, 84, 44);
     ctx.drawImage(this.t.wingSlate, 412, -40, 84, 44);
-    ctx.drawImage(this.t.roof, 496, -50, 128, 48);
-    ctx.drawImage(this.t.wingSlate, 624, -48, 128, 46);
+    ctx.drawImage(this.t.roofPitched, 496, -56, 130, 52);
+    ctx.drawImage(this.t.roofTar, 626, -56, 130, 52);
   }
 
   _drawStreetFurniture(ctx) {
@@ -514,74 +516,128 @@ export class World {
     }
   }
 
-  // 2.5D top-down roofs & upper facades drawn OVER ground/bike for crisp depth
+  // True 4-sided textured 2.5D top-down building extrusion (GTA 2 style parallax depth)
   drawOverhangs(ctx, view) {
     // Sodden Green Station glass canopy projecting cleanly over the north pavement
     ctx.drawImage(this.t.glassCanopy, 294, -18, 140, 62);
 
-    // 2.5D parallax buildings (GTA 1/2 top-down depth)
+    // Filter visible buildings and sort shorter -> taller so taller rooftops cleanly overlap
+    const visible = [];
     for (const b of this.buildings) {
-      const cx = b.x + b.w / 2;
-      const cy = b.y + b.h / 2;
       if (
-        b.x > view.x + ctx.canvas.width / 2 + 40 ||
-        b.x + b.w < view.x - ctx.canvas.width / 2 - 40 ||
-        b.y > view.y + ctx.canvas.height / 2 + 40 ||
-        b.y + b.h < view.y - ctx.canvas.height / 2 - 40
+        b.x > view.x + ctx.canvas.width / 2 + 56 ||
+        b.x + b.w < view.x - ctx.canvas.width / 2 - 56 ||
+        b.y > view.y + ctx.canvas.height / 2 + 56 ||
+        b.y + b.h < view.y - ctx.canvas.height / 2 - 56
       ) {
         continue;
       }
+      visible.push(b);
+    }
+    visible.sort((a, b) => a.height - b.height);
 
-      const ox = Math.round(Math.max(-9, Math.min(9, (cx - view.x) * 0.055)));
-      const oy = Math.round(Math.max(-9, Math.min(9, (cy - view.y) * 0.055))) - b.height * 0.45;
+    // Pass 1: Soft directional ground drop shadows under all visible footprints
+    for (const b of visible) {
+      const sh = Math.round(b.height * 0.25);
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+      ctx.fillRect(b.x + sh, b.y + sh + 2, b.w, b.h);
+    }
+
+    // Pass 2: Extruded 3D walls + textured 1:1 rooftops
+    for (const b of visible) {
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      const hScale = b.height / 26;
+
+      // Stronger radial top-down 3D extrusion away from camera center
+      const ox = Math.max(-22, Math.min(22, (cx - view.x) * 0.115 * hScale));
+      const oy = Math.max(-24, Math.min(18, (cy - view.y) * 0.115 * hScale)) - b.height * 0.34;
 
       const rx = b.x + ox;
       const ry = b.y + oy;
 
-      // Ground drop shadow
-      ctx.fillStyle = 'rgba(10, 14, 20, 0.32)';
-      ctx.fillRect(b.x + 3, b.y + 4, b.w, b.h);
+      const sideTex = this.t[b.wall];
+      const southTex = this.t[b.southWall || b.wall];
 
-      // Visible brick wall faces connecting footprint to raised roof
-      const wallTex = this.t[b.wall];
-      // South-facing wall: crop clean brick courses without squishing the window
-      if (ry + b.h < b.y + b.h) {
-        const wallH = Math.ceil(b.y + b.h - (ry + b.h));
-        const srcH = Math.min(46, Math.max(14, Math.round(wallH * 1.6)));
-        ctx.drawImage(wallTex, 0, 44, wallTex.width, srcH, Math.round(rx), Math.round(ry + b.h), b.w, wallH);
-        ctx.fillStyle = 'rgba(12, 16, 24, 0.24)';
-        ctx.fillRect(Math.round(rx), Math.round(ry + b.h), b.w, wallH);
+      // 1. NORTH WALL (visible when camera is north of building and roof shifts south)
+      if (ry > b.y + 0.5) {
+        const wallH = ry - b.y;
+        ctx.save();
+        ctx.transform(1, 0, (b.x - rx) / wallH, -1, rx, ry);
+        const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.8)));
+        ctx.drawImage(sideTex, 0, 44, sideTex.width, srcH, 0, 0, b.w, wallH);
+        // Cool north-face shadow + base AO
+        const ao = ctx.createLinearGradient(0, 0, 0, wallH);
+        ao.addColorStop(0, 'rgba(10, 14, 22, 0.32)');
+        ao.addColorStop(1, 'rgba(8, 12, 18, 0.58)');
+        ctx.fillStyle = ao;
+        ctx.fillRect(0, 0, b.w, wallH);
+        ctx.restore();
       }
 
-      // Left / Right side bevel strips when camera is off-centre
-      if (rx > b.x) {
-        ctx.fillStyle = '#5a4339';
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(rx, ry);
-        ctx.lineTo(rx, ry + b.h);
-        ctx.lineTo(b.x, b.y + b.h);
-        ctx.closePath();
-        ctx.fill();
-      } else if (rx < b.x) {
-        ctx.fillStyle = '#473630';
-        ctx.beginPath();
-        ctx.moveTo(b.x + b.w, b.y);
-        ctx.lineTo(rx + b.w, ry);
-        ctx.lineTo(rx + b.w, ry + b.h);
-        ctx.lineTo(b.x + b.w, b.y + b.h);
-        ctx.closePath();
-        ctx.fill();
+      // 2. SOUTH WALL (visible when roof shifts north)
+      if (ry < b.y - 0.5) {
+        const wallH = b.y - ry;
+        ctx.save();
+        ctx.transform(1, 0, (b.x - rx) / wallH, 1, rx, ry + b.h);
+        if (b.southWall && b.southWall !== 'side') {
+          // Dedicated shop/pub facade cropped cleanly to show glowing windows & signage
+          ctx.drawImage(southTex, 0, 12, southTex.width, southTex.height - 16, 0, 0, b.w, wallH);
+        } else {
+          const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.7)));
+          ctx.drawImage(sideTex, 0, 44, sideTex.width, srcH, 0, 0, b.w, wallH);
+        }
+        // Subtle gradient shading from roofline down to pavement
+        const ao = ctx.createLinearGradient(0, 0, 0, wallH);
+        ao.addColorStop(0, 'rgba(12, 16, 24, 0.12)');
+        ao.addColorStop(1, 'rgba(8, 12, 18, 0.38)');
+        ctx.fillStyle = ao;
+        ctx.fillRect(0, 0, b.w, wallH);
+        ctx.restore();
       }
 
-      // Real pixel-art roof texture rendered at 1:1 square pixel aspect (cover crop)
+      // 3. WEST WALL (visible when camera is west of building, rx > b.x)
+      if (rx > b.x + 0.5) {
+        const wallW = rx - b.x;
+        ctx.save();
+        ctx.transform(-1, (b.y - ry) / wallW, 0, 1, rx, ry);
+        const srcW = Math.min(sideTex.width, Math.max(18, Math.round(wallW * 2.2)));
+        ctx.drawImage(sideTex, 0, 0, srcW, sideTex.height, 0, 0, wallW, b.h);
+        const ao = ctx.createLinearGradient(0, 0, wallW, 0);
+        ao.addColorStop(0, 'rgba(14, 18, 26, 0.22)');
+        ao.addColorStop(1, 'rgba(8, 12, 18, 0.52)');
+        ctx.fillStyle = ao;
+        ctx.fillRect(0, 0, wallW, b.h);
+        ctx.restore();
+      }
+
+      // 4. EAST WALL (visible when camera is east of building, rx < b.x)
+      if (rx < b.x - 0.5) {
+        const wallW = b.x - rx;
+        ctx.save();
+        ctx.transform(1, (b.y - ry) / wallW, 0, 1, rx + b.w, ry);
+        const srcW = Math.min(sideTex.width, Math.max(18, Math.round(wallW * 2.2)));
+        ctx.drawImage(sideTex, sideTex.width - srcW, 0, srcW, sideTex.height, 0, 0, wallW, b.h);
+        const ao = ctx.createLinearGradient(0, 0, wallW, 0);
+        ao.addColorStop(0, 'rgba(10, 14, 22, 0.34)');
+        ao.addColorStop(1, 'rgba(6, 10, 16, 0.62)');
+        ctx.fillStyle = ao;
+        ctx.fillRect(0, 0, wallW, b.h);
+        ctx.restore();
+      }
+
+      // 5. Crisp 1:1 pixel-art rooftop
+      const rxR = Math.round(rx);
+      const ryR = Math.round(ry);
       const roofTex = this.t[b.roof];
-      this._drawCover(ctx, roofTex, Math.round(rx), Math.round(ry), b.w, b.h);
+      this._drawCover(ctx, roofTex, rxR, ryR, b.w, b.h);
 
-      // Crisp stone parapet border & dark outline around roof
-      ctx.strokeStyle = 'rgba(16, 20, 26, 0.58)';
+      // Highlighted stone parapet edge + crisp dark 3D rim
+      ctx.strokeStyle = 'rgba(218, 206, 182, 0.28)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(Math.round(rx) + 0.5, Math.round(ry) + 0.5, b.w - 1, b.h - 1);
+      ctx.strokeRect(rxR + 1.5, ryR + 1.5, b.w - 3, b.h - 3);
+      ctx.strokeStyle = 'rgba(12, 16, 22, 0.72)';
+      ctx.strokeRect(rxR + 0.5, ryR + 0.5, b.w - 1, b.h - 1);
     }
   }
 
