@@ -1,4 +1,5 @@
 // Two-Way UK Left-Hand London Traffic & Ambient Strolling Pedestrians
+import { drawPerson } from './world.js';
 
 // Outer Clockwise Loop (UK left-hand lanes)
 const OUTER_LOOP = [
@@ -77,17 +78,27 @@ export class TrafficManager {
       this._makeVehicle('hatch', 'carHatchGreen', this.bateson, 920, 50),
     ];
 
-    // Strolling London locals on the pavements & in Bateson Park
+    // Strolling London locals on the pavements & in Bateson Park (varied London outfits!)
+    const PED_STYLES = [
+      { coatDark: '#364532', coatMid: '#4f6349', coatHi: '#6b8264', hand: '#d8a982', hair: '#2c221b', hairHi: '#4a392d', collar: '#242e21', shoe: '#262a30', shoeTip: '#8e96a0' }, // Olive parka
+      { coatDark: '#4d2b3a', coatMid: '#6e3f53', coatHi: '#8f556e', hand: '#e0b896', hair: '#593324', hairHi: '#804c37', collar: '#c4b89e', shoe: '#241e1d', shoeTip: '#4d413f' }, // Plum trench + cream scarf
+      { coatDark: '#26364d', coatMid: '#395070', coatHi: '#526f96', hand: '#8a6046', hair: '#2e333b', hairHi: '#4d5561', capPeak: true, collar: '#1a2536', shoe: '#232830', shoeTip: '#d8dfe8' }, // Navy puffer + cap
+      { coatDark: '#6b5026', coatMid: '#947036', coatHi: '#b88f4b', hand: '#d9ac84', hair: '#231f24', hairHi: '#423a44', collar: '#4a371a', shoe: '#2b241f', shoeTip: '#54473d' }, // Mustard rain mac
+      { coatDark: '#233b40', coatMid: '#34575e', coatHi: '#4a7780', hand: '#c99770', hair: '#7a5c38', hairHi: '#a37e50', hatRim: '#543e24', collar: '#1a2b2e', shoe: '#262a30', shoeTip: '#cfd6df' }, // Teal fleece + beanie
+      { coatDark: '#3c3147', coatMid: '#564766', coatHi: '#736087', hand: '#e0b592', hair: '#2c231e', hairHi: '#4f4037', collar: '#8c3b46', shoe: '#1f2228', shoeTip: '#484e59' }, // Charcoal-plum peacoat + red scarf
+      { coatDark: '#2d4736', coatMid: '#42664f', coatHi: '#5b876b', hand: '#91674c', hair: '#4a3728', hairHi: '#6e523c', collar: '#203327', shoe: '#282c33', shoeTip: '#d0d7e0' }, // Forest jacket
+      { coatDark: '#593b29', coatMid: '#7d543c', coatHi: '#9e6d50', hand: '#d9ae89', hair: '#1e1c20', hairHi: '#3d3942', capPeak: true, collar: '#3d281c', shoe: '#24201d', shoeTip: '#594e47' }, // Rust anorak + cap
+    ];
     this.peds = [
-      { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, coat: '#596b52', hair: '#2e2621', stride: 0, startle: 0 },
-      { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, coat: '#734b5c', hair: '#1d1c1f', stride: 4, startle: 0 },
-      { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, coat: '#4c5f78', hair: '#6b4c35', stride: 8, startle: 0 },
-      { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, coat: '#8a6b43', hair: '#232024', stride: 12, startle: 0 },
-      { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, coat: '#3c5e63', hair: '#2c231e', stride: 6, startle: 0 },
+      { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[0], stride: 0, startle: 0 },
+      { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, style: PED_STYLES[1], stride: 4, startle: 0 },
+      { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[2], stride: 8, startle: 0 },
+      { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, style: PED_STYLES[3], stride: 12, startle: 0 },
+      { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
       // Bateson locals
-      { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, coat: '#63536e', hair: '#2c231e', stride: 2, startle: 0 },
-      { x: -535, y: 302, min: -580, max: -502, axis: 'x', dir: 1, speed: 13, coat: '#4c6e58', hair: '#4a3728', stride: 5, startle: 0 },
-      { x: -400, y: 302, min: -438, max: -362, axis: 'x', dir: -1, speed: 14, coat: '#7a5c44', hair: '#1e1c20', stride: 9, startle: 0 },
+      { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
+      { x: -535, y: 302, min: -580, max: -502, axis: 'x', dir: 1, speed: 13, style: PED_STYLES[6], stride: 5, startle: 0 },
+      { x: -400, y: 302, min: -438, max: -362, axis: 'x', dir: -1, speed: 14, style: PED_STYLES[7], stride: 9, startle: 0 },
     ];
 
     this.popups = [];
@@ -248,33 +259,7 @@ export class TrafficManager {
   drawPedestrians(ctx) {
     for (const p of this.peds) {
       const heading = p.axis === 'x' ? (p.dir > 0 ? 0 : Math.PI) : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-      const bob = Math.sin(p.stride * 0.32) * 1.4;
-      const px = Math.round(p.x);
-      const py = Math.round(p.y);
-
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.fillStyle = 'rgba(10, 14, 20, 0.4)';
-      ctx.beginPath();
-      ctx.ellipse(1, 2.5, 5, 6, heading, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.rotate(heading);
-      // Shoulders/coat
-      ctx.fillStyle = '#12161d';
-      ctx.fillRect(-4, -6, 8, 12);
-      ctx.fillStyle = p.coat;
-      ctx.fillRect(-3, -5, 6, 10);
-      // Head
-      ctx.fillStyle = '#12161d';
-      ctx.beginPath();
-      ctx.arc(Math.round(bob * 0.3), 0, 3.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = p.hair;
-      ctx.beginPath();
-      ctx.arc(Math.round(bob * 0.3), 0, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      drawPerson(ctx, p.x, p.y, heading, p.stride, true, p.style, p.startle > 0 ? 1.25 : 0.95);
     }
   }
 

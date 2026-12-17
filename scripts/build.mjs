@@ -15,11 +15,15 @@ const writeAndroid = process.argv.includes('--android');
 // Only embed the cohesive, high-craft pixel-art assets
 const TEXTURE_FILES = [
   'rider.png',
+  'riderBike.png',
   'cast.png',
   'front.png',
   'shopPub.png',
   'shopBooks.png',
   'shopPlop.png',
+  'shopBarber.png',
+  'shopLaunderette.png',
+  'shopCafe.png',
   'houseSemi.png',
   'garageLockup.png',
   'plopInterior.png',

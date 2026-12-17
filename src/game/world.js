@@ -73,11 +73,11 @@ export class World {
       { x: 496, y: -48, w: 130, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 22 },
       { x: 626, y: -48, w: 130, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
 
-      // === SODDEN GREEN — Central Blocks (matched row heights prevent internal seam clipping) ===
-      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBooks', height: 32, facadeLift: 16 },
+      // === SODDEN GREEN — Central Blocks (unique London shopfronts, matched row heights) ===
+      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBarber', height: 32, facadeLift: 16 },
       { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'shopPlop', height: 32, facadeLift: 16, isOnePlop: true },
-      { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 32, facadeLift: 12 },
-      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 32, facadeLift: 12 },
+      { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'shopLaunderette', height: 32, facadeLift: 16 },
+      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopCafe', height: 32, facadeLift: 16 },
 
       // === SODDEN GREEN — South & East Perimeters ===
       { x: 120, y: 458, w: 130, h: 92, roof: 'roof', wall: 'side', height: 28 },
@@ -858,24 +858,35 @@ export class World {
   }
 
   drawNPCs(ctx) {
+    // Richly shaded Story NPC styles: 0 = Cluck Off Counter Bloke, 1 = Leroy, 2 = Bloke in Dressing Gown
+    const NPC_STYLES = [
+      {
+        // Counter Bloke: crisp takeaway apron over dark shirt
+        coatDark: '#9fa8b0', coatMid: '#d5dde4', coatHi: '#f0f4f8',
+        sleeve: '#343c47', sleeveHi: '#4f5a68', hand: '#d8a982',
+        hair: '#2b221c', hairHi: '#4a3a2f', shoe: '#232830', shoeTip: '#444c57',
+        collar: '#232830',
+      },
+      {
+        // Leroy: dark teal puffer jacket + iconic amber beanie
+        coatDark: '#17383b', coatMid: '#235357', coatHi: '#39787d',
+        sleeve: '#1d464a', sleeveHi: '#30696e', hand: '#7a543e',
+        hair: '#c88c28', hairHi: '#f0b84a', hatRim: '#8c5e16',
+        shoe: '#262d36', shoeTip: '#cfd6df', collar: '#122a2c',
+      },
+      {
+        // Bloke in Dressing Gown: plush burgundy robe, cream shawl collar & cozy slippers!
+        coatDark: '#63222b', coatMid: '#8f3340', coatHi: '#b54a58',
+        sleeve: '#7d2b37', sleeveHi: '#a3404e', hand: '#e0b38d',
+        hair: '#3a2c24', hairHi: '#5c473b', shoe: '#b89f78', shoeTip: '#dfd0b4',
+        collar: '#dfd2b8', isRobe: true,
+      },
+    ];
+
     for (const n of this.npcs) {
-      const dir = (Math.round((n.heading * 8) / Math.PI) + 16) % 16;
-      const pose = n.walking ? 1 + (Math.floor(n.stride / 5) % 2) : 0;
-      ctx.fillStyle = 'rgba(14, 20, 28, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(n.x + 1, n.y + 3, 6, 8, n.heading, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.drawImage(
-        this.t.cast,
-        dir * 24,
-        (n.role * 3 + pose) * 24,
-        24,
-        24,
-        Math.round(n.x) - 12,
-        Math.round(n.y) - 12,
-        24,
-        24
-      );
+      const style = NPC_STYLES[n.role] || NPC_STYLES[0];
+      const sprinting = n.mode === 'chase';
+      drawPerson(ctx, n.x, n.y, n.heading, n.stride, n.walking, style, sprinting ? 1.25 : 1);
     }
   }
 
@@ -1403,3 +1414,127 @@ export class World {
     ctx.restore();
   }
 }
+
+// Unified high-craft top-down animated walking character renderer (Story NPCs & Strolling London Locals)
+export function drawPerson(ctx, x, y, heading, stride, walking, style, speedScale = 1) {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const phase = walking ? Math.sin(stride * 0.34) : 0;
+  const step = phase * 3.6 * speedScale;
+  const armSwing = -phase * 3.1 * speedScale;
+  const torsoTwist = phase * 0.095;
+
+  ctx.save();
+  ctx.translate(px, py);
+
+  // Soft ground contact shadow
+  ctx.fillStyle = 'rgba(8, 12, 18, 0.46)';
+  ctx.beginPath();
+  ctx.ellipse(1.5, 2.5, 6.5, 8.2, heading, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.rotate(heading + torsoTwist);
+
+  // 1. Stepping shoes / trainers / slippers (alternating stride!)
+  if (walking) {
+    // Left foot
+    ctx.fillStyle = '#0e1218';
+    ctx.fillRect(Math.round(step) - 3, -5, 6, 3.5);
+    ctx.fillStyle = style.shoe || '#2a303a';
+    ctx.fillRect(Math.round(step) - 2, -4.5, 4, 2.5);
+    ctx.fillStyle = style.shoeTip || '#c8d0da';
+    ctx.fillRect(Math.round(step) + 1, -4.5, 1.5, 2.5);
+
+    // Right foot
+    ctx.fillStyle = '#0e1218';
+    ctx.fillRect(Math.round(-step) - 3, 1.5, 6, 3.5);
+    ctx.fillStyle = style.shoe || '#2a303a';
+    ctx.fillRect(Math.round(-step) - 2, 2, 4, 2.5);
+    ctx.fillStyle = style.shoeTip || '#c8d0da';
+    ctx.fillRect(Math.round(-step) + 1, 2, 1.5, 2.5);
+  }
+
+  // 2. Swinging arms & hands
+  const drawArm = (sideY, swingX) => {
+    const ax = Math.round(swingX);
+    ctx.fillStyle = '#0e1218';
+    ctx.fillRect(ax - 2.5, sideY - 1.5, 6, 4);
+    ctx.fillStyle = style.sleeve || style.coatMid;
+    ctx.fillRect(ax - 1.5, sideY - 0.8, 4.5, 2.6);
+    ctx.fillStyle = style.sleeveHi || style.coatHi;
+    ctx.fillRect(ax - 1, sideY - 0.8, 3, 1);
+    // Hand
+    ctx.fillStyle = '#0e1218';
+    ctx.fillRect(ax + 2.2, sideY - 1, 3, 2.8);
+    ctx.fillStyle = style.hand || '#d8a982';
+    ctx.fillRect(ax + 2.6, sideY - 0.5, 2, 1.8);
+  };
+  drawArm(-6.5, armSwing);
+  drawArm(5.2, -armSwing);
+
+  // 3. Shaded coat / jacket / dressing-gown shoulders & torso
+  ctx.fillStyle = '#0e1218';
+  ctx.beginPath();
+  ctx.roundRect(-5, -7, 10, 14, 3);
+  ctx.fill();
+
+  ctx.fillStyle = style.coatDark;
+  ctx.beginPath();
+  ctx.roundRect(-4.2, -6.2, 8.4, 12.4, 2.4);
+  ctx.fill();
+
+  ctx.fillStyle = style.coatMid;
+  ctx.beginPath();
+  ctx.roundRect(-3.4, -5.4, 6.8, 10.8, 2);
+  ctx.fill();
+
+  // Rain-lit shoulder highlights
+  ctx.fillStyle = style.coatHi;
+  ctx.fillRect(-1.5, -5.2, 3.2, 2.2);
+  ctx.fillRect(-1.5, 3.0, 3.2, 2.2);
+
+  // Collar / hood / scarf / robe lapel detail
+  if (style.collar) {
+    ctx.fillStyle = style.collar;
+    ctx.fillRect(-4, -3.5, 3.2, 7);
+    if (style.isRobe) {
+      // Cream sash & plush shawl lapel peeking forward
+      ctx.fillRect(1.5, -3.5, 2.5, 7);
+    }
+  }
+
+  // 4. Shaded head & hair / beanie / cap
+  ctx.fillStyle = '#0e1218';
+  ctx.beginPath();
+  ctx.arc(0.8, 0, 4.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (style.hatRim) {
+    ctx.fillStyle = style.hatRim;
+    ctx.beginPath();
+    ctx.arc(0.8, 0, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = style.hair;
+  ctx.beginPath();
+  ctx.arc(0.8, 0, style.hatRim ? 3.2 : 3.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair / hat crown highlight
+  ctx.fillStyle = style.hairHi || '#504238';
+  ctx.beginPath();
+  ctx.arc(-0.2, -1.1, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Optional baseball cap peak facing forward
+  if (style.capPeak) {
+    ctx.fillStyle = '#0e1218';
+    ctx.fillRect(3.2, -2.6, 2.6, 5.2);
+    ctx.fillStyle = style.hair;
+    ctx.fillRect(3.2, -2.0, 2.0, 4.0);
+  }
+
+  ctx.restore();
+}
+

@@ -615,32 +615,43 @@ async function boot() {
   function drawBike() {
     if (mission.state === 'cutscene' && !mission.cutsceneRider.mounted) return;
 
-    const dir = (Math.round((bike.angle * 8) / Math.PI) + 16) % 16;
+    const bx = Math.round(bike.x);
+    const by = Math.round(bike.y - bike.hopZ);
 
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.48)';
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(bike.x + 2, bike.y + 3, 15, 7, bike.angle, 0, Math.PI * 2);
+    ctx.ellipse(bike.x + 2, bike.y + 3, 16, 7.5, bike.angle, 0, Math.PI * 2);
     ctx.fill();
 
     if (bike.boosting && bike.speed > 20) {
       ctx.save();
-      ctx.translate(bike.x, bike.y - bike.hopZ);
+      ctx.translate(bx, by);
       ctx.rotate(bike.angle);
-      ctx.fillStyle = 'rgba(77, 224, 184, 0.78)';
-      ctx.fillRect(-20, -1.5, 8, 3);
-      ctx.fillStyle = 'rgba(255, 240, 150, 0.85)';
-      ctx.fillRect(-16, -1, 4, 2);
+      ctx.fillStyle = 'rgba(77, 224, 184, 0.82)';
+      ctx.fillRect(-22, -2, 9, 4);
+      ctx.fillStyle = 'rgba(255, 240, 150, 0.9)';
+      ctx.fillRect(-17, -1, 5, 2);
       ctx.restore();
     }
 
+    if (textures.riderBike) {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(bike.angle);
+      ctx.drawImage(textures.riderBike, -20, -13, 40, 26);
+      ctx.restore();
+      return;
+    }
+
+    const dir = (Math.round((bike.angle * 8) / Math.PI) + 16) % 16;
     ctx.drawImage(
       textures.rider,
       dir * 38,
       0,
       38,
       38,
-      Math.round(bike.x) - 19,
-      Math.round(bike.y - bike.hopZ) - 19,
+      bx - 19,
+      by - 19,
       38,
       38
     );
