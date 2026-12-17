@@ -14,6 +14,11 @@ import {
   BIKE_CATALOG,
   buildStyledRiderSprites,
 } from './garage.js';
+import {
+  CluckOffInterior,
+  CLUCK_OFF_DOOR_OUTSIDE,
+  DeliveryManager,
+} from './cluckoff.js';
 import { MissionManager } from './mission.js';
 
 const STORAGE_KEY = 'soddenGreen.v2.settings';
@@ -135,6 +140,7 @@ async function boot() {
   const titleScreen = document.getElementById('title-screen');
   const settingsModal = document.getElementById('settings-modal');
   const missionBanner = document.getElementById('mission-banner');
+  const missionBannerTitle = document.getElementById('mission-banner-title');
   const missionBannerSub = document.getElementById('mission-banner-sub');
   const shopModal = document.getElementById('shop-modal');
   const shopTitleEl = document.getElementById('shop-title');
@@ -148,14 +154,19 @@ async function boot() {
   const chaseStatus = document.getElementById('chase-status');
   const chasePct = document.getElementById('chase-pct');
   const chaseFill = document.getElementById('chase-fill');
+  const deliveryHud = document.getElementById('delivery-hud');
+  const deliveryDest = document.getElementById('delivery-dest');
+  const deliveryTime = document.getElementById('delivery-time');
+  const deliveryFill = document.getElementById('delivery-fill');
   const touchLayer = document.getElementById('touch-layer');
   const toastEl = document.getElementById('toast');
   const shopLabels = document.getElementById('shop-labels');
   const lblTill = document.getElementById('lbl-till');
   const lblUpgrades = document.getElementById('lbl-upgrades');
   const lblExit = document.getElementById('lbl-exit');
-  const talkPrompt = document.getElementById('btn-talk-prompt');
-  const talkPromptLabel = document.getElementById('talk-prompt-label');
+  const interactBtn = document.getElementById('btn-interact');
+  const interactVerbEl = document.getElementById('interact-verb');
+  const interactSubEl = document.getElementById('interact-sub');
 
   const hudZone = document.getElementById('hud-zone');
   const hudObjective = document.getElementById('hud-objective');
@@ -190,6 +201,8 @@ async function boot() {
   const traffic = new TrafficManager(textures);
   const interior = new OnePlopInterior(textures);
   const lockup = new LockupInterior(textures);
+  const cluckOff = new CluckOffInterior(textures);
+  const delivery = new DeliveryManager();
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
   bike.bikeModel = saveData.activeBike;
@@ -205,7 +218,7 @@ async function boot() {
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
-  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup'
+  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup' | 'cluck_off'
   let settingsOpen = false;
   let shopOpen = false;
   let shake = 0;
@@ -219,14 +232,29 @@ async function boot() {
     toastTimer = seconds;
   }
 
-  function showMissionPassedBanner(payout) {
-    missionBannerSub.textContent = `+£${payout.toLocaleString('en-GB')} · BATESON LOCK-UP UNLOCKED`;
+  function showBanner(title, sub, seconds = 3.6) {
+    missionBannerTitle.textContent = title;
+    missionBannerSub.textContent = sub;
     missionBanner.hidden = true;
-    // Force animation restart cleanly
     void missionBanner.offsetWidth;
     missionBanner.hidden = false;
-    bannerTimer = 4.2;
+    bannerTimer = seconds;
     audio.playMissionPassed();
+  }
+
+  function showMissionPassedBanner(payout) {
+    showBanner('MISSION PASSED', `+£${payout.toLocaleString('en-GB')} · BATESON LOCK-UP UNLOCKED`, 4.2);
+  }
+
+  function setInteractPrompt(verb, sub = '', locked = false) {
+    if (!verb) {
+      interactBtn.hidden = true;
+      return;
+    }
+    interactVerbEl.textContent = verb;
+    interactSubEl.textContent = sub;
+    interactBtn.classList.toggle('locked', locked);
+    interactBtn.hidden = false;
   }
 
   function syncWalletUI() {
@@ -260,7 +288,7 @@ async function boot() {
     onLockInput: () => {
       input.reset();
       touchLayer.hidden = true;
-      talkPrompt.hidden = true;
+      setInteractPrompt(null);
     },
     onUnlockInput: () => {
       if (screen === 'play' && !settingsOpen && !shopOpen) {
@@ -274,8 +302,8 @@ async function boot() {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
-      hudObjective.textContent = 'Free Ride · Visit One Plop or your Bateson Lock-Up';
-      showToast('Bateson Lock-Up Garage unlocked! Ride west past Bateson Park to the cul-de-sac.', 4.6);
+      hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
+      showToast('Bateson Lock-Up unlocked! Pop into Cluck Off anytime for £50–£150 delivery runs.', 4.6);
     },
   });
   mission.wallet = saveData.wallet;
@@ -338,6 +366,44 @@ async function boot() {
     audio.playShopBell();
     audio.setIndoorMode(false);
     showToast('Back out in Bateson Cul-de-Sac!', 2.0);
+  }
+
+  function enterCluckOff() {
+    locationMode = 'cluck_off';
+    stage.classList.add('indoor-mode');
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    input.reset();
+    cluckOff.enter();
+    audio.playShopBell();
+    audio.setIndoorMode(true);
+    if (mission.state === 'ride_to_shop') {
+      showToast('Walk up to the Counter Bloke behind the till!', 3.0);
+    } else if (mission.state === 'complete') {
+      showToast('Walk up to the counter to grab a hot delivery run!', 3.0);
+    }
+  }
+
+  function exitCluckOff() {
+    locationMode = 'street';
+    stage.classList.remove('indoor-mode');
+    bike.x = CLUCK_OFF_DOOR_OUTSIDE.x;
+    bike.y = CLUCK_OFF_DOOR_OUTSIDE.y + 10;
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    bike.angle = Math.PI / 2;
+    view.x = bike.x;
+    view.y = bike.y;
+    input.reset();
+    audio.playShopBell();
+    audio.setIndoorMode(false);
+    if (delivery.active) {
+      showToast(`Hot order! Deliver to ${delivery.active.spot.name} before it goes cold!`, 3.4);
+    } else {
+      showToast('Back on Sodden Green High Street!', 2.0);
+    }
   }
 
   function activeBikeName() {
@@ -571,7 +637,7 @@ async function boot() {
     shopOpen = true;
     input.reset();
     touchLayer.hidden = true;
-    talkPrompt.hidden = true;
+    setInteractPrompt(null);
     if (focusMode === 'wardrobe') renderWardrobeItems();
     else if (focusMode === 'bikes') renderBikeBayItems();
     else renderShopItems(focusMode);
@@ -677,6 +743,8 @@ async function boot() {
     saveData.ownedOutfits = ['royal_blue'];
     saveData.mission1Done = false;
     mission.wallet = 0;
+    delivery.cancel();
+    deliveryHud.hidden = true;
     bike.bikeModel = 'starter';
     bike.upgrades = defaultBikeStats();
     bike.slushTimer = 0;
@@ -703,6 +771,8 @@ async function boot() {
   btnReplayIntro.addEventListener('click', () => {
     closeSettings();
     missionBanner.hidden = true;
+    delivery.cancel();
+    deliveryHud.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     locationMode = 'street';
@@ -731,7 +801,7 @@ async function boot() {
         view.x = bike.x;
         view.y = bike.y;
         touchLayer.hidden = false;
-        hudObjective.textContent = 'Free Ride · Visit One Plop or your Bateson Lock-Up';
+        hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
@@ -756,10 +826,11 @@ async function boot() {
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
+    deliveryHud.hidden = true;
     titleScreen.hidden = false;
     hud.hidden = true;
     touchLayer.hidden = true;
-    talkPrompt.hidden = true;
+    setInteractPrompt(null);
     toastEl.hidden = true;
   });
 
@@ -771,6 +842,11 @@ async function boot() {
   function isNearLockupDoor() {
     if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - LOCKUP_DOOR_OUTSIDE.x, bike.y - LOCKUP_DOOR_OUTSIDE.y) < 38;
+  }
+
+  function isNearCluckOffDoor() {
+    if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
+    return Math.hypot(bike.x - CLUCK_OFF_DOOR_OUTSIDE.x, bike.y - CLUCK_OFF_DOOR_OUTSIDE.y) < 36;
   }
 
   function handleContextAction() {
@@ -802,24 +878,71 @@ async function boot() {
       return false;
     }
 
+    if (locationMode === 'cluck_off') {
+      const p = cluckOff.getActivePrompt(mission.state, Boolean(delivery.active));
+      if (!p) return false;
+      if (p.id === 'exit') {
+        exitCluckOff();
+        return true;
+      }
+      if (p.id === 'counter') {
+        if (mission.state === 'ride_to_shop') {
+          mission.openCluckOffDialogue();
+          return true;
+        }
+        if (mission.state === 'complete') {
+          if (delivery.active) {
+            audio.playClick();
+            showToast(`Order already hot! Head outside & deliver to ${delivery.active.spot.name}.`, 3.0);
+            return true;
+          }
+          const job = delivery.startRandomOrder();
+          audio.playCash();
+          hudObjective.textContent = `Deliver Cluck Off order to ${job.spot.name}`;
+          showToast(`Fresh chicken bagged! Deliver to ${job.spot.name} — head out the door!`, 3.6);
+          return true;
+        }
+        audio.playClick();
+        showToast("Finish Leroy's job first, then come back for delivery shifts!", 2.8);
+        return true;
+      }
+      return false;
+    }
+
+    // Active Cluck Off doorstep delivery drop-off
+    if (delivery.isNearCustomer(bike) && bike.speed < 48) {
+      const res = delivery.completeDelivery();
+      if (res) {
+        mission.wallet += res.total;
+        audio.playCash();
+        syncWalletUI();
+        persistProgress();
+        const tipLine = res.tip > 0 ? `+£${res.tip} SPEED TIP` : 'HOT DROP-OFF';
+        showBanner('DELIVERED!', `+£${res.total} · ${tipLine} · ${res.spotName.toUpperCase()}`, 3.4);
+        hudObjective.textContent = 'Free Ride · Deliver for Cluck Off, upgrade at One Plop, or visit Lock-Up';
+        return true;
+      }
+    }
+
     if (mission.triggerAction()) return true;
 
-    if (isNearOnePlopDoor() && bike.speed < 36) {
+    if (isNearCluckOffDoor() && bike.speed < 44) {
+      enterCluckOff();
+      return true;
+    }
+    if (isNearOnePlopDoor() && bike.speed < 44) {
       enterOnePlop();
       return true;
     }
-    if (isNearLockupDoor() && bike.speed < 36) {
-      if (isLockupUnlocked()) {
-        enterLockup();
-        return true;
-      }
-      showToast("Padlocked tight — finish Leroy's job first to get the keys!", 2.8);
+    if (isNearLockupDoor() && bike.speed < 44 && isLockupUnlocked()) {
+      enterLockup();
       return true;
     }
     return false;
   }
 
-  talkPrompt.addEventListener('click', () => {
+  interactBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     audio.unlock();
     handleContextAction();
   });
@@ -907,25 +1030,50 @@ async function boot() {
     );
   }
 
+  function updateDeliveryHUD() {
+    if (delivery.active && locationMode === 'street' && mission.state !== 'chase') {
+      deliveryHud.hidden = false;
+      deliveryDest.textContent = delivery.active.spot.name;
+      const secs = Math.ceil(delivery.active.timeLeft);
+      const mins = Math.floor(secs / 60);
+      const rem = secs % 60;
+      deliveryTime.textContent = secs > 0 ? `${mins}:${String(rem).padStart(2, '0')}` : 'LATE';
+      const pct = delivery.active.timeLimit > 0 ? Math.max(0, Math.min(100, (delivery.active.timeLeft / delivery.active.timeLimit) * 100)) : 0;
+      deliveryFill.style.width = `${pct}%`;
+      deliveryHud.classList.toggle('urgent', secs <= 8);
+    } else {
+      deliveryHud.hidden = true;
+    }
+  }
+
   function updateHUD() {
-    if (locationMode === 'one_plop' || locationMode === 'lockup') {
+    if (locationMode === 'one_plop' || locationMode === 'lockup' || locationMode === 'cluck_off') {
       hudSpeed.textContent = '0';
       hudZone.textContent =
-        locationMode === 'lockup' ? 'BATESON LOCK-UP · SAFE HOUSE' : 'ONE PLOP · INTERIOR';
+        locationMode === 'lockup'
+          ? 'BATESON LOCK-UP · SAFE HOUSE'
+          : locationMode === 'cluck_off'
+            ? 'CLUCK OFF · TAKEAWAY'
+            : 'ONE PLOP · INTERIOR';
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
       chaseHud.hidden = true;
+      deliveryHud.hidden = true;
 
-      if (!settingsOpen && !shopOpen) {
-        const p = locationMode === 'lockup' ? lockup.getActivePrompt() : interior.getActivePrompt();
+      if (!dialogue.active && !settingsOpen && !shopOpen) {
+        const p =
+          locationMode === 'lockup'
+            ? lockup.getActivePrompt()
+            : locationMode === 'cluck_off'
+              ? cluckOff.getActivePrompt(mission.state, Boolean(delivery.active))
+              : interior.getActivePrompt();
         if (p) {
-          talkPrompt.hidden = false;
-          talkPromptLabel.textContent = p.label;
+          setInteractPrompt(p.verb || 'USE', p.sub || '');
         } else {
-          talkPrompt.hidden = true;
+          setInteractPrompt(null);
         }
       } else {
-        talkPrompt.hidden = true;
+        setInteractPrompt(null);
       }
       return;
     }
@@ -949,28 +1097,26 @@ async function boot() {
       chaseHud.hidden = true;
     }
 
+    updateDeliveryHUD();
+
+    // Strictly contextual Interact button: ONLY appears when tapping it will actually perform an action!
     if (!dialogue.active && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
-      if (mPrompt) {
-        talkPrompt.hidden = false;
-        talkPromptLabel.textContent = mPrompt.label;
-      } else if (isNearOnePlopDoor()) {
-        talkPrompt.hidden = false;
-        talkPromptLabel.textContent =
-          bike.speed < 36 ? 'ENTER ONE PLOP' : 'SLOW DOWN TO ENTER ONE PLOP';
-      } else if (isNearLockupDoor()) {
-        talkPrompt.hidden = false;
-        if (!isLockupUnlocked()) {
-          talkPromptLabel.textContent = "LOCKED · FINISH LEROY'S JOB FIRST";
-        } else {
-          talkPromptLabel.textContent =
-            bike.speed < 36 ? 'ENTER BATESON LOCK-UP' : 'SLOW DOWN TO ENTER LOCK-UP';
-        }
+      if (delivery.isNearCustomer(bike) && bike.speed < 48) {
+        setInteractPrompt('DELIVER', 'DROP OFF');
+      } else if (mPrompt && mPrompt.ready) {
+        setInteractPrompt(mPrompt.verb || 'ACT', mPrompt.sub || '');
+      } else if (isNearCluckOffDoor() && bike.speed < 44) {
+        setInteractPrompt('ENTER', 'CLUCK OFF');
+      } else if (isNearOnePlopDoor() && bike.speed < 44) {
+        setInteractPrompt('ENTER', 'ONE PLOP');
+      } else if (isNearLockupDoor() && bike.speed < 44 && isLockupUnlocked()) {
+        setInteractPrompt('ENTER', 'LOCK-UP');
       } else {
-        talkPrompt.hidden = true;
+        setInteractPrompt(null);
       }
     } else {
-      talkPrompt.hidden = true;
+      setInteractPrompt(null);
     }
   }
 
@@ -989,7 +1135,14 @@ async function boot() {
     }
 
     if (screen === 'play' && !settingsOpen && !shopOpen) {
-      if (locationMode === 'one_plop') {
+      if (dialogue.active) {
+        dialogue.update(dt);
+        if (locationMode === 'street') {
+          world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
+        }
+        audio.updateBike(bike, false);
+        updateHUD();
+      } else if (locationMode === 'one_plop') {
         const inp = input.getState();
         interior.update(dt, inp);
         audio.updateBike(bike, false);
@@ -999,9 +1152,9 @@ async function boot() {
         lockup.update(dt, inp);
         audio.updateBike(bike, false);
         updateHUD();
-      } else if (dialogue.active) {
-        dialogue.update(dt);
-        world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
+      } else if (locationMode === 'cluck_off') {
+        const inp = input.getState();
+        cluckOff.update(dt, inp);
         audio.updateBike(bike, false);
         updateHUD();
       } else {
@@ -1016,6 +1169,7 @@ async function boot() {
           });
         }
         mission.update(dt);
+        delivery.update(dt);
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
           onHorn: () => audio.playHorn(),
           onBump: (intensity) => {
@@ -1047,26 +1201,40 @@ async function boot() {
       audio.updateBike(bike, false);
     }
 
-    if (locationMode === 'one_plop' || locationMode === 'lockup') {
+    if (locationMode === 'one_plop' || locationMode === 'lockup' || locationMode === 'cluck_off') {
       const isLockup = locationMode === 'lockup';
-      const anchors = isLockup ? lockup.draw(ctx, t, world) : interior.draw(ctx, t, world);
-      if (screen === 'play' && !shopOpen && !settingsOpen) {
+      const isCluck = locationMode === 'cluck_off';
+      const anchors = isLockup
+        ? lockup.draw(ctx, t, world)
+        : isCluck
+          ? cluckOff.draw(ctx, t, world)
+          : interior.draw(ctx, t, world);
+      if (screen === 'play' && !shopOpen && !settingsOpen && !dialogue.active) {
         shopLabels.hidden = false;
-        lblTill.textContent = isLockup ? 'WARDROBE' : 'TILL';
-        lblUpgrades.textContent = isLockup ? 'BIKES' : 'UPGRADES';
-        lblExit.textContent = 'EXIT';
         const rect = canvas.getBoundingClientRect();
         const sRect = stage.getBoundingClientRect();
         const offX = rect.left - sRect.left;
         const offY = rect.top - sRect.top;
         const place = (el, a) => {
+          el.hidden = false;
           el.style.left = `${offX + a.nx * rect.width}px`;
           el.style.top = `${offY + a.ny * rect.height}px`;
           el.classList.toggle('active', a.active);
         };
-        place(lblTill, isLockup ? anchors.wardrobe : anchors.till);
-        place(lblUpgrades, isLockup ? anchors.bikes : anchors.upgrades);
-        place(lblExit, anchors.exit);
+        if (isCluck) {
+          lblTill.textContent = mission.state === 'complete' ? 'DELIVERIES' : 'COUNTER';
+          place(lblTill, anchors.counter);
+          lblUpgrades.hidden = true;
+          lblExit.textContent = 'EXIT';
+          place(lblExit, anchors.exit);
+        } else {
+          lblTill.textContent = isLockup ? 'WARDROBE' : 'TILL';
+          lblUpgrades.textContent = isLockup ? 'BIKES' : 'UPGRADES';
+          lblExit.textContent = 'EXIT';
+          place(lblTill, isLockup ? anchors.wardrobe : anchors.till);
+          place(lblUpgrades, isLockup ? anchors.bikes : anchors.upgrades);
+          place(lblExit, anchors.exit);
+        }
       } else {
         shopLabels.hidden = true;
       }
@@ -1126,10 +1294,11 @@ async function boot() {
 
     world.drawGround(ctx, view);
     if (screen === 'play') {
-      const marker = mission.getObjectiveMarker();
+      const marker = mission.getObjectiveMarker() || delivery.getObjectiveMarker();
       if (marker) world.drawObjectiveMarker(ctx, marker, t, bike);
     }
     world.drawNPCs(ctx);
+    delivery.draw(ctx, textures, t, bike, world);
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);
@@ -1138,6 +1307,15 @@ async function boot() {
     traffic.drawPopups(ctx);
     world.drawOverhangs(ctx, view);
     if (screen === 'play' && mission.state !== 'chase') {
+      world.drawEntranceBeacon(
+        ctx,
+        CLUCK_OFF_DOOR_OUTSIDE.x,
+        CLUCK_OFF_DOOR_OUTSIDE.y - 4,
+        t,
+        isNearCluckOffDoor(),
+        '#f6c445',
+        '246, 196, 69'
+      );
       world.drawEntranceBeacon(
         ctx,
         ONE_PLOP_DOOR_OUTSIDE.x,

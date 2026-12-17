@@ -69,7 +69,7 @@ export class World {
       // === SODDEN GREEN — North High Street ===
       { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 34, facadeLift: 22 },
       { x: 188, y: -48, w: 44, h: 112, roof: 'roofTar', wall: 'side', southWall: 'side', height: 32, facadeLift: 16 },
-      { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWall', height: 36, facadeLift: 20, isStation: true },
+      { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWallOpen', height: 36, facadeLift: 20, isStation: true },
       { x: 496, y: -48, w: 130, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 22 },
       { x: 626, y: -48, w: 130, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
 
@@ -802,6 +802,34 @@ export class World {
     ctx.fillRect(-720, 64, 152, 7);
     ctx.fillRect(-464, 64, 1224, 7);
 
+    // Sodden Green Station interior stone concourse floor (drawn BELOW the rider & BELOW the open brick archway!)
+    const sx = 330;
+    const sy = 20;
+    const sw = 68;
+    const sh = 46;
+    ctx.fillStyle = '#383633';
+    ctx.fillRect(sx, sy, sw, sh);
+    // Concourse stone tile grid
+    ctx.fillStyle = '#47433e';
+    for (let ty = sy + 2; ty < sy + sh; ty += 8) {
+      for (let tx = sx + 2; tx < sx + sw - 2; tx += 10) {
+        ctx.fillRect(tx, ty, 8, 6);
+      }
+    }
+    // Warm golden station concourse lamp glow pooling across the archway floor
+    const archGlow = ctx.createRadialGradient(364, 44, 4, 364, 52, 34);
+    archGlow.addColorStop(0, 'rgba(255, 204, 108, 0.46)');
+    archGlow.addColorStop(0.6, 'rgba(220, 168, 86, 0.18)');
+    archGlow.addColorStop(1, 'rgba(16, 18, 22, 0.55)');
+    ctx.fillStyle = archGlow;
+    ctx.fillRect(sx, sy, sw, sh);
+
+    // Subtle glowing entrance mat outside Cluck Off (x: 158..178, y: 64..71)
+    ctx.fillStyle = 'rgba(246, 196, 69, 0.25)';
+    ctx.fillRect(157, 64, 22, 7);
+    ctx.fillStyle = '#d4a84c';
+    ctx.fillRect(160, 65, 16, 4);
+
     // Subtle glowing entrance mat outside One Plop on Mews Backstreet (x: 315..336, y: 350..358)
     ctx.fillStyle = 'rgba(77, 224, 184, 0.28)';
     ctx.fillRect(314, 350, 22, 8);
@@ -858,7 +886,7 @@ export class World {
   }
 
   drawNPCs(ctx) {
-    // Richly shaded Story NPC styles: 0 = Cluck Off Counter Bloke, 1 = Leroy, 2 = Bloke in Dressing Gown
+    // Richly shaded Story NPC styles: 0 = Cluck Off Counter Bloke (now indoors), 1 = Leroy, 2 = Bloke in Dressing Gown
     const NPC_STYLES = [
       {
         // Counter Bloke: crisp takeaway apron over dark shirt
@@ -884,7 +912,8 @@ export class World {
     ];
 
     for (const n of this.npcs) {
-      const style = NPC_STYLES[n.role] || NPC_STYLES[0];
+      if (n.role === 0) continue; // Counter Bloke works behind the till inside Cluck Off!
+      const style = NPC_STYLES[n.role] || NPC_STYLES[1];
       const sprinting = n.mode === 'chase';
       drawPerson(ctx, n.x, n.y, n.heading, n.stride, n.walking, style, sprinting ? 1.25 : 1);
     }
@@ -968,11 +997,13 @@ export class World {
           const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.7)));
           ctx.drawImage(sideTex, 0, 44, sideTex.width, srcH, 0, 0, b.w, wallH);
         }
-        const ao = ctx.createLinearGradient(0, 0, 0, wallH);
-        ao.addColorStop(0, 'rgba(12, 16, 24, 0.08)');
-        ao.addColorStop(1, 'rgba(8, 12, 18, 0.32)');
-        ctx.fillStyle = ao;
-        ctx.fillRect(0, 0, b.w, wallH);
+        if (!b.isStation) {
+          const ao = ctx.createLinearGradient(0, 0, 0, wallH);
+          ao.addColorStop(0, 'rgba(12, 16, 24, 0.08)');
+          ao.addColorStop(1, 'rgba(8, 12, 18, 0.32)');
+          ctx.fillStyle = ao;
+          ctx.fillRect(0, 0, b.w, wallH);
+        }
         ctx.restore();
       }
 

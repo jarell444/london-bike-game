@@ -2,7 +2,7 @@
 
 import { STATION_CALL_SCRIPT, CLUCK_OFF_INTRO, LEROY_SELL_SCRIPT } from './dialogue.js';
 
-const CLUCK_OFF_SPOT = { x: 130, y: 84 };
+const CLUCK_OFF_SPOT = { x: 168, y: 74 };
 const LEROY_STATION_SPOT = { x: 304, y: 74 };
 const LEROY_MEET_SPOT = { x: 274, y: 446 };
 
@@ -76,7 +76,7 @@ export class MissionManager {
 
     // Cutscene state
     this.cutsceneTime = 0;
-    this.cutsceneRider = { x: 364, y: 52, heading: Math.PI / 2, stride: 0, mounted: false };
+    this.cutsceneRider = { x: 364, y: 48, heading: Math.PI / 2, stride: 0, mounted: false };
     this.ringPlayed = false;
 
     // Chase state
@@ -100,8 +100,8 @@ export class MissionManager {
     this.shoutTimer = 0;
     this.shoutText = '';
 
-    // Position rider stepping onto the paved threshold directly under Sodden Green Station's archway
-    this.cutsceneRider = { x: 364, y: 65, heading: Math.PI / 2, stride: 0, mounted: false };
+    // Position rider on the stone station concourse floor walking straight out under the open brick arch!
+    this.cutsceneRider = { x: 364, y: 48, heading: Math.PI / 2, stride: 0, mounted: false };
     this.bike.reset(364, 80);
     this.bike.angle = Math.PI;
 
@@ -173,27 +173,19 @@ export class MissionManager {
   }
 
   getActionPrompt() {
-    if (this.state === 'ride_to_shop') {
-      const dist = Math.hypot(this.bike.x - CLUCK_OFF_SPOT.x, this.bike.y - CLUCK_OFF_SPOT.y);
-      if (dist < 34) {
-        return this.bike.speed < 30
-          ? { key: 'E', label: 'TALK TO COUNTER BLOKE', ready: true }
-          : { key: 'E', label: 'SLOW DOWN TO TALK', ready: false };
-      }
-    }
     if (this.state === 'snatch_target') {
       const robe = this.world.npcs[2];
       const dist = Math.hypot(this.bike.x - robe.x, this.bike.y - robe.y);
       if (dist < 38) {
-        return { key: 'E', label: 'SNATCH PHONE!', ready: true };
+        return { key: 'E', verb: 'SNATCH', sub: 'PHONE!', label: 'SNATCH PHONE!', ready: true };
       }
     }
     if (this.state === 'sell_to_leroy') {
       const dist = Math.hypot(this.bike.x - LEROY_MEET_SPOT.x, this.bike.y - LEROY_MEET_SPOT.y);
       if (dist < 38) {
         return this.bike.speed < 36
-          ? { key: 'E', label: `SELL PHONE TO LEROY (£${this.payout})`, ready: true }
-          : { key: 'E', label: 'SLOW DOWN FOR LEROY', ready: false };
+          ? { key: 'E', verb: 'SELL', sub: `£${this.payout}`, label: `SELL PHONE TO LEROY (£${this.payout})`, ready: true }
+          : { key: 'E', verb: 'SLOW', sub: 'FOR LEROY', label: 'SLOW DOWN FOR LEROY', ready: false };
       }
     }
     return null;
@@ -203,10 +195,6 @@ export class MissionManager {
     const prompt = this.getActionPrompt();
     if (!prompt || !prompt.ready) return false;
 
-    if (this.state === 'ride_to_shop') {
-      this._openCluckOffDialogue();
-      return true;
-    }
     if (this.state === 'snatch_target') {
       this._snatchPhone();
       return true;
@@ -218,7 +206,7 @@ export class MissionManager {
     return false;
   }
 
-  _openCluckOffDialogue() {
+  openCluckOffDialogue() {
     this.state = 'shop_talk';
     this.bike.vx = 0;
     this.bike.vy = 0;
@@ -237,8 +225,8 @@ export class MissionManager {
 
         this.state = 'snatch_target';
         this.cb.onUnlockInput();
-        this.cb.onObjective(`Snatch the phone from the bloke in slippers · £${this.payout}`);
-        this.cb.onToast('Ride past the bloke in slippers on the High Street & press E to snatch!', 3.6);
+        this.cb.onObjective(`Exit Cluck Off & snatch the phone from the bloke in slippers · £${this.payout}`);
+        this.cb.onToast('Head outside, spot the bloke in the red dressing gown & snatch his phone!', 3.8);
       },
       'TAKE JOB'
     );
@@ -327,27 +315,27 @@ export class MissionManager {
   _updateCutscene(dt) {
     this.cutsceneTime += dt;
 
-    // Phase 1 (0..1.25s): Step out under the station archway onto the pavement to the parked bike
-    if (this.cutsceneTime < 1.25) {
-      const p = this.cutsceneTime / 1.25;
+    // Phase 1 (0..1.45s): Step out across the lit station concourse floor under the open brick archway!
+    if (this.cutsceneTime < 1.45) {
+      const p = this.cutsceneTime / 1.45;
       this.cutsceneRider.x = 364;
-      this.cutsceneRider.y = 65 + p * 14;
+      this.cutsceneRider.y = 48 + p * 31;
       this.cutsceneRider.heading = Math.PI / 2;
-      this.cutsceneRider.stride += 38 * dt;
+      this.cutsceneRider.stride += 40 * dt;
       this.cutsceneRider.mounted = false;
     }
-    // Phase 2 (1.25..2.05s): Swing onto the e-bike safely on the pavement
-    else if (this.cutsceneTime < 2.05) {
+    // Phase 2 (1.45..2.25s): Swing onto the e-bike safely on the pavement
+    else if (this.cutsceneTime < 2.25) {
       this.cutsceneRider.mounted = true;
       this.bike.x = 364;
       this.bike.y = 80;
       this.bike.angle = Math.PI;
-      if (!this.ringPlayed && this.cutsceneTime > 1.65) {
+      if (!this.ringPlayed && this.cutsceneTime > 1.85) {
         this.ringPlayed = true;
         this.audio.playPhoneRing();
       }
     }
-    // Phase 3 (2.55s): Incoming call from Leroy!
+    // Phase 3 (2.25s): Incoming call from Leroy!
     else {
       this.state = 'phone_call';
       this.cb.onLockInput();
@@ -357,8 +345,8 @@ export class MissionManager {
         () => {
           this.state = 'ride_to_shop';
           this.cb.onUnlockInput();
-          this.cb.onObjective('Ride west to Cluck Off for your delivery shift');
-          this.cb.onToast('Head west down the High Street to Cluck Off!', 3.2);
+          this.cb.onObjective('Head inside Cluck Off on High Street for your shift');
+          this.cb.onToast('Follow the gold arrow west to Cluck Off & step inside!', 3.4);
         },
         'HANG UP'
       );

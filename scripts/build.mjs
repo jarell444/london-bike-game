@@ -29,7 +29,10 @@ const TEXTURE_FILES = [
   'garageLockup.png',
   'plopInterior.png',
   'lockupInterior.png',
+  'cluckOffInterior.png',
+  'deliveryCustomers.png',
   'stationWall.png',
+  'stationWallOpen.png',
   'glassCanopy.png',
   'corner.png',
   'side.png',
@@ -87,6 +90,7 @@ const JS_MODULES = [
   'src/game/dialogue.js',
   'src/game/interior.js',
   'src/game/garage.js',
+  'src/game/cluckoff.js',
   'src/game/mission.js',
   'src/game/main.js',
 ];

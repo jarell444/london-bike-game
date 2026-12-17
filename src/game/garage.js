@@ -243,13 +243,13 @@ export class LockupInterior {
   getActivePrompt() {
     const p = this.player;
     if (Math.hypot(p.x - this.zones.wardrobe.x, p.y - this.zones.wardrobe.y) < this.zones.wardrobe.r) {
-      return { id: 'wardrobe', key: 'E', label: 'OPEN WARDROBE · OUTFITS' };
+      return { id: 'wardrobe', verb: 'OPEN', sub: 'WARDROBE', key: 'E', label: 'OPEN WARDROBE · OUTFITS' };
     }
     if (Math.hypot(p.x - this.zones.bikes.x, p.y - this.zones.bikes.y) < this.zones.bikes.r) {
-      return { id: 'bikes', key: 'E', label: 'OPEN BIKE BAY · SWAP / BUY' };
+      return { id: 'bikes', verb: 'OPEN', sub: 'BIKE BAY', key: 'E', label: 'OPEN BIKE BAY · SWAP / BUY' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
-      return { id: 'exit', key: 'E', label: 'EXIT TO BATESON CUL-DE-SAC' };
+      return { id: 'exit', verb: 'EXIT', sub: 'BATESON', key: 'E', label: 'EXIT TO BATESON CUL-DE-SAC' };
     }
     return null;
   }

@@ -126,13 +126,13 @@ export class OnePlopInterior {
   getActivePrompt() {
     const p = this.player;
     if (Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r) {
-      return { id: 'bench', key: 'E', label: 'OPEN E-BIKE UPGRADE BENCH' };
+      return { id: 'bench', verb: 'OPEN', sub: 'UPGRADES', key: 'E', label: 'OPEN E-BIKE UPGRADE BENCH' };
     }
     if (Math.hypot(p.x - this.zones.till.x, p.y - this.zones.till.y) < this.zones.till.r) {
-      return { id: 'till', key: 'E', label: 'BROWSE TILL & DRINKS' };
+      return { id: 'till', verb: 'OPEN', sub: 'TILL', key: 'E', label: 'BROWSE TILL & DRINKS' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
-      return { id: 'exit', key: 'E', label: 'EXIT TO MEWS BACKSTREET' };
+      return { id: 'exit', verb: 'EXIT', sub: 'MEWS ST', key: 'E', label: 'EXIT TO MEWS BACKSTREET' };
     }
     return null;
   }

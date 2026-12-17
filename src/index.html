@@ -113,9 +113,18 @@
       <div class="chase-track"><div id="chase-fill" class="chase-fill"></div></div>
     </div>
 
-    <!-- Seamless GTA-Style Mission Passed Banner -->
+    <!-- Live Cluck Off Hot-Food Delivery Timer -->
+    <div id="delivery-hud" class="delivery-hud" hidden>
+      <div class="chase-head">
+        <span id="delivery-dest" class="delivery-dest">DELIVER TO NO. 20 BATESON RD</span>
+        <span id="delivery-time" class="delivery-time">0:32</span>
+      </div>
+      <div class="chase-track"><div id="delivery-fill" class="delivery-fill"></div></div>
+    </div>
+
+    <!-- Seamless GTA-Style Mission / Delivery Banner -->
     <div id="mission-banner" class="mission-banner" hidden>
-      <div class="mb-title">MISSION PASSED</div>
+      <div class="mb-title" id="mission-banner-title">MISSION PASSED</div>
       <div class="mb-sub" id="mission-banner-sub">+£300 · CLEAN GETAWAY</div>
     </div>
 
@@ -135,12 +144,6 @@
         <div id="shop-items" class="shop-items"></div>
       </div>
     </div>
-
-    <!-- Contextual Talk / Action Prompt -->
-    <button id="btn-talk-prompt" class="talk-prompt" type="button" hidden>
-      <span class="talk-key">E</span>
-      <span id="talk-prompt-label">TALK TO COUNTER BLOKE</span>
-    </button>
 
     <!-- Retro Dialogue Box -->
     <div id="dialogue-box" class="dialogue-box" hidden>
@@ -165,7 +168,7 @@
     <!-- Subtle bottom toast -->
     <div id="toast" hidden></div>
 
-    <!-- Touch Controls -->
+    <!-- Touch Controls (Contextual Interact button sits where Drift used to be!) -->
     <div id="touch-layer" hidden>
       <div id="stick-zone" class="stick-zone" aria-label="Steering pad">
         <div id="stick-base" class="stick-base">
@@ -174,7 +177,10 @@
       </div>
 
       <div class="action-cluster">
-        <button id="btn-drift" class="touch-btn touch-drift" type="button">DRIFT</button>
+        <button id="btn-interact" class="touch-btn touch-interact" type="button" hidden>
+          <span id="interact-verb" class="interact-verb">ENTER</span>
+          <span id="interact-sub" class="interact-sub">CLUCK OFF</span>
+        </button>
         <button id="btn-boost" class="touch-btn touch-boost" type="button">BOOST</button>
       </div>
     </div>

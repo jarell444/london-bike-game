@@ -45,7 +45,6 @@ export class InputManager {
     const zone = document.getElementById('stick-zone');
     const knob = document.getElementById('stick-knob');
     const boostBtn = document.getElementById('btn-boost');
-    const driftBtn = document.getElementById('btn-drift');
 
     const updateStick = (e) => {
       const rect = zone.getBoundingClientRect();
@@ -95,6 +94,7 @@ export class InputManager {
     zone.addEventListener('pointercancel', endStick);
 
     const bindHoldButton = (el, setter) => {
+      if (!el) return;
       let activePtr = null;
       const set = (on) => {
         setter(on);
@@ -117,7 +117,6 @@ export class InputManager {
     };
 
     bindHoldButton(boostBtn, (v) => { this.touchBoost = v; });
-    bindHoldButton(driftBtn, (v) => { this.touchDrift = v; });
   }
 
   reset() {
@@ -130,7 +129,6 @@ export class InputManager {
     const knob = document.getElementById('stick-knob');
     if (knob) knob.style.transform = '';
     document.getElementById('btn-boost')?.classList.remove('active');
-    document.getElementById('btn-drift')?.classList.remove('active');
   }
 
   getState() {
