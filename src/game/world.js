@@ -25,15 +25,23 @@ export class World {
       { x: 416, y: 214, w: 222, h: 136, kind: 'block-east' },
     ];
 
-    // 2.5D Buildings rendered with crisp 1:1 pixel-art textures & varied 3D heights
+    // Unified 3D extruded buildings (North High St, Central Blocks, Outer Terraces)
     this.buildings = [
-      // Central West Block (varied heights + Victorian shopfronts facing Mews Backstreet)
-      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBooks', height: 32 },
-      { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 24 },
+      // North High Street row (bottom footprint flush at y = 64 on the north pavement)
+      { x: -12, y: -48, w: 80, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 34, facadeLift: 16 },
+      { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 36, facadeLift: 24 },
+      { x: 188, y: -48, w: 44, h: 112, roof: 'roofTar', wall: 'side', southWall: 'side', height: 30, facadeLift: 14 },
+      { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWall', height: 38, facadeLift: 20, isStation: true },
+      { x: 496, y: -48, w: 130, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 36, facadeLift: 24 },
+      { x: 626, y: -48, w: 130, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
+
+      // Central West Block (Books & Curios + ONE PLOP corner shop facing Mews Backstreet!)
+      { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBooks', height: 32, facadeLift: 12 },
+      { x: 233, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'shopPlop', height: 34, facadeLift: 18, isOnePlop: true },
 
       // Central East Block
       { x: 416, y: 214, w: 111, h: 136, roof: 'roofTar', wall: 'side', southWall: 'side', height: 25 },
-      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34 },
+      { x: 527, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 14 },
 
       // South perimeter Victorian terrace
       { x: 12, y: 458, w: 148, h: 92, roof: 'roof', wall: 'side', height: 26 },
@@ -53,14 +61,15 @@ export class World {
       { x: 748, y: 320, w: 90, h: 114, roof: 'roofTar', wall: 'side', height: 25 },
     ];
 
-    // Warm Victorian streetlamps & glowing shop/pub light pools
+    // Warm Victorian streetlamps & glowing shop/pub/fridge light pools
     this.lights = [
       { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off warm glow
       { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },  // Station archway lamp
       { x: 560, y: 76, r: 76, color: '255, 186, 84', alpha: 0.23 },  // The Soggy Duck pub glow
       { x: 688, y: 76, r: 64, color: '255, 198, 110', alpha: 0.18 }, // Books & Curios warm window glow
       { x: 380, y: 278, r: 64, color: '255, 196, 108', alpha: 0.2 }, // Cut-through alley lamp
-      { x: 178, y: 364, r: 64, color: '255, 194, 102', alpha: 0.17 }, // Mews West bookshop glow
+      { x: 178, y: 364, r: 60, color: '255, 194, 102', alpha: 0.16 }, // Mews West bookshop glow
+      { x: 286, y: 364, r: 72, color: '115, 215, 255', alpha: 0.24 }, // ONE PLOP cool-blue drinks fridge glow
       { x: 582, y: 364, r: 72, color: '255, 186, 84', alpha: 0.2 },  // Mews East pub glow
       { x: 380, y: 444, r: 54, color: '255, 194, 102', alpha: 0.15 }, // South Mews lamp
     ];
@@ -433,30 +442,13 @@ export class World {
     ctx.fillStyle = 'rgba(10, 14, 20, 0.42)';
     ctx.fillRect(0, 64, this.width, 7);
 
-    // Far-west brick wall (x: 0..68)
-    ctx.drawImage(this.t.side, 0, -2, 68, 66);
-
-    // CLUCK OFF chicken shop (x: 68..188)
-    ctx.drawImage(this.t.front, 68, -6, 120, 70);
-
-    // Brick infill between Cluck Off and Station (x: 188..232)
-    ctx.drawImage(this.t.side, 188, -2, 44, 66);
-
-    // SODDEN GREEN STATION (x: 232..496)
-    ctx.drawImage(this.t.stationWall, 232, 4, 264, 60);
-
-    // THE SOGGY DUCK Victorian corner pub (x: 496..626)
-    ctx.drawImage(this.t.shopPub, 496, -6, 130, 70);
-
-    // BOOKS & CURIOS brick terrace shopfront (x: 626..756)
-    ctx.drawImage(this.t.shopBooks, 626, -6, 130, 70);
-
-    // Roof ledges along the very top of the north buildings
-    ctx.drawImage(this.t.roof, 66, -54, 124, 52);
-    ctx.drawImage(this.t.wingSlate, 232, -40, 84, 44);
-    ctx.drawImage(this.t.wingSlate, 412, -40, 84, 44);
-    ctx.drawImage(this.t.roofPitched, 496, -56, 130, 52);
-    ctx.drawImage(this.t.roofTar, 626, -56, 130, 52);
+    // Subtle glowing entrance mat outside One Plop on Mews Backstreet (x: 315..336, y: 350..358)
+    ctx.fillStyle = 'rgba(77, 224, 184, 0.28)';
+    ctx.fillRect(314, 350, 22, 8);
+    ctx.fillStyle = '#d4a84c';
+    ctx.fillRect(317, 351, 16, 5);
+    ctx.fillStyle = '#3a2c18';
+    ctx.fillRect(319, 353, 12, 1);
   }
 
   _drawStreetFurniture(ctx) {
@@ -516,19 +508,16 @@ export class World {
     }
   }
 
-  // True 4-sided textured 2.5D top-down building extrusion (GTA 2 style parallax depth)
+  // Unified 4-sided textured 2.5D top-down building extrusion for EVERY building on the map
   drawOverhangs(ctx, view) {
-    // Sodden Green Station glass canopy projecting cleanly over the north pavement
-    ctx.drawImage(this.t.glassCanopy, 294, -18, 140, 62);
-
     // Filter visible buildings and sort shorter -> taller so taller rooftops cleanly overlap
     const visible = [];
     for (const b of this.buildings) {
       if (
-        b.x > view.x + ctx.canvas.width / 2 + 56 ||
-        b.x + b.w < view.x - ctx.canvas.width / 2 - 56 ||
-        b.y > view.y + ctx.canvas.height / 2 + 56 ||
-        b.y + b.h < view.y - ctx.canvas.height / 2 - 56
+        b.x > view.x + ctx.canvas.width / 2 + 80 ||
+        b.x + b.w < view.x - ctx.canvas.width / 2 - 80 ||
+        b.y > view.y + ctx.canvas.height / 2 + 80 ||
+        b.y + b.h < view.y - ctx.canvas.height / 2 - 80
       ) {
         continue;
       }
@@ -538,10 +527,12 @@ export class World {
 
     // Pass 1: Soft directional ground drop shadows under all visible footprints
     for (const b of visible) {
-      const sh = Math.round(b.height * 0.25);
-      ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+      const sh = Math.round(b.height * 0.24);
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.34)';
       ctx.fillRect(b.x + sh, b.y + sh + 2, b.w, b.h);
     }
+
+    let stationOffset = null;
 
     // Pass 2: Extruded 3D walls + textured 1:1 rooftops
     for (const b of visible) {
@@ -549,12 +540,17 @@ export class World {
       const cy = b.y + b.h / 2;
       const hScale = b.height / 26;
 
-      // Stronger radial top-down 3D extrusion away from camera center
-      const ox = Math.max(-22, Math.min(22, (cx - view.x) * 0.115 * hScale));
-      const oy = Math.max(-24, Math.min(18, (cy - view.y) * 0.115 * hScale)) - b.height * 0.34;
+      // Consistent radial top-down 3D extrusion away from camera center
+      const ox = Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
+      const baseOy = Math.max(-26, Math.min(18, (cy - view.y) * 0.11 * hScale)) - b.height * 0.34;
+      const oy = baseOy - (b.facadeLift || 0);
 
       const rx = b.x + ox;
       const ry = b.y + oy;
+
+      if (b.isStation) {
+        stationOffset = { ox, oy };
+      }
 
       const sideTex = this.t[b.wall];
       const southTex = this.t[b.southWall || b.wall];
@@ -566,7 +562,6 @@ export class World {
         ctx.transform(1, 0, (b.x - rx) / wallH, -1, rx, ry);
         const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.8)));
         ctx.drawImage(sideTex, 0, 44, sideTex.width, srcH, 0, 0, b.w, wallH);
-        // Cool north-face shadow + base AO
         const ao = ctx.createLinearGradient(0, 0, 0, wallH);
         ao.addColorStop(0, 'rgba(10, 14, 22, 0.32)');
         ao.addColorStop(1, 'rgba(8, 12, 18, 0.58)');
@@ -581,16 +576,15 @@ export class World {
         ctx.save();
         ctx.transform(1, 0, (b.x - rx) / wallH, 1, rx, ry + b.h);
         if (b.southWall && b.southWall !== 'side') {
-          // Dedicated shop/pub facade cropped cleanly to show glowing windows & signage
-          ctx.drawImage(southTex, 0, 12, southTex.width, southTex.height - 16, 0, 0, b.w, wallH);
+          // Draw full shopfront / station wall clearly in 3D perspective
+          ctx.drawImage(southTex, 0, 0, southTex.width, southTex.height, 0, 0, b.w, wallH);
         } else {
           const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.7)));
           ctx.drawImage(sideTex, 0, 44, sideTex.width, srcH, 0, 0, b.w, wallH);
         }
-        // Subtle gradient shading from roofline down to pavement
         const ao = ctx.createLinearGradient(0, 0, 0, wallH);
-        ao.addColorStop(0, 'rgba(12, 16, 24, 0.12)');
-        ao.addColorStop(1, 'rgba(8, 12, 18, 0.38)');
+        ao.addColorStop(0, 'rgba(12, 16, 24, 0.08)');
+        ao.addColorStop(1, 'rgba(8, 12, 18, 0.32)');
         ctx.fillStyle = ao;
         ctx.fillRect(0, 0, b.w, wallH);
         ctx.restore();
@@ -638,6 +632,13 @@ export class World {
       ctx.strokeRect(rxR + 1.5, ryR + 1.5, b.w - 3, b.h - 3);
       ctx.strokeStyle = 'rgba(12, 16, 22, 0.72)';
       ctx.strokeRect(rxR + 0.5, ryR + 0.5, b.w - 1, b.h - 1);
+    }
+
+    // Sodden Green Station glass canopy projecting cleanly in sync with the 3D station wall!
+    if (stationOffset) {
+      const cx = Math.round(294 + stationOffset.ox * 0.75);
+      const cy = Math.round(14 + stationOffset.oy * 0.65);
+      ctx.drawImage(this.t.glassCanopy, cx, cy, 140, 56);
     }
   }
 

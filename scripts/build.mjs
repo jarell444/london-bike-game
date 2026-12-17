@@ -19,6 +19,8 @@ const TEXTURE_FILES = [
   'front.png',
   'shopPub.png',
   'shopBooks.png',
+  'shopPlop.png',
+  'plopInterior.png',
   'stationWall.png',
   'glassCanopy.png',
   'corner.png',
@@ -65,6 +67,7 @@ const JS_MODULES = [
   'src/game/physics.js',
   'src/game/world.js',
   'src/game/dialogue.js',
+  'src/game/interior.js',
   'src/game/mission.js',
   'src/game/main.js',
 ];

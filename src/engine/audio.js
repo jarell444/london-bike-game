@@ -180,6 +180,30 @@ export class SoundEngine {
     this.chaseMode = Boolean(active);
   }
 
+  setIndoorMode(indoor) {
+    if (!this.started || !this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(indoor ? 0.014 : 0.055, this.ctx.currentTime, 0.12);
+  }
+
+  playShopBell() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    const chimes = [1318.5, 1760];
+    chimes.forEach((f, idx) => {
+      const t = now + idx * 0.09;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.34);
+    });
+  }
+
   playPhoneRing() {
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;

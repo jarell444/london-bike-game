@@ -1,10 +1,11 @@
-// Main Game Loop, Camera, Settings, Cutscene, Mission 1, and HUD
+// Main Game Loop, Camera, Settings, Cutscene, Mission 1, One Plop Interior, and HUD
 
 import { SoundEngine } from '../engine/audio.js';
 import { InputManager } from '../engine/input.js';
 import { BikePhysics } from './physics.js';
 import { World } from './world.js';
 import { DialogueController } from './dialogue.js';
+import { OnePlopInterior, ONE_PLOP_DOOR_OUTSIDE, UPGRADE_CATALOG } from './interior.js';
 import { MissionManager } from './mission.js';
 
 const STORAGE_KEY = 'soddenGreen.v2.settings';
@@ -54,6 +55,12 @@ async function boot() {
   const titleScreen = document.getElementById('title-screen');
   const settingsModal = document.getElementById('settings-modal');
   const missionModal = document.getElementById('mission-modal');
+  const shopModal = document.getElementById('shop-modal');
+  const shopWalletEl = document.getElementById('shop-wallet');
+  const shopItemsEl = document.getElementById('shop-items');
+  const shopSubEl = document.getElementById('shop-sub');
+  const btnCloseShop = document.getElementById('btn-close-shop');
+
   const hud = document.getElementById('hud');
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
@@ -95,14 +102,17 @@ async function boot() {
   const audio = new SoundEngine();
   const input = new InputManager();
   const world = new World(textures);
+  const interior = new OnePlopInterior(textures);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
 
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
+  let locationMode = 'street'; // 'street' | 'one_plop'
   let settingsOpen = false;
   let missionModalOpen = false;
+  let shopOpen = false;
   let shake = 0;
   let toastTimer = 0;
   const view = { x: bike.x, y: bike.y };
@@ -113,6 +123,12 @@ async function boot() {
     toastTimer = seconds;
   }
 
+  function syncWalletUI() {
+    const formatted = `£${mission.wallet.toLocaleString('en-GB')}`;
+    hudWallet.textContent = formatted;
+    shopWalletEl.textContent = formatted;
+  }
+
   const mission = new MissionManager(world, bike, audio, dialogue, {
     onObjective: (text) => {
       hudObjective.textContent = text;
@@ -121,16 +137,14 @@ async function boot() {
     onShake: (amt) => {
       shake = Math.max(shake, amt);
     },
-    onWalletChange: (total) => {
-      hudWallet.textContent = `£${total.toLocaleString('en-GB')}`;
-    },
+    onWalletChange: () => syncWalletUI(),
     onLockInput: () => {
       input.reset();
       touchLayer.hidden = true;
       talkPrompt.hidden = true;
     },
     onUnlockInput: () => {
-      if (screen === 'play' && !settingsOpen && !missionModalOpen) {
+      if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
         touchLayer.hidden = false;
       }
     },
@@ -141,8 +155,116 @@ async function boot() {
       missionModal.hidden = false;
       touchLayer.hidden = true;
       input.reset();
+      showToast('Head into One Plop right across Mews Backstreet to spend your cash!', 4.2);
     },
   });
+
+  function enterOnePlop() {
+    locationMode = 'one_plop';
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    input.reset();
+    interior.enter();
+    audio.playShopBell();
+    audio.setIndoorMode(true);
+    showToast('Welcome to One Plop! Walk to the fenced Upgrade Bay or Till.', 3.2);
+  }
+
+  function exitOnePlop() {
+    locationMode = 'street';
+    bike.x = ONE_PLOP_DOOR_OUTSIDE.x;
+    bike.y = ONE_PLOP_DOOR_OUTSIDE.y + 10;
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.speed = 0;
+    bike.angle = Math.PI / 2;
+    view.x = bike.x;
+    view.y = bike.y;
+    input.reset();
+    audio.playShopBell();
+    audio.setIndoorMode(false);
+    showToast('Back on Mews Backstreet!', 2.0);
+  }
+
+  function renderShopItems(focusMode = 'bench') {
+    syncWalletUI();
+    shopSubEl.textContent =
+      focusMode === 'till'
+        ? '"Blue Slush or dodgy bike parts, mate? Cash only, no receipts."'
+        : 'Dodgy back-room e-bike parts & corner-shop fuel';
+
+    shopItemsEl.innerHTML = '';
+    for (const item of UPGRADE_CATALOG) {
+      const owned = !item.consumable && Boolean(bike.upgrades[item.id]);
+      const canAfford = mission.wallet >= item.price;
+
+      const row = document.createElement('div');
+      row.className = `shop-item${owned ? ' owned' : ''}`;
+
+      const info = document.createElement('div');
+      info.className = 'shop-item-info';
+      info.innerHTML = `
+        <div class="shop-item-top">
+          <span class="shop-item-name">${item.name}</span>
+          <span class="shop-item-badge">${item.badge}</span>
+        </div>
+        <div class="shop-item-desc">${item.desc}</div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `shop-buy-btn${owned ? ' fitted' : ''}`;
+
+      if (owned) {
+        btn.textContent = 'FITTED';
+        btn.disabled = true;
+      } else {
+        btn.textContent = `£${item.price}`;
+        btn.disabled = !canAfford;
+        btn.addEventListener('click', () => {
+          if (mission.wallet < item.price) return;
+          mission.wallet -= item.price;
+          if (item.consumable) {
+            bike.boostEnergy = 1;
+            bike.slushTimer = 45;
+            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.2);
+          } else {
+            bike.upgrades[item.id] = true;
+            showToast(`${item.name} fitted to your e-bike!`, 3.2);
+          }
+          audio.playCash();
+          syncWalletUI();
+          renderShopItems(focusMode);
+        });
+      }
+
+      row.appendChild(info);
+      row.appendChild(btn);
+      shopItemsEl.appendChild(row);
+    }
+  }
+
+  function openShop(focusMode = 'bench') {
+    audio.playClick();
+    shopOpen = true;
+    input.reset();
+    touchLayer.hidden = true;
+    talkPrompt.hidden = true;
+    renderShopItems(focusMode);
+    shopModal.hidden = false;
+  }
+
+  function closeShop() {
+    audio.playClick();
+    shopOpen = false;
+    shopModal.hidden = true;
+    if (screen === 'play' && !settingsOpen && !missionModalOpen) {
+      touchLayer.hidden = false;
+    }
+  }
+
+  btnCloseShop.addEventListener('click', closeShop);
 
   input.onFirstInteraction = () => audio.unlock();
 
@@ -211,6 +333,10 @@ async function boot() {
     closeSettings();
     missionModalOpen = false;
     missionModal.hidden = true;
+    shopOpen = false;
+    shopModal.hidden = true;
+    locationMode = 'street';
+    audio.setIndoorMode(false);
     screen = 'play';
     titleScreen.hidden = true;
     hud.hidden = false;
@@ -231,6 +357,8 @@ async function boot() {
     audio.playClick();
     missionModalOpen = false;
     missionModal.hidden = true;
+    locationMode = 'street';
+    audio.setIndoorMode(false);
     touchLayer.hidden = false;
     mission.startMissionOnly();
   });
@@ -246,7 +374,7 @@ async function boot() {
       mission.startFreshStory();
       view.x = 364;
       view.y = 92;
-    } else if (!mission.isPlayerControlLocked() && !missionModalOpen) {
+    } else if (!mission.isPlayerControlLocked() && !missionModalOpen && !shopOpen) {
       touchLayer.hidden = false;
     }
   });
@@ -255,11 +383,14 @@ async function boot() {
     audio.unlock();
     audio.playClick();
     audio.setChaseMode(false);
+    audio.setIndoorMode(false);
     screen = 'title';
     input.reset();
     dialogue.close();
     missionModalOpen = false;
     missionModal.hidden = true;
+    shopOpen = false;
+    shopModal.hidden = true;
     chaseHud.hidden = true;
     titleScreen.hidden = false;
     hud.hidden = true;
@@ -268,18 +399,47 @@ async function boot() {
     toastEl.hidden = true;
   });
 
+  function isNearOnePlopDoor() {
+    if (locationMode !== 'street' || mission.state === 'chase' || mission.isPlayerControlLocked()) return false;
+    return Math.hypot(bike.x - ONE_PLOP_DOOR_OUTSIDE.x, bike.y - ONE_PLOP_DOOR_OUTSIDE.y) < 34;
+  }
+
+  function handleContextAction() {
+    if (locationMode === 'one_plop') {
+      const p = interior.getActivePrompt();
+      if (!p) return false;
+      if (p.id === 'exit') {
+        exitOnePlop();
+        return true;
+      }
+      if (p.id === 'bench' || p.id === 'till') {
+        openShop(p.id);
+        return true;
+      }
+      return false;
+    }
+
+    if (mission.triggerAction()) return true;
+
+    if (isNearOnePlopDoor() && bike.speed < 36) {
+      enterOnePlop();
+      return true;
+    }
+    return false;
+  }
+
   talkPrompt.addEventListener('click', () => {
     audio.unlock();
-    mission.triggerAction();
+    handleContextAction();
   });
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'escape' && settingsOpen) {
-      closeSettings();
-      return;
+    if (k === 'escape') {
+      if (shopOpen) { closeShop(); return; }
+      if (settingsOpen) { closeSettings(); return; }
     }
-    if (screen !== 'play' || settingsOpen || missionModalOpen) return;
+    if (screen !== 'play' || settingsOpen || missionModalOpen || shopOpen) return;
 
     if (dialogue.active) {
       if (k === 'e' || k === 'enter' || k === ' ') {
@@ -290,7 +450,7 @@ async function boot() {
     }
 
     if (k === 'e' || k === 'enter') {
-      if (mission.triggerAction()) {
+      if (handleContextAction()) {
         e.preventDefault();
       }
     }
@@ -311,7 +471,6 @@ async function boot() {
   resizeCanvas();
 
   function drawBike() {
-    // Hide mounted rider during the walking phase of the station cutscene
     if (mission.state === 'cutscene' && !mission.cutsceneRider.mounted) return;
 
     const dir = (Math.round((bike.angle * 8) / Math.PI) + 16) % 16;
@@ -346,12 +505,32 @@ async function boot() {
   }
 
   function updateHUD() {
+    if (locationMode === 'one_plop') {
+      hudSpeed.textContent = '0';
+      hudZone.textContent = 'ONE PLOP · INTERIOR';
+      hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
+      hudBoostBar.classList.remove('boosting');
+      chaseHud.hidden = true;
+
+      if (!settingsOpen && !shopOpen) {
+        const p = interior.getActivePrompt();
+        if (p) {
+          talkPrompt.hidden = false;
+          talkPromptLabel.textContent = p.label;
+        } else {
+          talkPrompt.hidden = true;
+        }
+      } else {
+        talkPrompt.hidden = true;
+      }
+      return;
+    }
+
     hudSpeed.textContent = String(bike.getMph());
     hudZone.textContent = world.getZoneName(bike.x, bike.y);
     hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
     hudBoostBar.classList.toggle('boosting', bike.boosting);
 
-    // Chase / Escape bar
     if (mission.state === 'chase') {
       chaseHud.hidden = false;
       const pct = Math.min(100, Math.max(0, Math.round(mission.escapeProgress)));
@@ -366,12 +545,15 @@ async function boot() {
       chaseHud.hidden = true;
     }
 
-    // Contextual action prompt
-    if (!dialogue.active && !settingsOpen && !missionModalOpen && !mission.isPlayerControlLocked()) {
-      const prompt = mission.getActionPrompt();
-      if (prompt) {
+    if (!dialogue.active && !settingsOpen && !missionModalOpen && !shopOpen && !mission.isPlayerControlLocked()) {
+      const mPrompt = mission.getActionPrompt();
+      if (mPrompt) {
         talkPrompt.hidden = false;
-        talkPromptLabel.textContent = prompt.label;
+        talkPromptLabel.textContent = mPrompt.label;
+      } else if (isNearOnePlopDoor()) {
+        talkPrompt.hidden = false;
+        talkPromptLabel.textContent =
+          bike.speed < 36 ? 'ENTER ONE PLOP' : 'SLOW DOWN TO ENTER ONE PLOP';
       } else {
         talkPrompt.hidden = true;
       }
@@ -381,6 +563,7 @@ async function boot() {
   }
 
   applySettings();
+  syncWalletUI();
 
   let lastTime = performance.now();
   function frame(now) {
@@ -388,11 +571,17 @@ async function boot() {
     lastTime = now;
     const t = now / 1000;
 
-    if (screen === 'play' && !settingsOpen && !missionModalOpen) {
-      if (dialogue.active) {
+    if (screen === 'play' && !settingsOpen && !missionModalOpen && !shopOpen) {
+      if (locationMode === 'one_plop') {
+        const inp = input.getState();
+        interior.update(dt, inp);
+        audio.updateBike(bike, false);
+        updateHUD();
+      } else if (dialogue.active) {
         dialogue.update(dt);
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
         audio.updateBike(bike, false);
+        updateHUD();
       } else {
         if (!mission.isPlayerControlLocked()) {
           const inp = input.getState();
@@ -407,19 +596,27 @@ async function boot() {
         mission.update(dt);
         world.update(dt, mission.isPlayerControlLocked() ? { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 } : bike);
         audio.updateBike(bike, !mission.isPlayerControlLocked());
+        updateHUD();
       }
-      updateHUD();
 
       if (toastTimer > 0) {
         toastTimer -= dt;
         if (toastTimer <= 0) toastEl.hidden = true;
       }
     } else {
-      world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
+      if (locationMode === 'street') {
+        world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
+      }
       audio.updateBike(bike, false);
     }
 
-    // Smooth camera (tracks station exit rider during cutscene, or bike + velocity look-ahead)
+    if (locationMode === 'one_plop') {
+      interior.draw(ctx, t);
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    // Street camera
     const focusX =
       mission.state === 'cutscene' && !mission.cutsceneRider.mounted
         ? mission.cutsceneRider.x
