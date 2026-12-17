@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const srcDir = path.join(rootDir, 'src');
+const distDir = path.join(rootDir, 'dist');
+const texturesDir = path.join(rootDir, 'game-source', 'textures');
+const artDir = path.join(rootDir, 'game-source', 'art');
+
+const writeAndroid = process.argv.includes('--android');
+
+// Only embed the cohesive, high-craft pixel-art assets
+const TEXTURE_FILES = [
+  'rider.png',
+  'cast.png',
+  'front.png',
+  'stationWall.png',
+  'glassCanopy.png',
+  'corner.png',
+  'side.png',
+  'roof.png',
+  'wingSlate.png',
+  'road.png',
+  'slabs.png',
+  'wetKerb.png',
+  'wetSlab0.png',
+  'wetSlab1.png',
+  'wetSlab2.png',
+  'wetSlab3.png',
+  'runabout-east.png',
+];
+
+function toDataUri(filePath, mime) {
+  const buf = fs.readFileSync(filePath);
+  return `data:${mime};base64,${buf.toString('base64')}`;
+}
+
+function buildAssetMap() {
+  const assets = {};
+  for (const filename of TEXTURE_FILES) {
+    const key = path.basename(filename, path.extname(filename));
+    const full = path.join(texturesDir, filename);
+    if (fs.existsSync(full)) {
+      assets[key] = toDataUri(full, 'image/png');
+    }
+  }
+  const menuWebp = path.join(artDir, 'menu.webp');
+  if (fs.existsSync(menuWebp)) {
+    assets.menuBg = toDataUri(menuWebp, 'image/webp');
+  }
+  return assets;
+}
+
+// Concatenate modular ES files in dependency order into a single IIFE bundle
+// so the output works 100% offline in Android WebView and standalone HTML files.
+const JS_MODULES = [
+  'src/engine/audio.js',
+  'src/engine/input.js',
+  'src/game/physics.js',
+  'src/game/world.js',
+  'src/game/main.js',
+];
+
+function stripModuleSyntax(code) {
+  return code
+    .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^\s*export\s+(?=(?:async\s+)?(?:function|class|const|let|var)\b)/gm, '')
+    .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '');
+}
+
+function build() {
+  const template = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8');
+  const assets = buildAssetMap();
+
+  const jsParts = JS_MODULES.map((relPath) => {
+    const abs = path.join(rootDir, relPath);
+    const raw = fs.readFileSync(abs, 'utf8');
+    return `// === ${relPath} ===\n${stripModuleSyntax(raw)}`;
+  });
+
+  const bundledScript = `(() => {\n'use strict';\nconst EMBEDDED_ASSETS = ${JSON.stringify(assets)};\n\n${jsParts.join('\n\n')}\n})();`;
+
+  const html = template
+    .replace('/* __INLINE_CSS__ */', () => css)
+    .replace('/* __INLINE_JS__ */', () => bundledScript);
+
+  fs.mkdirSync(distDir, { recursive: true });
+  const distOut = path.join(distDir, 'game.html');
+  fs.writeFileSync(distOut, html, 'utf8');
+  const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+  console.log(`Built ${path.relative(rootDir, distOut)} (${kb} KB)`);
+
+  if (writeAndroid) {
+    const androidOut = path.join(rootDir, 'app', 'src', 'main', 'assets', 'game.html');
+    fs.writeFileSync(androidOut, html, 'utf8');
+    console.log(`Synced ${path.relative(rootDir, androidOut)}`);
+  }
+}
+
+build();

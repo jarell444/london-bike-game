@@ -1,0 +1,636 @@
+// Cohesive Sodden Green World — Zero Placeholders, Real Victorian Pixel Art
+
+export class World {
+  constructor(textures) {
+    this.t = textures;
+    this.width = 760;
+    this.height = 500;
+    this.roadPattern = null;
+    this.slabPattern = null;
+
+    // Solid collision rectangles { x, y, w, h, kind }
+    this.colliders = [
+      // North High Street buildings (y: 0..64)
+      { x: -80, y: -40, w: 920, h: 104, kind: 'north-row' },
+      // West outer perimeter terrace
+      { x: -80, y: 64, w: 92, h: 480, kind: 'west-row' },
+      // East outer perimeter terrace
+      { x: 748, y: 64, w: 92, h: 480, kind: 'east-row' },
+      // South outer perimeter terrace
+      { x: -80, y: 458, w: 920, h: 90, kind: 'south-row' },
+
+      // Central block — West half (buildings inset from pavement)
+      { x: 122, y: 210, w: 222, h: 144, kind: 'block-west' },
+      // Central block — East half
+      { x: 416, y: 210, w: 222, h: 144, kind: 'block-east' },
+
+      // Parked runabout car on south backstreet
+      { x: 520, y: 374, w: 34, h: 18, kind: 'car' },
+    ];
+
+    // 2.5D Buildings rendered with real textures (drawn after ground/actors or with depth)
+    this.buildings = [
+      // Central West Block (2 cohesive Victorian buildings)
+      { x: 122, y: 210, w: 112, h: 144, roof: 'roof', wall: 'side', height: 22 },
+      { x: 234, y: 210, w: 110, h: 144, roof: 'wingSlate', wall: 'side', height: 20 },
+
+      // Central East Block (2 cohesive Victorian buildings)
+      { x: 416, y: 210, w: 110, h: 144, roof: 'wingSlate', wall: 'side', height: 20 },
+      { x: 526, y: 210, w: 112, h: 144, roof: 'roof', wall: 'side', height: 22 },
+
+      // South perimeter Victorian terrace
+      { x: 12, y: 458, w: 148, h: 86, roof: 'roof', wall: 'side', height: 18 },
+      { x: 160, y: 458, w: 148, h: 86, roof: 'wingSlate', wall: 'side', height: 18 },
+      { x: 308, y: 458, w: 144, h: 86, roof: 'roof', wall: 'side', height: 18 },
+      { x: 452, y: 458, w: 148, h: 86, roof: 'wingSlate', wall: 'side', height: 18 },
+      { x: 600, y: 458, w: 148, h: 86, roof: 'roof', wall: 'side', height: 18 },
+
+      // West outer terraces
+      { x: -78, y: 92, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
+      { x: -78, y: 214, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
+      { x: -78, y: 336, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
+
+      // East outer terraces
+      { x: 748, y: 92, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
+      { x: 748, y: 214, w: 90, h: 122, roof: 'wingSlate', wall: 'side', height: 18 },
+      { x: 748, y: 336, w: 90, h: 122, roof: 'roof', wall: 'side', height: 18 },
+    ];
+
+    // Warm Victorian streetlamps & shop light pools (clean atmospheric lighting)
+    this.lights = [
+      { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },  // Cluck Off warm shopfront glow
+      { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },  // Station archway lamp
+      { x: 584, y: 82, r: 58, color: '255, 194, 102', alpha: 0.16 }, // East High St streetlamp
+      { x: 380, y: 278, r: 64, color: '255, 196, 108', alpha: 0.2 }, // Cut-through alley lamp
+      { x: 108, y: 368, r: 58, color: '255, 194, 102', alpha: 0.16 }, // SW corner lamp
+      { x: 652, y: 368, r: 58, color: '255, 194, 102', alpha: 0.16 }, // SE corner lamp
+      { x: 380, y: 444, r: 54, color: '255, 194, 102', alpha: 0.15 }, // South Mews lamp
+    ];
+
+    // Ambient NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
+    this.npcs = [
+      { role: 0, x: 130, y: 72, heading: Math.PI / 2, stride: 0, walking: false },
+      { role: 1, x: 304, y: 74, heading: Math.PI * 0.42, stride: 0, walking: false },
+      { role: 2, x: 468, y: 78, heading: 0, stride: 0, walking: true, minX: 410, maxX: 610, dir: 1 },
+    ];
+
+    // Dynamic atmospheric particles
+    this.rain = Array.from({ length: 75 }, () => ({
+      x: Math.random() * 520,
+      y: Math.random() * 300,
+      len: 7 + Math.random() * 7,
+      speed: 220 + Math.random() * 90,
+    }));
+
+    this.ripples = Array.from({ length: 24 }, () => this._newRipple());
+    this.spray = [];
+    this.skids = [];
+  }
+
+  _newRipple() {
+    return {
+      x: 30 + Math.random() * 700,
+      y: 96 + Math.random() * 345,
+      age: Math.random() * 1.1,
+      maxAge: 0.7 + Math.random() * 0.6,
+    };
+  }
+
+  getZoneName(x, y) {
+    if (y < 196 && x > 60 && x < 680) {
+      if (x < 210) return 'CLUCK OFF · HIGH ST';
+      if (x < 480) return 'SODDEN GREEN STATION';
+      return 'SODDEN GREEN HIGH ST';
+    }
+    if (x >= 354 && x <= 406 && y >= 196 && y <= 368) return 'STATION CUT-THROUGH';
+    if (y >= 368) return 'MEWS BACKSTREET';
+    if (x < 120) return 'WEST LANE';
+    if (x > 640) return 'EAST LANE';
+    return 'SODDEN GREEN';
+  }
+
+  isPavement(x, y) {
+    // North pavement
+    if (y < 92) return true;
+    // South pavement
+    if (y > 444) return true;
+    // West / East outer pavements
+    if (x < 24 || x > 736) return true;
+    // Central block perimeter pavements & cut-through alley
+    if (x >= 108 && x <= 652 && y >= 196 && y <= 368) return true;
+    return false;
+  }
+
+  resolveCircle(cx, cy, r) {
+    let x = Math.max(12 + r, Math.min(this.width - 12 - r, cx));
+    let y = Math.max(64 + r, Math.min(458 - r, cy));
+    let collided = false;
+    let nx = 0;
+    let ny = 0;
+
+    for (const box of this.colliders) {
+      const closestX = Math.max(box.x, Math.min(x, box.x + box.w));
+      const closestY = Math.max(box.y, Math.min(y, box.y + box.h));
+      const dx = x - closestX;
+      const dy = y - closestY;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < r * r) {
+        collided = true;
+        const dist = Math.sqrt(distSq);
+        if (dist > 0.0001) {
+          const push = r - dist;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          x += ux * push;
+          y += uy * push;
+          nx += ux;
+          ny += uy;
+        } else {
+          // Inside box fallback: push out along shallowest axis
+          const dl = Math.abs(x - box.x);
+          const dr = Math.abs(box.x + box.w - x);
+          const dt = Math.abs(y - box.y);
+          const db = Math.abs(box.y + box.h - y);
+          const m = Math.min(dl, dr, dt, db);
+          if (m === dl) { x = box.x - r; nx -= 1; }
+          else if (m === dr) { x = box.x + box.w + r; nx += 1; }
+          else if (m === dt) { y = box.y - r; ny -= 1; }
+          else { y = box.y + box.h + r; ny += 1; }
+        }
+      }
+    }
+
+    const nLen = Math.hypot(nx, ny);
+    if (nLen > 0) {
+      nx /= nLen;
+      ny /= nLen;
+    }
+    return { x, y, collided, nx, ny };
+  }
+
+  spawnTyreEffects(bike, dt) {
+    if (bike.speed < 28) return;
+
+    const rearX = bike.x - Math.cos(bike.angle) * 10;
+    const rearY = bike.y - Math.sin(bike.angle) * 10;
+
+    // Wet tyre tracks when drifting or boosting
+    if (bike.drifting || bike.boosting) {
+      this.skids.push({
+        x: rearX,
+        y: rearY,
+        angle: bike.angle,
+        alpha: bike.drifting ? 0.42 : 0.24,
+        life: 2.2,
+      });
+      if (this.skids.length > 140) this.skids.shift();
+    }
+
+    // Crisp pixel water spray droplets off the rear tyre
+    const rate = bike.drifting ? 34 : bike.boosting ? 24 : 10;
+    if (Math.random() < rate * dt) {
+      const spread = (Math.random() - 0.5) * (bike.drifting ? 1.5 : 0.8);
+      const backAng = bike.angle + Math.PI + spread;
+      const spd = 16 + Math.random() * 28;
+      this.spray.push({
+        x: rearX + (Math.random() - 0.5) * 3,
+        y: rearY + (Math.random() - 0.5) * 3,
+        vx: Math.cos(backAng) * spd + bike.vx * 0.2,
+        vy: Math.sin(backAng) * spd + bike.vy * 0.2,
+        life: 0.22 + Math.random() * 0.18,
+        maxLife: 0.4,
+        bright: bike.boosting && Math.random() > 0.55,
+      });
+    }
+  }
+
+  update(dt, bike) {
+    // Update ambient pedestrian (Bloke in dressing gown pacing High St)
+    const robe = this.npcs[2];
+    robe.x += robe.dir * 22 * dt;
+    robe.stride += 22 * dt;
+    robe.heading = robe.dir > 0 ? 0 : Math.PI;
+    if (robe.x > robe.maxX) { robe.x = robe.maxX; robe.dir = -1; }
+    if (robe.x < robe.minX) { robe.x = robe.minX; robe.dir = 1; }
+
+    // Update rain ripples
+    for (const rp of this.ripples) {
+      rp.age += dt;
+      if (rp.age >= rp.maxAge) {
+        Object.assign(rp, this._newRipple(), { age: 0 });
+      }
+    }
+
+    // Update tyre spray particles
+    this.spawnTyreEffects(bike, dt);
+    for (let i = this.spray.length - 1; i >= 0; i--) {
+      const p = this.spray[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.exp(-5 * dt);
+      p.vy *= Math.exp(-5 * dt);
+      p.life -= dt;
+      if (p.life <= 0) this.spray.splice(i, 1);
+    }
+
+    // Fade tyre marks
+    for (let i = this.skids.length - 1; i >= 0; i--) {
+      this.skids[i].life -= dt;
+      if (this.skids[i].life <= 0) this.skids.splice(i, 1);
+    }
+  }
+
+  drawGround(ctx, view) {
+    if (!this.roadPattern) this.roadPattern = ctx.createPattern(this.t.road, 'repeat');
+    if (!this.slabPattern) this.slabPattern = ctx.createPattern(this.t.slabs, 'repeat');
+
+    const pad = 40;
+    const left = Math.floor(view.x - ctx.canvas.width / 2) - pad;
+    const top = Math.floor(view.y - ctx.canvas.height / 2) - pad;
+    const w = ctx.canvas.width + pad * 2;
+    const h = ctx.canvas.height + pad * 2;
+
+    // 1. Base mossy London paving everywhere
+    ctx.fillStyle = this.slabPattern;
+    ctx.fillRect(left, top, w, h);
+
+    // 2. Wet London asphalt roads
+    ctx.fillStyle = this.roadPattern;
+    // High Street (North)
+    ctx.fillRect(24, 92, 712, 104);
+    // West Road
+    ctx.fillRect(24, 92, 84, 352);
+    // East Road
+    ctx.fillRect(652, 92, 84, 352);
+    // South Backstreet (Mews)
+    ctx.fillRect(24, 368, 712, 76);
+
+    // Slight dark wet-tarmac tint over roads for crisp contrast with pavements
+    ctx.fillStyle = 'rgba(14, 20, 28, 0.22)';
+    ctx.fillRect(24, 92, 712, 104);
+    ctx.fillRect(24, 196, 84, 172);
+    ctx.fillRect(652, 196, 84, 172);
+    ctx.fillRect(24, 368, 712, 76);
+
+    // 3. Stone kerbs using wetKerb.png along road edges
+    this._drawKerbLineH(ctx, 24, 736, 90);   // North High St kerb
+    this._drawKerbLineH(ctx, 24, 736, 444);  // South Mews kerb
+    this._drawKerbLineH(ctx, 108, 356, 195); // Central West top kerb
+    this._drawKerbLineH(ctx, 404, 652, 195); // Central East top kerb
+    this._drawKerbLineH(ctx, 108, 356, 366); // Central West bottom kerb
+    this._drawKerbLineH(ctx, 404, 652, 366); // Central East bottom kerb
+
+    // Vertical kerbs (crisp stone edges)
+    this._drawKerbLineV(ctx, 22, 92, 444);
+    this._drawKerbLineV(ctx, 735, 92, 444);
+    this._drawKerbLineV(ctx, 107, 196, 368);
+    this._drawKerbLineV(ctx, 650, 196, 368);
+
+    // Rounded kerb corners (corner.png) at the central block islands
+    this._drawCorner(ctx, 336, 196, 1, -1);
+    this._drawCorner(ctx, 424, 196, -1, -1);
+    this._drawCorner(ctx, 336, 368, 1, 1);
+    this._drawCorner(ctx, 424, 368, -1, 1);
+
+    // 4. Cut-through alley detail (darker damp paving + subtle cobble seams)
+    ctx.fillStyle = 'rgba(16, 22, 30, 0.24)';
+    ctx.fillRect(356, 196, 48, 172);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    for (let ay = 204; ay < 364; ay += 14) {
+      ctx.fillRect(358, ay, 44, 1);
+    }
+
+    // 5. Crisp London road markings
+    this._drawRoadMarkings(ctx);
+
+    // 6. Subtle animated raindrop ripples on the wet road
+    ctx.strokeStyle = 'rgba(170, 200, 228, 0.22)';
+    ctx.lineWidth = 1;
+    for (const rp of this.ripples) {
+      if (this.isPavement(rp.x, rp.y)) continue;
+      const t = rp.age / rp.maxAge;
+      const rad = 1 + t * 5.5;
+      ctx.globalAlpha = (1 - t) * 0.38;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 7. Wet tyre tracks
+    for (const s of this.skids) {
+      const a = Math.min(1, s.life / 1.4) * s.alpha;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.fillStyle = `rgba(12, 16, 22, ${a.toFixed(3)})`;
+      ctx.fillRect(-3, -1.5, 6, 3);
+      ctx.restore();
+    }
+
+    // 8. North High Street building facades (Cluck Off + Sodden Green Station + Brick Terraces)
+    this._drawNorthHighStreet(ctx);
+
+    // 9. Parked runabout car on South Mews
+    ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
+    ctx.fillRect(521, 377, 34, 17);
+    ctx.drawImage(this.t['runabout-east'], 518, 365, 38, 38);
+
+    // 10. Street furniture (drains, bollards, streetlamp posts)
+    this._drawStreetFurniture(ctx);
+  }
+
+  _drawKerbLineH(ctx, x1, x2, y) {
+    const tex = this.t.wetKerb;
+    for (let x = x1; x < x2; x += 32) {
+      const segW = Math.min(32, x2 - x);
+      ctx.drawImage(tex, 0, 0, segW, 4, x, y, segW, 4);
+    }
+  }
+
+  _drawKerbLineV(ctx, x, y1, y2) {
+    ctx.fillStyle = '#9b968a';
+    ctx.fillRect(x, y1, 3, y2 - y1);
+    ctx.fillStyle = '#4c4e50';
+    ctx.fillRect(x + 3, y1, 1, y2 - y1);
+    ctx.fillStyle = '#6c6a63';
+    for (let y = y1; y < y2; y += 10) {
+      ctx.fillRect(x, y, 3, 1);
+    }
+  }
+
+  _drawCorner(ctx, cx, cy, sx, sy) {
+    // Subtle stone corner cap matching kerb palette
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
+    ctx.fillStyle = '#9b968a';
+    ctx.fillRect(16, -2, 4, 4);
+    ctx.restore();
+  }
+
+  _drawRoadMarkings(ctx) {
+    // Double yellow lines along High St kerbs
+    ctx.fillStyle = 'rgba(222, 178, 66, 0.72)';
+    ctx.fillRect(36, 97, 688, 1);
+    ctx.fillRect(36, 100, 688, 1);
+    ctx.fillRect(112, 189, 240, 1);
+    ctx.fillRect(112, 192, 240, 1);
+    ctx.fillRect(408, 189, 240, 1);
+    ctx.fillRect(408, 192, 240, 1);
+
+    // Dashed white centre lines
+    ctx.fillStyle = 'rgba(220, 224, 218, 0.55)';
+    // High Street centre
+    for (let x = 112; x < 640; x += 30) {
+      ctx.fillRect(x, 143, 14, 2);
+    }
+    // South Mews centre
+    for (let x = 112; x < 640; x += 30) {
+      ctx.fillRect(x, 405, 13, 2);
+    }
+    // West Road centre
+    for (let y = 172; y < 372; y += 28) {
+      ctx.fillRect(65, y, 2, 12);
+    }
+    // East Road centre
+    for (let y = 172; y < 372; y += 28) {
+      ctx.fillRect(693, y, 2, 12);
+    }
+
+    // Zebra crossing outside Cluck Off / Station
+    ctx.fillStyle = 'rgba(226, 228, 222, 0.58)';
+    for (let y = 104; y <= 182; y += 10) {
+      ctx.fillRect(194, y, 16, 5);
+    }
+    // Zebra crossing near East end of High St
+    for (let y = 104; y <= 182; y += 10) {
+      ctx.fillRect(548, y, 16, 5);
+    }
+  }
+
+  _drawNorthHighStreet(ctx) {
+    // Ground-level shadow along the north building line
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.35)';
+    ctx.fillRect(0, 64, this.width, 6);
+
+    // Far-west brick wall (x: 0..68)
+    ctx.drawImage(this.t.side, 0, -2, 68, 66);
+
+    // CLUCK OFF chicken shop (x: 68..188, real front.png!)
+    ctx.drawImage(this.t.front, 68, -6, 120, 70);
+
+    // Brick infill between Cluck Off and Station (x: 188..232)
+    ctx.drawImage(this.t.side, 188, -2, 44, 66);
+
+    // SODDEN GREEN STATION (x: 232..496, real stationWall.png!)
+    ctx.drawImage(this.t.stationWall, 232, 4, 264, 60);
+
+    // East Victorian brick shops/terraces (x: 496..760)
+    ctx.drawImage(this.t.side, 496, -2, 88, 66);
+    ctx.drawImage(this.t.side, 584, -2, 88, 66);
+    ctx.drawImage(this.t.side, 672, -2, 88, 66);
+
+    // Roof ledges along the very top of the north buildings
+    ctx.drawImage(this.t.roof, 66, -54, 124, 52);
+    ctx.drawImage(this.t.wingSlate, 232, -40, 84, 44);
+    ctx.drawImage(this.t.wingSlate, 412, -40, 84, 44);
+    ctx.drawImage(this.t.roof, 496, -50, 128, 48);
+    ctx.drawImage(this.t.wingSlate, 624, -48, 128, 46);
+  }
+
+  _drawStreetFurniture(ctx) {
+    // Cast-iron storm drains along the kerbs
+    const drains = [
+      [152, 94], [380, 94], [610, 94],
+      [164, 369], [590, 369], [360, 440],
+    ];
+    for (const [dx, dy] of drains) {
+      ctx.fillStyle = '#242a30';
+      ctx.fillRect(dx, dy, 10, 4);
+      ctx.fillStyle = '#535c66';
+      for (let i = 1; i < 9; i += 2) ctx.fillRect(dx + i, dy + 1, 1, 2);
+    }
+
+    // Cast-iron bollards along the High Street kerb
+    const bollards = [86, 174, 246, 482, 622];
+    for (const bx of bollards) {
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.45)';
+      ctx.fillRect(bx - 1, 88, 5, 3);
+      ctx.fillStyle = '#222830';
+      ctx.fillRect(bx, 84, 3, 6);
+      ctx.fillStyle = '#8b959e';
+      ctx.fillRect(bx, 84, 2, 1);
+    }
+  }
+
+  drawNPCs(ctx) {
+    for (const n of this.npcs) {
+      const dir = (Math.round((n.heading * 8) / Math.PI) + 16) % 16;
+      const pose = n.walking ? 1 + (Math.floor(n.stride / 5) % 2) : 0;
+      ctx.fillStyle = 'rgba(14, 20, 28, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(n.x + 1, n.y + 3, 6, 8, n.heading, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(
+        this.t.cast,
+        dir * 24,
+        (n.role * 3 + pose) * 24,
+        24,
+        24,
+        Math.round(n.x) - 12,
+        Math.round(n.y) - 12,
+        24,
+        24
+      );
+    }
+  }
+
+  drawSpray(ctx) {
+    for (const p of this.spray) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.bright
+        ? `rgba(110, 240, 210, ${(a * 0.85).toFixed(2)})`
+        : `rgba(195, 218, 238, ${(a * 0.72).toFixed(2)})`;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+    }
+  }
+
+  // 2.5D top-down roofs & upper facades drawn OVER ground/bike for crisp depth
+  drawOverhangs(ctx, view) {
+    // Sodden Green Station glass canopy projecting cleanly over the north pavement
+    ctx.drawImage(this.t.glassCanopy, 294, -18, 140, 62);
+
+    // 2.5D parallax buildings (GTA 1/2 top-down depth)
+    for (const b of this.buildings) {
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      if (
+        b.x > view.x + ctx.canvas.width / 2 + 40 ||
+        b.x + b.w < view.x - ctx.canvas.width / 2 - 40 ||
+        b.y > view.y + ctx.canvas.height / 2 + 40 ||
+        b.y + b.h < view.y - ctx.canvas.height / 2 - 40
+      ) {
+        continue;
+      }
+
+      const ox = Math.round(Math.max(-9, Math.min(9, (cx - view.x) * 0.055)));
+      const oy = Math.round(Math.max(-9, Math.min(9, (cy - view.y) * 0.055))) - b.height * 0.45;
+
+      const rx = b.x + ox;
+      const ry = b.y + oy;
+
+      // Ground drop shadow
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.32)';
+      ctx.fillRect(b.x + 3, b.y + 4, b.w, b.h);
+
+      // Visible brick wall faces connecting footprint to raised roof
+      const wallTex = this.t[b.wall];
+      // South-facing wall (always visible because of slight north-up tilt)
+      if (ry + b.h < b.y + b.h) {
+        const wallH = b.y + b.h - (ry + b.h);
+        ctx.drawImage(wallTex, 0, 0, wallTex.width, wallTex.height, rx, ry + b.h, b.w, wallH);
+        ctx.fillStyle = 'rgba(12, 16, 24, 0.22)';
+        ctx.fillRect(rx, ry + b.h, b.w, wallH);
+      }
+
+      // Left / Right side bevel strips when camera is off-centre
+      if (rx > b.x) {
+        ctx.fillStyle = '#5a4339';
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(rx, ry);
+        ctx.lineTo(rx, ry + b.h);
+        ctx.lineTo(b.x, b.y + b.h);
+        ctx.closePath();
+        ctx.fill();
+      } else if (rx < b.x) {
+        ctx.fillStyle = '#473630';
+        ctx.beginPath();
+        ctx.moveTo(b.x + b.w, b.y);
+        ctx.lineTo(rx + b.w, ry);
+        ctx.lineTo(rx + b.w, ry + b.h);
+        ctx.lineTo(b.x + b.w, b.y + b.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Real pixel-art slate roof texture
+      const roofTex = this.t[b.roof];
+      ctx.drawImage(roofTex, Math.round(rx), Math.round(ry), b.w, b.h);
+
+      // Crisp dark outline around roof parapet
+      ctx.strokeStyle = 'rgba(16, 20, 26, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(rx) + 0.5, Math.round(ry) + 0.5, b.w - 1, b.h - 1);
+    }
+  }
+
+  // Clean atmospheric lighting + rain overlay (replaces messy static reflection sprites)
+  drawAtmosphere(ctx, view, dt, bike) {
+    // 1. Warm amber light pools from Cluck Off & Victorian streetlamps (world space)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of this.lights) {
+      const g = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, l.r);
+      g.addColorStop(0, `rgba(${l.color}, ${l.alpha})`);
+      g.addColorStop(0.55, `rgba(${l.color}, ${(l.alpha * 0.35).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${l.color}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bike headlight cone on the wet London road
+    ctx.save();
+    ctx.translate(bike.x, bike.y);
+    ctx.rotate(bike.angle);
+    const beamLen = bike.boosting ? 78 : 58;
+    const beam = ctx.createRadialGradient(8, 0, 2, 26, 0, beamLen);
+    beam.addColorStop(0, 'rgba(255, 245, 205, 0.34)');
+    beam.addColorStop(0.5, 'rgba(230, 240, 255, 0.12)');
+    beam.addColorStop(1, 'rgba(230, 240, 255, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(6, -3);
+    ctx.lineTo(beamLen, -24);
+    ctx.lineTo(beamLen, 24);
+    ctx.lineTo(6, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+
+    // 2. Subtle slanted London rain streaks in screen space
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const cw = ctx.canvas.width;
+    const ch = ctx.canvas.height;
+    ctx.strokeStyle = 'rgba(186, 212, 238, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const r of this.rain) {
+      r.x -= r.speed * 0.24 * dt;
+      r.y += r.speed * dt;
+      if (r.y > ch + 10) {
+        r.y = -10;
+        r.x = Math.random() * (cw + 40);
+      }
+      if (r.x < -10) r.x += cw + 20;
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - r.len * 0.24, r.y + r.len);
+    }
+    ctx.stroke();
+
+    // Subtle cool moody vignette around screen edges
+    const vig = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, cw * 0.72);
+    vig.addColorStop(0, 'rgba(10, 15, 22, 0)');
+    vig.addColorStop(1, 'rgba(10, 15, 22, 0.32)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+  }
+}

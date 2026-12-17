@@ -1,0 +1,11 @@
+{
+  "name": "london-bike-game",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "Sodden Green — top-down London e-bike arcade game",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:android": "node scripts/build.mjs --android"
+  }
+}

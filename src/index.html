@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Sodden Green — Ride Test v2</title>
+  <style>
+/* __INLINE_CSS__ */
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
+
+    <!-- Title / Startup Overlay -->
+    <div id="title-screen" class="overlay">
+      <div class="title-scrim"></div>
+      <div class="title-content">
+        <div class="title-badge">SODDEN GREEN · LONDON</div>
+        <div class="title-buttons">
+          <button id="btn-start" class="btn btn-primary" type="button">START RIDE</button>
+          <button id="btn-controls-mode" class="btn btn-secondary" type="button">STEERING: DIRECT STICK</button>
+        </div>
+        <p class="title-hint">WASD / Arrows to ride · Shift to Boost · Space to Drift · Touch stick supported</p>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <header id="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-pill location-pill">
+          <span class="dot"></span>
+          <span id="hud-zone">SODDEN GREEN HIGH ST</span>
+        </div>
+        <div class="hud-meters">
+          <div class="meter-card">
+            <span class="meter-label">SPEED</span>
+            <span class="meter-val"><b id="hud-speed">0</b> <small>mph</small></span>
+          </div>
+          <div class="meter-card battery-card">
+            <span class="meter-label">E-BOOST</span>
+            <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mode-toggle" class="hud-btn" type="button" title="Switch steering mode">DIRECT</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle sound">SFX ON</button>
+        <button id="btn-menu" class="hud-btn" type="button" title="Back to title">MENU</button>
+      </div>
+    </header>
+
+    <!-- Subtle bottom toast / status prompt -->
+    <div id="toast" hidden></div>
+
+    <!-- Touch Controls -->
+    <div id="touch-layer" hidden>
+      <div id="stick-zone" class="stick-zone" aria-label="Steering pad">
+        <div id="stick-base" class="stick-base">
+          <div id="stick-knob" class="stick-knob"></div>
+        </div>
+      </div>
+
+      <div class="action-cluster">
+        <button id="btn-drift" class="touch-btn touch-drift" type="button">DRIFT</button>
+        <button id="btn-boost" class="touch-btn touch-boost" type="button">BOOST</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+/* __INLINE_JS__ */
+  </script>
+</body>
+</html>

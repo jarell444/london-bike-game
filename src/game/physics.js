@@ -1,0 +1,190 @@
+// Tactile Top-Down E-Bike Physics
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+export class BikePhysics {
+  constructor(startX = 76, startY = 82) {
+    this.reset(startX, startY);
+    this.steeringMode = 'direct'; // 'direct' | 'steer'
+  }
+
+  reset(x = 76, y = 82) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.angle = 0; // radians, 0 = east
+    this.speed = 0;
+    this.boostEnergy = 1; // 0..1
+    this.boosting = false;
+    this.drifting = false;
+    this.slipRatio = 0; // 0..1 lateral slide intensity
+    this.hopZ = 0;
+    this.hopVz = 0;
+    this.onPavement = false;
+    this.radius = 8.5;
+  }
+
+  update(dt, input, world, callbacks = {}) {
+    const maxCruise = 112;
+    const maxBoost = 162;
+
+    // E-bike boost battery logic
+    const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
+    if (wantsBoost) {
+      this.boosting = true;
+      this.boostEnergy = Math.max(0, this.boostEnergy - dt * 0.42);
+      if (this.boostEnergy <= 0.01) this.boosting = false;
+    } else {
+      this.boosting = false;
+      this.boostEnergy = Math.min(1, this.boostEnergy + dt * 0.22);
+    }
+
+    const topSpeed = this.boosting ? maxBoost : maxCruise;
+    const accelRate = this.boosting ? 260 : 175;
+
+    let forwardX = Math.cos(this.angle);
+    let forwardY = Math.sin(this.angle);
+    let rightX = -forwardY;
+    let rightY = forwardX;
+
+    let fwdVel = this.vx * forwardX + this.vy * forwardY;
+    let latVel = this.vx * rightX + this.vy * rightY;
+
+    const handbrake = input.drift && Math.abs(fwdVel) > 28;
+    let steerStrength = 0;
+
+    if (this.steeringMode === 'direct') {
+      if (input.mag > 0.08) {
+        const targetAngle = Math.atan2(input.y, input.x);
+        const diff = wrapAngle(targetAngle - this.angle);
+        steerStrength = Math.abs(diff) / Math.PI;
+
+        // Snappier turning at low/medium speed, smooth carving at top speed
+        const baseTurn = handbrake ? 9.5 : 7.6;
+        const speedFactor = 1 - Math.min(0.32, Math.abs(fwdVel) / 260);
+        const maxStep = baseTurn * speedFactor * dt;
+        const delta = Math.max(-maxStep, Math.min(maxStep, diff));
+        this.angle = wrapAngle(this.angle + delta);
+
+        // Recompute basis after turning
+        forwardX = Math.cos(this.angle);
+        forwardY = Math.sin(this.angle);
+        rightX = -forwardY;
+        rightY = forwardX;
+        fwdVel = this.vx * forwardX + this.vy * forwardY;
+        latVel = this.vx * rightX + this.vy * rightY;
+
+        // Accelerate in facing direction (slightly reduced when cutting a tight hairpin)
+        const align = Math.max(0.25, Math.cos(diff * 0.7));
+        const targetFwd = topSpeed * input.mag * (handbrake ? 0.86 : 1);
+        if (fwdVel < targetFwd) {
+          fwdVel = Math.min(targetFwd, fwdVel + accelRate * align * dt);
+        } else {
+          fwdVel += (targetFwd - fwdVel) * (1 - Math.exp(-3.5 * dt));
+        }
+      } else {
+        // Gentle e-bike regen coasting
+        const drag = Math.exp(-4.2 * dt);
+        fwdVel *= drag;
+        if (Math.abs(fwdVel) < 1.5) fwdVel = 0;
+      }
+    } else {
+      // Classic Steer + Throttle mode (Left/Right steer, Up/Down gas/brake)
+      const throttle = -input.y;
+      const steer = input.x;
+      steerStrength = Math.abs(steer);
+
+      if (Math.abs(steer) > 0.05) {
+        const turnRate = (handbrake ? 5.6 : 4.2) * (0.45 + Math.min(1, Math.abs(fwdVel) / 60) * 0.55);
+        const dir = fwdVel >= -4 ? 1 : -1;
+        this.angle = wrapAngle(this.angle + steer * turnRate * dir * dt);
+
+        forwardX = Math.cos(this.angle);
+        forwardY = Math.sin(this.angle);
+        rightX = -forwardY;
+        rightY = forwardX;
+        fwdVel = this.vx * forwardX + this.vy * forwardY;
+        latVel = this.vx * rightX + this.vy * rightY;
+      }
+
+      if (throttle > 0.05) {
+        const targetFwd = topSpeed * throttle * (handbrake ? 0.86 : 1);
+        fwdVel = Math.min(targetFwd, fwdVel + accelRate * throttle * dt);
+      } else if (throttle < -0.05) {
+        if (fwdVel > 6) {
+          fwdVel = Math.max(0, fwdVel + throttle * 260 * dt);
+        } else {
+          fwdVel = Math.max(-44, fwdVel + throttle * 110 * dt);
+        }
+      } else {
+        fwdVel *= Math.exp(-3.8 * dt);
+        if (Math.abs(fwdVel) < 1.5) fwdVel = 0;
+      }
+    }
+
+    // Wet London tarmac lateral grip (looser when drifting!)
+    const lateralGrip = handbrake ? 2.4 : 8.5;
+    latVel *= Math.exp(-lateralGrip * dt);
+
+    // Reconstruct world velocity
+    this.vx = forwardX * fwdVel + rightX * latVel;
+    this.vy = forwardY * fwdVel + rightY * latVel;
+    this.speed = Math.hypot(this.vx, this.vy);
+
+    // Track drift / slip intensity for tyres, spray, and audio
+    const slip = Math.min(1, Math.abs(latVel) / 48);
+    this.slipRatio = slip;
+    this.drifting = (handbrake && this.speed > 36 && steerStrength > 0.08) || slip > 0.32;
+
+    // Move and resolve collisions smoothly
+    const nextX = this.x + this.vx * dt;
+    const nextY = this.y + this.vy * dt;
+    const hit = world.resolveCircle(nextX, nextY, this.radius);
+
+    this.x = hit.x;
+    this.y = hit.y;
+
+    if (hit.collided) {
+      // Project velocity onto wall tangent so you slide cleanly instead of sticking
+      const vn = this.vx * hit.nx + this.vy * hit.ny;
+      if (vn < 0) {
+        const impact = Math.abs(vn);
+        this.vx -= hit.nx * vn * 1.15;
+        this.vy -= hit.ny * vn * 1.15;
+        this.vx *= 0.88;
+        this.vy *= 0.88;
+        if (impact > 34 && callbacks.onWallBump) {
+          callbacks.onWallBump(Math.min(1, impact / 120));
+        }
+      }
+    }
+
+    // Subtle kerb hop when riding between road and pavement
+    const nowPavement = world.isPavement(this.x, this.y);
+    if (nowPavement !== this.onPavement && this.speed > 22) {
+      this.hopVz = 38;
+      if (callbacks.onKerbHop) callbacks.onKerbHop(Math.min(1, this.speed / 120));
+    }
+    this.onPavement = nowPavement;
+
+    // Update tiny vertical hop spring
+    if (this.hopZ > 0 || this.hopVz !== 0) {
+      this.hopZ += this.hopVz * dt;
+      this.hopVz -= 340 * dt;
+      if (this.hopZ <= 0) {
+        this.hopZ = 0;
+        this.hopVz = 0;
+      }
+    }
+  }
+
+  getMph() {
+    // Convert logical px/s to believable e-bike mph (cruise ~22 mph, boost ~32 mph)
+    return Math.round(this.speed * 0.2);
+  }
+}
