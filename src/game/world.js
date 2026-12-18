@@ -1537,10 +1537,10 @@ export class World {
       const cx = b.x + b.w / 2;
       const cy = b.y + b.h / 2;
       const hScale = b.height / 26;
-      // Keep adjoining west-facing homes flush and their doors visible at the kerb.
-      const ox = b.westWall ? 48 : Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
+      // Keep doors readable while projecting every roof relative to the camera.
+      const ox = (b.westWall ? 14 : 0) + Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
       const baseOy = Math.max(-26, Math.min(18, (cy - view.y) * 0.11 * hScale)) - b.height * 0.34;
-      const oy = b.westWall ? -10 : baseOy - (b.facadeLift || 0);
+      const oy = baseOy - (b.facadeLift || 0);
       const distSq = (cx - view.x) * (cx - view.x) + (cy - view.y) * (cy - view.y);
       visible.push({ b, ox, oy, rx: b.x + ox, ry: b.y + oy, distSq });
     }
