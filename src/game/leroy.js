@@ -164,7 +164,8 @@ export class LeroyInterior {
       this.player.y,
       this.player.heading,
       this.player.stride,
-      this.player.walking
+      this.player.walking,
+      1.28
     );
 
     ctx.restore();
@@ -355,28 +356,32 @@ export class GreenRunMission {
     return [];
   }
 
-  drawWorld(ctx, t, textures) {
+  drawWorld(ctx, t, textures, activeMarker = null) {
     if (this.status !== 'active_drops') return;
     const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
     const sheet = textures && textures.deliveryCustomers;
 
     for (const d of this.drops) {
       if (d.done) continue;
+      const alreadyMarked =
+        activeMarker && Math.hypot(activeMarker.x - d.x, activeMarker.y - d.y) < 4;
 
       ctx.save();
-      const grad = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, 17 + pulse * 4);
-      grad.addColorStop(0, 'rgba(77, 224, 184, 0.42)');
-      grad.addColorStop(1, 'rgba(77, 224, 184, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, 17 + pulse * 4, 0, Math.PI * 2);
-      ctx.fill();
+      if (!alreadyMarked) {
+        const grad = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, 17 + pulse * 4);
+        grad.addColorStop(0, 'rgba(77, 224, 184, 0.42)');
+        grad.addColorStop(1, 'rgba(77, 224, 184, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 17 + pulse * 4, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.strokeStyle = `rgba(77, 224, 184, ${(0.55 + pulse * 0.4).toFixed(2)})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, 10 + pulse * 2.5, 0, Math.PI * 2);
-      ctx.stroke();
+        ctx.strokeStyle = `rgba(77, 224, 184, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 10 + pulse * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       ctx.fillStyle = 'rgba(10, 14, 20, 0.46)';
       ctx.beginPath();
@@ -398,19 +403,21 @@ export class GreenRunMission {
       }
       ctx.restore();
 
-      const cy = d.y - 17 - pulse * 2.5;
-      ctx.save();
-      ctx.fillStyle = '#4de0b8';
-      ctx.strokeStyle = '#10151c';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(d.x, cy + 5);
-      ctx.lineTo(d.x - 4.5, cy);
-      ctx.lineTo(d.x + 4.5, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      if (!alreadyMarked) {
+        const cy = d.y - 17 - pulse * 2.5;
+        ctx.save();
+        ctx.fillStyle = '#4de0b8';
+        ctx.strokeStyle = '#10151c';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(d.x, cy + 5);
+        ctx.lineTo(d.x - 4.5, cy);
+        ctx.lineTo(d.x + 4.5, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 }
@@ -808,11 +815,12 @@ export class LeroyHustleManager {
           tgt.stride += speed * dt;
         }
 
-        // Escape meter fills fast when out of sight or far away
+        // Escape meter fills fast when out of sight or far away (Cool Head boosts by +50%!)
+        const cigsMul = (bike.cigsTimer || 0) > 0 ? 1.5 : 1.0;
         if (!los) {
-          j.escapeProgress = Math.min(100, j.escapeProgress + (dist > 220 ? 32 : 24) * dt);
+          j.escapeProgress = Math.min(100, j.escapeProgress + (dist > 220 ? 32 : 24) * cigsMul * dt);
         } else if (dist > 210) {
-          j.escapeProgress = Math.min(100, j.escapeProgress + 12 * dt);
+          j.escapeProgress = Math.min(100, j.escapeProgress + 12 * cigsMul * dt);
         } else {
           j.escapeProgress = Math.max(0, j.escapeProgress - 16 * dt);
         }
@@ -840,7 +848,7 @@ export class LeroyHustleManager {
     }
   }
 
-  drawWorld(ctx, t, textures) {
+  drawWorld(ctx, t, textures, activeMarker = null) {
     if (!this.active) return;
     const j = this.active;
     const pulse = 0.5 + 0.5 * Math.sin(t * 5.4);
@@ -849,7 +857,9 @@ export class LeroyHustleManager {
     if (j.type === 'bag_run' && j.stage === 'work') {
       for (const d of j.drops) {
         if (d.done) continue;
-        this._drawCustomerNode(ctx, d.x, d.y, d.heading, d.variant, '#4de0b8', '77, 224, 184', pulse, t, sheet);
+        const alreadyMarked =
+          activeMarker && Math.hypot(activeMarker.x - d.x, activeMarker.y - d.y) < 4;
+        this._drawCustomerNode(ctx, d.x, d.y, d.heading, d.variant, '#4de0b8', '77, 224, 184', pulse, t, sheet, alreadyMarked);
       }
       return;
     }
@@ -866,23 +876,27 @@ export class LeroyHustleManager {
       ];
       const style = SNATCH_STYLES[tgt.variant % SNATCH_STYLES.length];
       const isChasing = j.stage === 'chase';
+      const alreadyMarked =
+        !isChasing && activeMarker && Math.hypot(activeMarker.x - tgt.x, activeMarker.y - tgt.y) < 4;
 
-      // Pulsing target ring under animated strolling/sprinting NPC
-      ctx.save();
-      const grad = ctx.createRadialGradient(tgt.x, tgt.y, 2, tgt.x, tgt.y, 16 + pulse * 4);
-      grad.addColorStop(0, `rgba(${rgb}, 0.42)`);
-      grad.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(tgt.x, tgt.y, 16 + pulse * 4, 0, Math.PI * 2);
-      ctx.fill();
+      // Only draw our own ring during chases or when drawObjectiveMarker isn't already marking this victim
+      if (!alreadyMarked) {
+        ctx.save();
+        const grad = ctx.createRadialGradient(tgt.x, tgt.y, 2, tgt.x, tgt.y, 16 + pulse * 4);
+        grad.addColorStop(0, `rgba(${rgb}, 0.42)`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(tgt.x, tgt.y, 16 + pulse * 4, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.strokeStyle = `rgba(${rgb}, ${(0.55 + pulse * 0.4).toFixed(2)})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(tgt.x, tgt.y, 10 + pulse * 2.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+        ctx.strokeStyle = `rgba(${rgb}, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(tgt.x, tgt.y, 10 + pulse * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Animated overhead walking (or 1.25x sprinting!) character — zero floating!
       if (this.world.drawAnimatedNPC) {
@@ -899,20 +913,22 @@ export class LeroyHustleManager {
         ctx.fillRect(Math.round(px - 1), Math.round(py - 1.5), 2, 3);
       }
 
-      // Floating target chevron above NPC
-      const cy = tgt.y - 16 - pulse * 2.5;
-      ctx.save();
-      ctx.fillStyle = col;
-      ctx.strokeStyle = '#10151c';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(tgt.x, cy + 5);
-      ctx.lineTo(tgt.x - 4.5, cy);
-      ctx.lineTo(tgt.x + 4.5, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      // Single floating chevron ONLY when drawObjectiveMarker isn't already drawing one above this NPC!
+      if (!alreadyMarked) {
+        const cy = tgt.y - 16 - pulse * 2.5;
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#10151c';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(tgt.x, cy + 5);
+        ctx.lineTo(tgt.x - 4.5, cy);
+        ctx.lineTo(tgt.x + 4.5, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (isChasing && j.shoutTimer > 0 && j.shoutText) {
         ctx.save();
@@ -966,21 +982,23 @@ export class LeroyHustleManager {
     }
   }
 
-  _drawCustomerNode(ctx, x, y, heading, variant, hex, rgb, pulse, t, sheet) {
+  _drawCustomerNode(ctx, x, y, heading, variant, hex, rgb, pulse, t, sheet, skipMarker = false) {
     ctx.save();
-    const grad = ctx.createRadialGradient(x, y, 2, x, y, 16 + pulse * 4);
-    grad.addColorStop(0, `rgba(${rgb}, 0.42)`);
-    grad.addColorStop(1, `rgba(${rgb}, 0)`);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(x, y, 16 + pulse * 4, 0, Math.PI * 2);
-    ctx.fill();
+    if (!skipMarker) {
+      const grad = ctx.createRadialGradient(x, y, 2, x, y, 16 + pulse * 4);
+      grad.addColorStop(0, `rgba(${rgb}, 0.42)`);
+      grad.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, 16 + pulse * 4, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.strokeStyle = `rgba(${rgb}, ${(0.55 + pulse * 0.4).toFixed(2)})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(x, y, 10 + pulse * 2.5, 0, Math.PI * 2);
-    ctx.stroke();
+      ctx.strokeStyle = `rgba(${rgb}, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x, y, 10 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = 'rgba(10, 14, 20, 0.46)';
     ctx.beginPath();
@@ -1002,18 +1020,20 @@ export class LeroyHustleManager {
     }
     ctx.restore();
 
-    const cy = y - 16 - pulse * 2.5;
-    ctx.save();
-    ctx.fillStyle = hex;
-    ctx.strokeStyle = '#10151c';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(x, cy + 5);
-    ctx.lineTo(x - 4.5, cy);
-    ctx.lineTo(x + 4.5, cy);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    if (!skipMarker) {
+      const cy = y - 16 - pulse * 2.5;
+      ctx.save();
+      ctx.fillStyle = hex;
+      ctx.strokeStyle = '#10151c';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, cy + 5);
+      ctx.lineTo(x - 4.5, cy);
+      ctx.lineTo(x + 4.5, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }

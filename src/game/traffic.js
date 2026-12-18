@@ -238,7 +238,10 @@ export class TrafficManager {
 
         const halfL = v.length / 2 + bike.radius - 1;
         const halfW = v.width / 2 + bike.radius - 1;
-        const inCloseZone = Math.abs(lx) < halfL + 12 && Math.abs(ly) < halfW + 12;
+        const beersOn = (bike.beersTimer || 0) > 0;
+        const mealOn = (bike.mealTimer || 0) > 0;
+        const nearMargin = beersOn ? 18 : 12;
+        const inCloseZone = Math.abs(lx) < halfL + nearMargin && Math.abs(ly) < halfW + nearMargin;
 
         if (Math.abs(lx) < halfL && Math.abs(ly) < halfW) {
           // Soft elastic bounce off the bumper — immediately cancels any pending near-miss!
@@ -260,23 +263,26 @@ export class TrafficManager {
           bike.x += wx;
           bike.y += wy;
           const len = Math.hypot(wx, wy) || 1;
-          bike.vx = (wx / len) * Math.max(45, bike.speed * 0.55);
-          bike.vy = (wy / len) * Math.max(45, bike.speed * 0.55);
+          const keepMul = mealOn ? 0.8 : 0.55;
+          bike.vx = (wx / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
+          bike.vy = (wy / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
 
           if (v.hornCooldown <= 0) {
             v.hornCooldown = 2.2;
             if (callbacks.onHorn) callbacks.onHorn();
           }
-          if (callbacks.onBump) callbacks.onBump(0.85);
-        } else if (inCloseZone && v.nearMissCooldown <= 0 && bike.speed > 78) {
+          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.45 : 0.85);
+        } else if (inCloseZone && v.nearMissCooldown <= 0 && bike.speed > (beersOn ? 68 : 78)) {
           // Arm candidate while closely passing at speed — do NOT pay out yet!
           v.nearMissCandidate = true;
         } else if (!inCloseZone && v.nearMissCandidate) {
           // Cleanly cleared the vehicle without hitting it -> award Near-Miss!
           v.nearMissCandidate = false;
           v.nearMissCooldown = 3.5;
-          this.popups.push({ x: bike.x, y: bike.y - 16, text: 'NEAR MISS +£5 & BOOST', life: 1.25 });
-          if (callbacks.onNearMiss) callbacks.onNearMiss(5);
+          const bonus = beersOn ? 10 : 5;
+          const label = beersOn ? 'DUTCH COURAGE +£10 & BOOST' : 'NEAR MISS +£5 & BOOST';
+          this.popups.push({ x: bike.x, y: bike.y - 16, text: label, life: 1.25 });
+          if (callbacks.onNearMiss) callbacks.onNearMiss(bonus);
         }
       } else {
         v.nearMissCandidate = false;

@@ -91,11 +91,13 @@
           <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
         </div>
         <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
+        <div id="hud-buffs" class="hud-buffs" hidden></div>
       </div>
 
       <div class="hud-right">
         <div class="hud-right-btns">
           <div class="wallet-pill" id="hud-wallet">£0</div>
+          <button id="btn-bag" class="hud-btn hud-btn-bag" type="button">BAG <span id="hud-bag-count" class="bag-count-pill" hidden>0</span></button>
           <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
           <button id="btn-menu" class="hud-btn" type="button">MENU</button>
         </div>
@@ -164,6 +166,33 @@
           </div>
         </div>
         <div id="shop-items" class="shop-items"></div>
+      </div>
+    </div>
+
+    <!-- Pauseable Rider's Bag Modal (Inspect & Use One Plop Corner-Shop Items) -->
+    <div id="bag-modal" class="modal-backdrop" hidden>
+      <div class="modal-card bag-card" role="dialog" aria-label="Rider's Bag">
+        <div class="modal-head">
+          <div>
+            <h2>RIDER'S BAG</h2>
+            <div class="setting-desc">Game paused · Tap an item to view its effect &amp; use in free roam</div>
+          </div>
+          <button id="btn-close-bag" class="hud-btn" type="button">DONE</button>
+        </div>
+        <div id="bag-grid" class="bag-grid"></div>
+        <div id="bag-detail" class="bag-detail">
+          <div class="bag-detail-icon-wrap">
+            <img id="bag-detail-icon" class="bag-detail-icon" alt="" />
+          </div>
+          <div class="bag-detail-body">
+            <div class="bag-detail-head">
+              <span id="bag-detail-name" class="bag-detail-name">Blue Raspberry Slush</span>
+              <span id="bag-detail-tag" class="shop-item-badge">SUGAR RUSH · 45s</span>
+            </div>
+            <div id="bag-detail-desc" class="bag-detail-desc"></div>
+          </div>
+          <button id="btn-use-bag-item" class="shop-buy-btn bag-use-btn" type="button">USE</button>
+        </div>
       </div>
     </div>
 

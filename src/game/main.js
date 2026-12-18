@@ -14,7 +14,13 @@ import {
   LEROY_M2_PAYOUT_SCRIPT,
   LEROY_IDLE_SCRIPT,
 } from './dialogue.js';
-import { OnePlopInterior, ONE_PLOP_DOOR_OUTSIDE, UPGRADE_CATALOG } from './interior.js';
+import {
+  OnePlopInterior,
+  ONE_PLOP_DOOR_OUTSIDE,
+  UPGRADE_CATALOG,
+  TILL_CATALOG,
+  BAG_MAX_PER_ITEM,
+} from './interior.js';
 import {
   LockupInterior,
   LOCKUP_DOOR_OUTSIDE,
@@ -77,6 +83,22 @@ function defaultBikeStats() {
   return { motor: 0, torque: 0, battery: 0, tyres: 0 };
 }
 
+function defaultBag() {
+  return { slush: 0, beers: 0, meal: 0, cigs: 0 };
+}
+
+function normalizeBag(raw) {
+  const base = defaultBag();
+  if (!raw || typeof raw !== 'object') return base;
+  for (const key of Object.keys(base)) {
+    const val = raw[key];
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      base[key] = Math.max(0, Math.min(BAG_MAX_PER_ITEM, Math.floor(val)));
+    }
+  }
+  return base;
+}
+
 function normalizeBikeStats(raw) {
   const base = defaultBikeStats();
   if (!raw || typeof raw !== 'object') return base;
@@ -95,6 +117,7 @@ function loadSave() {
     activeBike: 'starter',
     ownedBikes: ['starter'],
     bikes: { starter: defaultBikeStats() },
+    bag: defaultBag(),
     activeOutfit: 'royal_blue',
     ownedOutfits: ['royal_blue'],
     mission1Done: false,
@@ -130,6 +153,7 @@ function loadSave() {
       activeBike: ownedBikes.includes(activeBike) ? activeBike : 'starter',
       ownedBikes,
       bikes,
+      bag: normalizeBag(parsed.bag),
       activeOutfit,
       ownedOutfits,
       mission1Done: Boolean(parsed.mission1Done),
@@ -169,6 +193,18 @@ async function boot() {
   const shopItemsEl = document.getElementById('shop-items');
   const shopSubEl = document.getElementById('shop-sub');
   const btnCloseShop = document.getElementById('btn-close-shop');
+
+  const btnBag = document.getElementById('btn-bag');
+  const hudBagCount = document.getElementById('hud-bag-count');
+  const hudBuffs = document.getElementById('hud-buffs');
+  const bagModal = document.getElementById('bag-modal');
+  const btnCloseBag = document.getElementById('btn-close-bag');
+  const bagGrid = document.getElementById('bag-grid');
+  const bagDetailIcon = document.getElementById('bag-detail-icon');
+  const bagDetailName = document.getElementById('bag-detail-name');
+  const bagDetailTag = document.getElementById('bag-detail-tag');
+  const bagDetailDesc = document.getElementById('bag-detail-desc');
+  const btnUseBagItem = document.getElementById('btn-use-bag-item');
 
   const hud = document.getElementById('hud');
   const minimapBox = document.getElementById('minimap-box');
@@ -268,6 +304,8 @@ async function boot() {
   let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup' | 'cluck_off' | 'leroy_house'
   let settingsOpen = false;
   let shopOpen = false;
+  let bagOpen = false;
+  let selectedBagItemId = TILL_CATALOG[0].id;
   let fullMapOpen = false;
   let incomingCall = null; // { caller, lines, finalLabel, onComplete, timer, duration, ringTick }
   let shake = 0;
@@ -327,6 +365,20 @@ async function boot() {
     shopWalletEl.textContent = formatted;
   }
 
+  function getBagCount(itemId) {
+    return Number((saveData.bag && saveData.bag[itemId]) || 0);
+  }
+
+  function getTotalBagItems() {
+    return TILL_CATALOG.reduce((sum, item) => sum + getBagCount(item.id), 0);
+  }
+
+  function syncBagUI() {
+    const total = getTotalBagItems();
+    hudBagCount.textContent = String(total);
+    hudBagCount.hidden = total <= 0;
+  }
+
   function persistProgress() {
     saveData.wallet = mission.wallet;
     saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
@@ -339,12 +391,19 @@ async function boot() {
 
   function syncLeroyWorldPresence() {
     if (world.npcs[1]) {
-      world.npcs[1].hidden = Boolean(saveData.mission1Done || mission.state === 'complete');
+      const showOnMews =
+        !saveData.mission1Done &&
+        (mission.state === 'snatch_target' ||
+          mission.state === 'chase' ||
+          mission.state === 'sell_to_leroy' ||
+          mission.state === 'sell_talk');
+      world.npcs[1].hidden = !showOnMews;
     }
   }
 
   function triggerIncomingCall(opts = {}) {
     if (fullMapOpen) closeFullMap();
+    if (bagOpen) closeBag();
     incomingCall = {
       caller: (opts.caller || 'LEROY').toUpperCase(),
       lines: opts.lines || [],
@@ -358,7 +417,7 @@ async function boot() {
     phoneTimerFill.style.width = '100%';
     phonePopup.classList.add('show');
     audio.playPhoneRing();
-    if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+    if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
       setInteractPrompt('ANSWER', 'CALL');
     }
@@ -397,7 +456,7 @@ async function boot() {
   });
 
   function openFullMap() {
-    if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || dialogue.active || incomingCall) return;
+    if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || bagOpen || dialogue.active || incomingCall) return;
     audio.unlock();
     audio.playClick();
     fullMapOpen = true;
@@ -413,7 +472,7 @@ async function boot() {
     audio.playClick();
     fullMapOpen = false;
     fullmapModal.hidden = true;
-    if (screen === 'play' && !settingsOpen && !shopOpen && !mission.isPlayerControlLocked() && !dialogue.active) {
+    if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !mission.isPlayerControlLocked() && !dialogue.active) {
       touchLayer.hidden = false;
     }
   }
@@ -445,7 +504,7 @@ async function boot() {
       setInteractPrompt(null);
     },
     onUnlockInput: () => {
-      if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
     },
@@ -456,7 +515,7 @@ async function boot() {
       saveData.mission1Done = true;
       syncLeroyWorldPresence();
       persistProgress();
-      if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+      if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
@@ -621,21 +680,17 @@ async function boot() {
     return m ? m.name : 'Starter E-Bike';
   }
 
-  function renderShopItems(focusMode = 'bench') {
+  function renderShopItems() {
     syncWalletUI();
     shopTitleEl.textContent = 'ONE PLOP · UPGRADES';
-    shopSubEl.textContent =
-      focusMode === 'till'
-        ? '"Blue Slush or dodgy bike parts, mate? Cash only, no receipts."'
-        : `${activeBikeName()} · +5% per upgrade level (Max Lvl 5)`;
+    shopSubEl.textContent = `${activeBikeName()} · +5% per upgrade level (Max Lvl 5)`;
 
     shopItemsEl.innerHTML = '';
     for (const item of UPGRADE_CATALOG) {
-      const isConsumable = Boolean(item.consumable);
-      const lvl = isConsumable ? 0 : Number(bike.upgrades[item.id]) || 0;
-      const maxLvl = isConsumable ? 1 : item.maxLevel;
-      const maxed = !isConsumable && lvl >= maxLvl;
-      const basePrice = isConsumable ? item.price : maxed ? 0 : item.prices[lvl];
+      const lvl = Number(bike.upgrades[item.id]) || 0;
+      const maxLvl = item.maxLevel;
+      const maxed = lvl >= maxLvl;
+      const basePrice = maxed ? 0 : item.prices[lvl];
       const effectivePrice = settings.devMode ? 0 : basePrice;
       const canAfford = !maxed && mission.wallet >= effectivePrice;
 
@@ -645,25 +700,15 @@ async function boot() {
       const info = document.createElement('div');
       info.className = 'shop-item-info';
 
-      if (isConsumable) {
-        info.innerHTML = `
-          <div class="shop-item-top">
-            <span class="shop-item-name">${item.name}</span>
-            <span class="shop-item-badge">${item.badge}</span>
-          </div>
-          <div class="shop-item-desc">${item.desc}</div>
-        `;
-      } else {
-        const pips = Array.from({ length: maxLvl }, (_, i) => `<span class="pip${i < lvl ? ' filled' : ''}"></span>`).join('');
-        const pct = lvl * item.stepPct;
-        info.innerHTML = `
-          <div class="shop-item-top">
-            <span class="shop-item-name">${item.name}</span>
-          </div>
-          <div class="pip-row">${pips}<span class="pip-label">LVL ${lvl}/${maxLvl}${pct > 0 ? ` · +${pct}%` : ''}</span></div>
-          <div class="shop-item-desc">${item.desc}</div>
-        `;
-      }
+      const pips = Array.from({ length: maxLvl }, (_, i) => `<span class="pip${i < lvl ? ' filled' : ''}"></span>`).join('');
+      const pct = lvl * item.stepPct;
+      info.innerHTML = `
+        <div class="shop-item-top">
+          <span class="shop-item-name">${item.name}</span>
+        </div>
+        <div class="pip-row">${pips}<span class="pip-label">LVL ${lvl}/${maxLvl}${pct > 0 ? ` · +${pct}%` : ''}</span></div>
+        <div class="shop-item-desc">${item.desc}</div>
+      `;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -678,22 +723,88 @@ async function boot() {
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
-          if (isConsumable) {
-            bike.boostEnergy = 1;
-            bike.slushTimer = 45;
-            showToast('Blue Slush downed! Full E-Boost + 45s sugar rush!', 3.0);
-          } else {
-            bike.upgrades[item.id] = lvl + 1;
-            showToast(`${item.name} upgraded to Lvl ${lvl + 1}/${maxLvl} (+${(lvl + 1) * item.stepPct}%)!`, 2.8);
-          }
+          bike.upgrades[item.id] = lvl + 1;
+          showToast(`${item.name} upgraded to Lvl ${lvl + 1}/${maxLvl} (+${(lvl + 1) * item.stepPct}%)!`, 2.8);
           audio.playCash();
           syncWalletUI();
           persistProgress();
-          renderShopItems(focusMode);
+          renderShopItems();
         });
       }
 
       row.appendChild(info);
+      row.appendChild(btn);
+      shopItemsEl.appendChild(row);
+    }
+  }
+
+  function renderTillItems() {
+    syncWalletUI();
+    syncBagUI();
+    shopTitleEl.textContent = 'ONE PLOP · TILL';
+    shopSubEl.textContent = '"Corner-shop supplies, mate — stashed straight in your Bag for the street."';
+
+    shopItemsEl.innerHTML = '';
+    for (const item of TILL_CATALOG) {
+      const ownedQty = getBagCount(item.id);
+      const isFull = ownedQty >= BAG_MAX_PER_ITEM;
+      const effectivePrice = settings.devMode ? 0 : item.price;
+      const canAfford = !isFull && mission.wallet >= effectivePrice;
+      const iconSrc = EMBEDDED_ASSETS[item.iconKey] || '';
+
+      const row = document.createElement('div');
+      row.className = `shop-item${ownedQty > 0 ? ' owned' : ''}`;
+
+      const left = document.createElement('div');
+      left.className = 'shop-item-left';
+
+      const iconWrap = document.createElement('div');
+      iconWrap.className = 'shop-icon-box';
+      const img = document.createElement('img');
+      img.className = 'shop-icon-img';
+      img.src = iconSrc;
+      img.alt = item.name;
+      iconWrap.appendChild(img);
+
+      const info = document.createElement('div');
+      info.className = 'shop-item-info';
+      info.innerHTML = `
+        <div class="shop-item-top">
+          <span class="shop-item-name">${item.name}</span>
+          <span class="shop-item-badge">${item.buffName} · ${item.duration}s</span>
+        </div>
+        <div class="shop-item-desc">${item.desc}</div>
+        <div class="shop-item-desc" style="color:var(--mint);font-weight:800;">IN BAG: ${ownedQty}/${BAG_MAX_PER_ITEM}</div>
+      `;
+
+      left.appendChild(iconWrap);
+      left.appendChild(info);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `shop-buy-btn${isFull ? ' fitted' : ''}`;
+
+      if (isFull) {
+        btn.textContent = 'FULL';
+        btn.disabled = true;
+      } else {
+        btn.textContent = settings.devMode ? 'FREE' : `£${item.price}`;
+        btn.disabled = !canAfford;
+        btn.addEventListener('click', () => {
+          if (mission.wallet < effectivePrice || getBagCount(item.id) >= BAG_MAX_PER_ITEM) return;
+          mission.wallet -= effectivePrice;
+          saveData.bag[item.id] = getBagCount(item.id) + 1;
+          selectedBagItemId = item.id;
+          audio.playCash();
+          syncWalletUI();
+          syncBagUI();
+          persistProgress();
+          showToast(`Packed ${item.shortName} into your Bag (${saveData.bag[item.id]}/${BAG_MAX_PER_ITEM})!`, 2.6);
+          renderTillItems();
+        });
+      }
+
+      row.appendChild(left);
       row.appendChild(btn);
       shopItemsEl.appendChild(row);
     }
@@ -850,7 +961,8 @@ async function boot() {
     setInteractPrompt(null);
     if (focusMode === 'wardrobe') renderWardrobeItems();
     else if (focusMode === 'bikes') renderBikeBayItems();
-    else renderShopItems(focusMode);
+    else if (focusMode === 'till') renderTillItems();
+    else renderShopItems();
     shopModal.hidden = false;
   }
 
@@ -858,12 +970,151 @@ async function boot() {
     audio.playClick();
     shopOpen = false;
     shopModal.hidden = true;
-    if (screen === 'play' && !settingsOpen) {
+    if (screen === 'play' && !settingsOpen && !bagOpen) {
       touchLayer.hidden = false;
     }
   }
 
   btnCloseShop.addEventListener('click', closeShop);
+
+  function renderBag() {
+    syncBagUI();
+    bagGrid.innerHTML = '';
+
+    // Auto-focus first owned item if the currently selected item is empty and another is owned
+    if (getBagCount(selectedBagItemId) <= 0) {
+      const firstOwned = TILL_CATALOG.find((it) => getBagCount(it.id) > 0);
+      if (firstOwned) selectedBagItemId = firstOwned.id;
+    }
+
+    for (const item of TILL_CATALOG) {
+      const qty = getBagCount(item.id);
+      const selected = item.id === selectedBagItemId;
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = `bag-slot${selected ? ' selected' : ''}${qty <= 0 ? ' empty' : ''}`;
+      slot.innerHTML = `
+        <span class="bag-slot-qty">×${qty}</span>
+        <img class="bag-slot-icon" src="${EMBEDDED_ASSETS[item.iconKey] || ''}" alt="${item.name}" />
+        <span class="bag-slot-name">${item.shortName}</span>
+      `;
+      slot.addEventListener('click', () => {
+        audio.playClick();
+        selectedBagItemId = item.id;
+        renderBag();
+      });
+      bagGrid.appendChild(slot);
+    }
+
+    const active = TILL_CATALOG.find((it) => it.id === selectedBagItemId) || TILL_CATALOG[0];
+    const qty = getBagCount(active.id);
+    const onStreet = locationMode === 'street' && !mission.isPlayerControlLocked();
+
+    bagDetailIcon.src = EMBEDDED_ASSETS[active.iconKey] || '';
+    bagDetailIcon.alt = active.name;
+    bagDetailName.textContent = active.name;
+    bagDetailTag.textContent = `${active.buffName} · ${active.duration}s`;
+    bagDetailDesc.textContent =
+      qty > 0
+        ? active.desc
+        : `${active.desc} (Buy at the One Plop Till for £${active.price}.)`;
+
+    if (qty <= 0) {
+      btnUseBagItem.textContent = 'EMPTY';
+      btnUseBagItem.disabled = true;
+    } else if (!onStreet) {
+      btnUseBagItem.textContent = 'OUTSIDE';
+      btnUseBagItem.disabled = true;
+    } else {
+      btnUseBagItem.textContent = `USE (×${qty})`;
+      btnUseBagItem.disabled = false;
+    }
+  }
+
+  function useSelectedBagItem() {
+    const item = TILL_CATALOG.find((it) => it.id === selectedBagItemId);
+    if (!item || getBagCount(item.id) <= 0) return;
+    if (locationMode !== 'street' || mission.isPlayerControlLocked()) return;
+
+    saveData.bag[item.id] = Math.max(0, getBagCount(item.id) - 1);
+    if (item.id === 'slush') {
+      bike.boostEnergy = 1;
+      bike.slushTimer = item.duration;
+      showToast('Blue Slush downed! Full E-Boost + 45s Sugar Rush!', 3.0);
+    } else if (item.id === 'beers') {
+      bike.beersTimer = item.duration;
+      showToast('4-Pack cracked! 2× Near-Miss cash & cheeky swagger for 60s!', 3.2);
+    } else if (item.id === 'meal') {
+      bike.mealTimer = item.duration;
+      showToast('Microwave Curry scoffed! Half boost drain & tough bumps for 90s!', 3.2);
+    } else if (item.id === 'cigs') {
+      bike.cigsTimer = item.duration;
+      showToast('Lit up a deck! Shake pursuers 50% faster + crisp grip for 60s!', 3.2);
+    }
+
+    audio.playCash();
+    syncBagUI();
+    persistProgress();
+    closeBag();
+    updateBuffStrip();
+  }
+
+  function openBag() {
+    if (screen !== 'play' || settingsOpen || shopOpen || fullMapOpen || dialogue.active || incomingCall) return;
+    audio.unlock();
+    audio.playClick();
+    bagOpen = true;
+    input.reset();
+    touchLayer.hidden = true;
+    setInteractPrompt(null);
+    renderBag();
+    bagModal.hidden = false;
+  }
+
+  function closeBag() {
+    if (!bagOpen) return;
+    audio.playClick();
+    bagOpen = false;
+    bagModal.hidden = true;
+    if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen && !mission.isPlayerControlLocked() && !dialogue.active) {
+      touchLayer.hidden = false;
+    }
+  }
+
+  let lastBuffKey = '';
+  function updateBuffStrip() {
+    if (screen !== 'play' || locationMode !== 'street') {
+      if (!hudBuffs.hidden) hudBuffs.hidden = true;
+      lastBuffKey = '';
+      return;
+    }
+    const timers = [
+      { item: TILL_CATALOG[0], sec: Math.ceil(bike.slushTimer) },
+      { item: TILL_CATALOG[1], sec: Math.ceil(bike.beersTimer) },
+      { item: TILL_CATALOG[2], sec: Math.ceil(bike.mealTimer) },
+      { item: TILL_CATALOG[3], sec: Math.ceil(bike.cigsTimer) },
+    ].filter((b) => b.sec > 0);
+
+    if (timers.length === 0) {
+      if (!hudBuffs.hidden) hudBuffs.hidden = true;
+      lastBuffKey = '';
+      return;
+    }
+    const key = timers.map((b) => `${b.item.id}:${b.sec}`).join('|');
+    if (key === lastBuffKey) return;
+    lastBuffKey = key;
+    hudBuffs.hidden = false;
+    hudBuffs.innerHTML = timers
+      .map(
+        (b) =>
+          `<span class="hud-buff-chip" style="border-color:${b.item.accent}"><img src="${EMBEDDED_ASSETS[b.item.iconKey] || ''}" alt="" /><span>${b.sec}s</span></span>`
+      )
+      .join('');
+  }
+
+  btnBag.addEventListener('click', openBag);
+  btnCloseBag.addEventListener('click', closeBag);
+  btnUseBagItem.addEventListener('click', useSelectedBagItem);
 
   input.onFirstInteraction = () => audio.unlock();
 
@@ -950,6 +1201,7 @@ async function boot() {
     saveData.activeBike = 'starter';
     saveData.ownedBikes = ['starter'];
     saveData.bikes = { starter: defaultBikeStats() };
+    saveData.bag = defaultBag();
     saveData.activeOutfit = 'royal_blue';
     saveData.ownedOutfits = ['royal_blue'];
     saveData.mission1Done = false;
@@ -963,12 +1215,16 @@ async function boot() {
     deliveryHud.hidden = true;
     bike.bikeModel = 'starter';
     bike.upgrades = defaultBikeStats();
-    bike.slushTimer = 0;
+    bike.clearBuffs();
     refreshRiderAppearance();
     writeSave(saveData);
     syncWalletUI();
+    syncBagUI();
+    updateBuffStrip();
     closeSettings();
     closeFullMap();
+    bagOpen = false;
+    bagModal.hidden = true;
     hideBannerImmediate();
     shopOpen = false;
     shopModal.hidden = true;
@@ -990,6 +1246,8 @@ async function boot() {
     cancelIncomingCall();
     closeSettings();
     closeFullMap();
+    bagOpen = false;
+    bagModal.hidden = true;
     hideBannerImmediate();
     hustle.cancel();
     delivery.cancel();
@@ -1004,7 +1262,7 @@ async function boot() {
     hud.hidden = false;
     touchLayer.hidden = true;
     mission.startFreshStory();
-    if (world.npcs[1]) world.npcs[1].hidden = false;
+    syncLeroyWorldPresence();
     view.x = 364;
     view.y = 92;
   });
@@ -1039,7 +1297,7 @@ async function boot() {
         view.x = 364;
         view.y = 92;
       }
-    } else if (!mission.isPlayerControlLocked() && !shopOpen && !fullMapOpen) {
+    } else if (!mission.isPlayerControlLocked() && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
     }
   });
@@ -1056,10 +1314,13 @@ async function boot() {
     hideBannerImmediate();
     fullMapOpen = false;
     fullmapModal.hidden = true;
+    bagOpen = false;
+    bagModal.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
     chaseHud.hidden = true;
     deliveryHud.hidden = true;
+    hudBuffs.hidden = true;
     titleScreen.hidden = false;
     hud.hidden = true;
     touchLayer.hidden = true;
@@ -1372,11 +1633,20 @@ async function boot() {
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'escape') {
+      if (bagOpen) { closeBag(); return; }
       if (fullMapOpen) { closeFullMap(); return; }
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
     }
     if (screen !== 'play' || settingsOpen || shopOpen) return;
+
+    if ((k === 'b' || k === 'i') && !dialogue.active && !fullMapOpen && !incomingCall) {
+      e.preventDefault();
+      if (bagOpen) closeBag();
+      else openBag();
+      return;
+    }
+    if (bagOpen) return;
 
     if (k === 'm' && locationMode === 'street' && !dialogue.active) {
       e.preventDefault();
@@ -1514,7 +1784,7 @@ async function boot() {
       chaseHud.hidden = true;
       deliveryHud.hidden = true;
 
-      if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen) {
+      if (!dialogue.active && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
         if (incomingCall) {
           setInteractPrompt('ANSWER', 'CALL');
         } else {
@@ -1535,6 +1805,7 @@ async function boot() {
       } else {
         setInteractPrompt(null);
       }
+      updateBuffStrip();
       return;
     }
 
@@ -1568,11 +1839,12 @@ async function boot() {
     }
 
     updateDeliveryHUD();
+    updateBuffStrip();
 
     // Strictly contextual Interact button: ONLY appears when tapping it will actually perform an action!
-    if (incomingCall && !dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen) {
+    if (incomingCall && !dialogue.active && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       setInteractPrompt('ANSWER', 'CALL');
-    } else if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
+    } else if (!dialogue.active && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
       const nearM2Drop = greenRun.getNearbyDrop(bike);
       const nearHustle = hustle.getNearbyAction(bike);
@@ -1633,6 +1905,7 @@ async function boot() {
 
   applySettings();
   syncWalletUI();
+  syncBagUI();
 
   let lastTime = performance.now();
   function frame(now) {
@@ -1640,12 +1913,12 @@ async function boot() {
     lastTime = now;
     const t = now / 1000;
 
-    if (bannerTimer > 0) {
+    if (bannerTimer > 0 && !bagOpen && !settingsOpen) {
       bannerTimer -= dt;
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
     }
 
-    if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+    if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       if (incomingCall) {
         incomingCall.timer -= dt;
         incomingCall.ringTick -= dt;
@@ -1722,7 +1995,7 @@ async function boot() {
             lines: LEROY_HOUSE_CALL_SCRIPT,
             finalLabel: 'GOT IT',
             onComplete: () => {
-              if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+              if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
                 touchLayer.hidden = false;
               }
               hudObjective.textContent = "Visit Leroy's House (L) on Bateson Rd";
@@ -1755,7 +2028,8 @@ async function boot() {
         if (toastTimer <= 0) toastEl.hidden = true;
       }
     } else {
-      if (locationMode === 'street') {
+      // Only roll ambient street traffic on the Title Screen; Bag/Settings/FullMap cleanly pause the whole world!
+      if (locationMode === 'street' && screen === 'title') {
         traffic.update(dt, bike, false);
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
       }
@@ -1778,7 +2052,7 @@ async function boot() {
           : isLeroy
             ? leroyHouse.draw(ctx, t, world)
             : interior.draw(ctx, t, world);
-      if (screen === 'play' && !shopOpen && !settingsOpen && !dialogue.active) {
+      if (screen === 'play' && !shopOpen && !bagOpen && !settingsOpen && !dialogue.active) {
         shopLabels.hidden = false;
         const rect = canvas.getBoundingClientRect();
         const sRect = stage.getBoundingClientRect();
@@ -1875,6 +2149,7 @@ async function boot() {
     ctx.imageSmoothingEnabled = false;
 
     world.drawGround(ctx, view);
+    let activeMarker = null;
     if (screen === 'play') {
       const extraTargets = hustle.active ? hustle.getActiveTargets() : greenRun.getActiveTargets();
       const nearestExtra =
@@ -1883,16 +2158,16 @@ async function boot() {
               Math.hypot(cur.x - bike.x, cur.y - bike.y) < Math.hypot(best.x - bike.x, best.y - bike.y) ? cur : best
             )
           : null;
-      const marker =
+      activeMarker =
         mission.getObjectiveMarker() ||
         delivery.getObjectiveMarker() ||
         (nearestExtra ? { x: nearestExtra.x, y: nearestExtra.y, color: nearestExtra.color } : null);
-      if (marker) world.drawObjectiveMarker(ctx, marker, t, bike);
+      if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     }
     world.drawNPCs(ctx);
     delivery.draw(ctx, textures, t, bike, world);
-    greenRun.drawWorld(ctx, t, textures);
-    hustle.drawWorld(ctx, t, textures);
+    greenRun.drawWorld(ctx, t, textures, activeMarker);
+    hustle.drawWorld(ctx, t, textures, activeMarker);
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);

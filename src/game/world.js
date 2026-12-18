@@ -160,7 +160,7 @@ export class World {
     // Story NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
     this.npcs = [
       { role: 0, x: 130, y: 72, heading: Math.PI / 2, stride: 0, walking: false },
-      { role: 1, x: 304, y: 74, heading: Math.PI * 0.42, stride: 0, walking: false },
+      { role: 1, x: 526, y: 400, heading: -Math.PI / 2, stride: 0, walking: false, hidden: true },
       { role: 2, x: 468, y: 78, heading: 0, stride: 0, walking: true, minX: 410, maxX: 610, dir: 1 },
     ];
 
@@ -1437,7 +1437,7 @@ export class World {
   }
 
   // Dedicated 3/4 top-down RPG walking sprite for all 4 building interiors (silky 8-frame loop, zero jitter!)
-  drawRiderIndoors(ctx, x, y, heading, stride, walking) {
+  drawRiderIndoors(ctx, x, y, heading, stride, walking, scale = 1) {
     const sheet = this.styledIndoorWalk || this.t.riderIndoorWalk;
     if (!sheet) {
       this.drawRiderOnFoot(ctx, x, y, heading, stride, walking);
@@ -1459,14 +1459,15 @@ export class World {
     const frames = 8;
     const cell = 48;
     const frame = walking ? Math.floor(stride * 0.24) % frames : 0;
-    // Scale to match Leroy & Counter Bloke eye-to-eye inside 384x216 interiors
-    const drawSize = 42;
+    // Scale cleanly per room zoom (1.0x One Plop/Lock-Up, 1.18x Cluck Off, 1.28x Leroy's House)
+    const drawSize = Math.round(42 * scale);
+    const footOffset = Math.round(37 * scale);
 
     ctx.save();
     // Grounded soft floor shadow right beneath trainers
     ctx.fillStyle = 'rgba(8, 10, 14, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(px, py + 3, 7.5, 3.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py + Math.round(3 * scale), 7.5 * scale, 3.4 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Anchor trainers cleanly at player floor coordinate (px, py)
@@ -1477,7 +1478,7 @@ export class World {
       cell,
       cell,
       Math.round(px - drawSize / 2),
-      Math.round(py - 37),
+      Math.round(py - footOffset),
       drawSize,
       drawSize
     );

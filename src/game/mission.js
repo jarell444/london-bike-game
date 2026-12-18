@@ -105,11 +105,12 @@ export class MissionManager {
     this.bike.reset(364, 80);
     this.bike.angle = Math.PI;
 
-    // Reset NPCs to starting spots
+    // Keep Leroy off-street while he phones you from across town; he meets you on Mews Backstreet later!
     const leroy = this.world.npcs[1];
-    leroy.x = LEROY_STATION_SPOT.x;
-    leroy.y = LEROY_STATION_SPOT.y;
-    leroy.heading = Math.PI * 0.42;
+    leroy.x = LEROY_MEET_SPOT.x;
+    leroy.y = LEROY_MEET_SPOT.y;
+    leroy.heading = -Math.PI / 2;
+    leroy.hidden = true;
 
     const robe = this.world.npcs[2];
     robe.x = 490;
@@ -144,6 +145,7 @@ export class MissionManager {
     leroy.x = LEROY_MEET_SPOT.x;
     leroy.y = LEROY_MEET_SPOT.y;
     leroy.heading = -Math.PI / 2;
+    leroy.hidden = false;
 
     this.cb.onObjective(`Snatch the phone from the bloke in slippers · £${this.payout}`);
     this.cb.onToast('Spot the red dressing gown on the High Street and snatch his phone!', 3.2);
@@ -222,6 +224,7 @@ export class MissionManager {
         leroy.x = LEROY_MEET_SPOT.x;
         leroy.y = LEROY_MEET_SPOT.y;
         leroy.heading = -Math.PI / 2;
+        leroy.hidden = false;
 
         this.state = 'snatch_target';
         this.cb.onUnlockInput();
@@ -413,12 +416,13 @@ export class MissionManager {
     }
 
     // Escape meter logic: breaking line-of-sight + building distance fills it fast!
+    const cigsMul = (this.bike.cigsTimer || 0) > 0 ? 1.5 : 1.0;
     if (!this.hasLOS && dist > 115) {
-      this.escapeProgress += 26 * dt;
+      this.escapeProgress += 26 * cigsMul * dt;
     } else if (!this.hasLOS) {
-      this.escapeProgress += 15 * dt;
+      this.escapeProgress += 15 * cigsMul * dt;
     } else if (dist > 225) {
-      this.escapeProgress += 14 * dt;
+      this.escapeProgress += 14 * cigsMul * dt;
     } else if (dist < 135) {
       this.escapeProgress = Math.max(0, this.escapeProgress - 13 * dt);
     }

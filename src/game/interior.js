@@ -37,13 +37,54 @@ export const UPGRADE_CATALOG = [
     stepPct: 5,
     desc: '+5% sharper cornering & wet-tarmac drift control per level.',
   },
+];
+
+export const BAG_MAX_PER_ITEM = 5;
+
+export const TILL_CATALOG = [
   {
     id: 'slush',
-    name: 'Blue Slush Energy Can',
-    price: 50,
-    badge: 'CONSUMABLE',
-    desc: 'Instant full E-Boost + 45s sugar-rush speed kick outside.',
-    consumable: true,
+    name: 'Blue Raspberry Slush',
+    shortName: 'Blue Slush',
+    price: 25,
+    duration: 45,
+    buffName: 'SUGAR RUSH',
+    accent: '#38bdf8',
+    iconKey: 'itemSlush',
+    desc: 'Instant full E-Boost + 12% top speed & 35% faster boost recharge for 45 seconds.',
+  },
+  {
+    id: 'beers',
+    name: '4-Pack of Tinnies',
+    shortName: '4-Pack Beers',
+    price: 40,
+    duration: 60,
+    buffName: 'DUTCH COURAGE',
+    accent: '#4de0b8',
+    iconKey: 'itemBeers',
+    desc: 'Double near-miss cash payouts (£10) & a wider near-miss window (plus a cheeky swagger) for 60 seconds.',
+  },
+  {
+    id: 'meal',
+    name: 'Microwave Curry',
+    shortName: 'Ding Curry',
+    price: 55,
+    duration: 90,
+    buffName: 'PROPER FUEL',
+    accent: '#ff9d3b',
+    iconKey: 'itemMeal',
+    desc: 'Half-speed E-Boost drain & softened traffic/wall bump slowdown for a full 90 seconds.',
+  },
+  {
+    id: 'cigs',
+    name: '20 Deck Cigarettes',
+    shortName: '20 Deck',
+    price: 75,
+    duration: 60,
+    buffName: 'COOL HEAD',
+    accent: '#f05a5a',
+    iconKey: 'itemCigs',
+    desc: 'Shake off pursuers 50% faster during chases, plus sharper cornering & wet grip for 60 seconds.',
   },
 ];
 

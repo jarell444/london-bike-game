@@ -160,7 +160,8 @@ export class CluckOffInterior {
       this.player.y,
       this.player.heading,
       this.player.stride,
-      this.player.walking
+      this.player.walking,
+      1.18
     );
 
     ctx.restore();

@@ -22,6 +22,10 @@ export class BikePhysics {
       tyres: 0,
     };
     this.slushTimer = 0;
+    this.cigsTimer = 0;
+    this.beersTimer = 0;
+    this.mealTimer = 0;
+    this.swayPhase = 0;
     this.reset(startX, startY);
     this.steeringMode = 'direct'; // 'direct' | 'steer'
   }
@@ -43,8 +47,18 @@ export class BikePhysics {
     this.radius = 8.5;
   }
 
+  clearBuffs() {
+    this.slushTimer = 0;
+    this.cigsTimer = 0;
+    this.beersTimer = 0;
+    this.mealTimer = 0;
+  }
+
   update(dt, input, world, callbacks = {}) {
     if (this.slushTimer > 0) this.slushTimer = Math.max(0, this.slushTimer - dt);
+    if (this.cigsTimer > 0) this.cigsTimer = Math.max(0, this.cigsTimer - dt);
+    if (this.beersTimer > 0) this.beersTimer = Math.max(0, this.beersTimer - dt);
+    if (this.mealTimer > 0) this.mealTimer = Math.max(0, this.mealTimer - dt);
 
     const modelBonus = BIKE_MODEL_BONUSES[this.bikeModel] || BIKE_MODEL_BONUSES.starter;
     const motorLvl = Number(this.upgrades.motor) || 0;
@@ -60,8 +74,11 @@ export class BikePhysics {
     const maxBoost = 162 * motorMul * slushMul;
 
     // Each battery level gives +5% longer boost duration & +5% faster recharge
-    const drainRate = 0.42 / batteryMul;
-    const rechargeRate = 0.22 * batteryMul;
+    // Microwave Meal halves boost drain; Blue Slush speeds recharge by 35%
+    const mealDrainMul = this.mealTimer > 0 ? 0.5 : 1.0;
+    const slushRechargeMul = this.slushTimer > 0 ? 1.35 : 1.0;
+    const drainRate = (0.42 / batteryMul) * mealDrainMul;
+    const rechargeRate = 0.22 * batteryMul * slushRechargeMul;
 
     // E-bike boost battery logic
     const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
@@ -86,7 +103,15 @@ export class BikePhysics {
     let latVel = this.vx * rightX + this.vy * rightY;
 
     const handbrake = input.drift && Math.abs(fwdVel) > 28;
+    const cigsTurnMul = this.cigsTimer > 0 ? 1.22 : 1.0;
     let steerStrength = 0;
+
+    // Gentle fun tipsy sway while Dutch Courage (4-Pack of Tinnies) is active
+    if (this.beersTimer > 0 && Math.abs(fwdVel) > 22) {
+      this.swayPhase += dt * 3.6;
+      const sway = Math.sin(this.swayPhase) * 0.24 * dt;
+      this.angle = wrapAngle(this.angle + sway);
+    }
 
     if (this.steeringMode === 'direct') {
       if (input.mag > 0.08) {
@@ -95,7 +120,7 @@ export class BikePhysics {
         steerStrength = Math.abs(diff) / Math.PI;
 
         // Snappier turning at low/medium speed, smooth carving at top speed
-        const baseTurn = handbrake ? 9.5 : 7.6;
+        const baseTurn = (handbrake ? 9.5 : 7.6) * cigsTurnMul;
         const speedFactor = 1 - Math.min(0.32, Math.abs(fwdVel) / 260);
         const maxStep = baseTurn * speedFactor * dt;
         const delta = Math.max(-maxStep, Math.min(maxStep, diff));
@@ -130,7 +155,7 @@ export class BikePhysics {
       steerStrength = Math.abs(steer);
 
       if (Math.abs(steer) > 0.05) {
-        const turnRate = (handbrake ? 5.6 : 4.2) * (0.45 + Math.min(1, Math.abs(fwdVel) / 60) * 0.55);
+        const turnRate = (handbrake ? 5.6 : 4.2) * cigsTurnMul * (0.45 + Math.min(1, Math.abs(fwdVel) / 60) * 0.55);
         const dir = fwdVel >= -4 ? 1 : -1;
         this.angle = wrapAngle(this.angle + steer * turnRate * dir * dt);
 
@@ -157,9 +182,9 @@ export class BikePhysics {
       }
     }
 
-    // Wet London tarmac lateral grip (+5% per tyres upgrade level + bike model grip)
+    // Wet London tarmac lateral grip (+5% per tyres upgrade level + bike model grip + Cool Head)
     const tyreLvl = Number(this.upgrades.tyres) || 0;
-    const tyreBonus = modelBonus.grip * (1 + tyreLvl * 0.05);
+    const tyreBonus = modelBonus.grip * (1 + tyreLvl * 0.05) * (this.cigsTimer > 0 ? 1.15 : 1.0);
     const lateralGrip = (handbrake ? 2.4 : 8.5) * tyreBonus;
     latVel *= Math.exp(-lateralGrip * dt);
 
@@ -186,12 +211,13 @@ export class BikePhysics {
       const vn = this.vx * hit.nx + this.vy * hit.ny;
       if (vn < 0) {
         const impact = Math.abs(vn);
+        const keep = this.mealTimer > 0 ? 0.95 : 0.88;
         this.vx -= hit.nx * vn * 1.15;
         this.vy -= hit.ny * vn * 1.15;
-        this.vx *= 0.88;
-        this.vy *= 0.88;
+        this.vx *= keep;
+        this.vy *= keep;
         if (impact > 34 && callbacks.onWallBump) {
-          callbacks.onWallBump(Math.min(1, impact / 120));
+          callbacks.onWallBump(Math.min(1, impact / 120) * (this.mealTimer > 0 ? 0.6 : 1));
         }
       }
     }
