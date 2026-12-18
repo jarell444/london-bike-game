@@ -40,6 +40,7 @@ const TEXTURE_FILES = [
   'kebabVan.png',
   'estateConcrete.png',
   'estatePath.png',
+  'estateBollard.png',
   'swingSet.png',
   'forecourtConcrete.png',
   'carparkTarmac.png',

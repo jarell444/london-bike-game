@@ -122,8 +122,8 @@ const SOUTH_INNER_LOOP = [
 const BRIDGE_LOOP = [
   { x: 674, y: 170 },
   { x: 86, y: 170 },
-  { x: 86, y: 794 },
-  { x: 674, y: 794 },
+  { x: 86, y: 749 },
+  { x: 674, y: 749 },
 ];
 
 // West Bridges Clockwise Loop (Bateson Rd E -> West Bridge S -> South Embankment W -> West Link Bridge N)

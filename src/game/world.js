@@ -252,9 +252,9 @@ export class World {
       { x: -380, y: 242, r: 24 },
       { x: -558, y: 358, r: 23 },
       { x: -382, y: 358, r: 21 },
-      // Moorfields Estate Courtyard trees
-      { x: -482, y: 1006, r: 20 },
-      { x: -340, y: 1128, r: 21 },
+      // Moorfields Estate Courtyard trees (positioned cleanly on open lawn clear of the 4-storey flat walls!)
+      { x: -454, y: 1016, r: 17 },
+      { x: -458, y: 1112, r: 17 },
     ];
 
     // Story NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
@@ -1051,18 +1051,20 @@ export class World {
     ctx.fillRect(-430, 1088, 1, 230);
     ctx.fillRect(-391, 1088, 1, 230);
 
-    // Subtle entrance bollards at the 4 courtyard mouths (cars blocked, bikes zip straight through!)
+    // Textured London cast-iron street bollards at the 4 courtyard mouths (cars blocked, bikes zip straight through!)
     const mouthBollards = [
-      [-836, 1052], [-836, 1082],
-      [14, 1052], [14, 1082],
-      [-426, 824], [-396, 824],
-      [-426, 1312], [-396, 1312],
+      [-835, 1054], [-835, 1082],
+      [13, 1054], [13, 1082],
+      [-424, 826], [-396, 826],
+      [-424, 1310], [-396, 1310],
     ];
     for (const [bx, by] of mouthBollards) {
-      ctx.fillStyle = '#181e26';
-      ctx.fillRect(bx, by, 4, 5);
-      ctx.fillStyle = '#f6c445';
-      ctx.fillRect(bx + 1, by + 1, 2, 2);
+      if (this.t.estateBollard) {
+        ctx.drawImage(this.t.estateBollard, bx - 5, by - 6, 10, 11);
+      } else {
+        ctx.fillStyle = '#181e26';
+        ctx.fillRect(bx - 2, by - 2, 4, 5);
+      }
     }
 
     // Painted estate resident parking bay lines
@@ -1072,13 +1074,13 @@ export class World {
       ctx.strokeRect(bx, 1006, 40, 28);
     }
 
-    // Two Estate Courtyard benches & decorative playground swing set on the empty NE grass patch!
+    // Two Estate Courtyard benches & weathered galvanised playground swing set on the open NE grass patch!
     if (this.t.parkBench) {
       ctx.drawImage(this.t.parkBench, -498, 1024, 30, 15);
-      ctx.drawImage(this.t.parkBench, -356, 1098, 30, 15);
+      ctx.drawImage(this.t.parkBench, -376, 1098, 30, 15);
     }
     if (this.t.swingSet) {
-      ctx.drawImage(this.t.swingSet, -378, 992, 58, 36);
+      ctx.drawImage(this.t.swingSet, -384, 998, 58, 36);
     }
 
     // Glowing welcome mat outside NICER LOCAL on Block D (x: -185, y: 1262)
@@ -1549,6 +1551,50 @@ export class World {
       ctx.fillRect(b.x + sh, b.y + sh + 2, b.w, b.h);
     }
 
+    // Pass 1B: Park & Estate oak tree canopies (drawn ABOVE riders/cars so you ride underneath,
+    // and BEFORE 3D building walls & rooftops so no tree can ever clip above a building roof!)
+    const treeAngles = [0, 1.4, 2.7, 4.1];
+    for (let i = 0; i < this.parkTrees.length; i++) {
+      const tr = this.parkTrees[i];
+      if (
+        tr.x > view.x + ctx.canvas.width / 2 + 56 ||
+        tr.x < view.x - ctx.canvas.width / 2 - 56 ||
+        tr.y > view.y + ctx.canvas.height / 2 + 56 ||
+        tr.y < view.y - ctx.canvas.height / 2 - 56
+      ) {
+        continue;
+      }
+      const tox = (tr.x - view.x) * 0.06;
+      const toy = (tr.y - view.y) * 0.06 - 7;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(8, 12, 16, 0.42)';
+      ctx.beginPath();
+      ctx.arc(tr.x + 5, tr.y + 6, tr.r * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Trunk peeking under canopy
+      ctx.fillStyle = '#3b291f';
+      ctx.fillRect(tr.x - 3, tr.y - 3, 6, 6);
+
+      // Rich pixel-art oak tree canopy sprite
+      const tx = Math.round(tr.x + tox);
+      const ty = Math.round(tr.y + toy);
+      const size = Math.round(tr.r * 2.5);
+      if (this.t.parkTree) {
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(treeAngles[i % treeAngles.length]);
+        ctx.drawImage(this.t.parkTree, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#2f4c2b';
+        ctx.beginPath();
+        ctx.arc(tx, ty, tr.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     let stationOffset = null;
 
     // Pass 2A: ALL Extruded 3D Walls FIRST (farthest-to-nearest from camera)
@@ -1695,49 +1741,6 @@ export class World {
       const cx = Math.round(294 + stationOffset.ox * 0.75);
       const cy = Math.round(14 + stationOffset.oy * 0.65);
       ctx.drawImage(this.t.glassCanopy, cx, cy, 140, 56);
-    }
-
-    // Pass 3: Bateson Park pixel-art oak tree canopies (with subtle 3D parallax!)
-    const treeAngles = [0, 1.4, 2.7, 4.1];
-    for (let i = 0; i < this.parkTrees.length; i++) {
-      const tr = this.parkTrees[i];
-      if (
-        tr.x > view.x + ctx.canvas.width / 2 + 56 ||
-        tr.x < view.x - ctx.canvas.width / 2 - 56 ||
-        tr.y > view.y + ctx.canvas.height / 2 + 56 ||
-        tr.y < view.y - ctx.canvas.height / 2 - 56
-      ) {
-        continue;
-      }
-      const tox = (tr.x - view.x) * 0.06;
-      const toy = (tr.y - view.y) * 0.06 - 7;
-
-      // Ground shadow
-      ctx.fillStyle = 'rgba(8, 12, 16, 0.42)';
-      ctx.beginPath();
-      ctx.arc(tr.x + 5, tr.y + 6, tr.r * 0.96, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Trunk peeking under canopy
-      ctx.fillStyle = '#3b291f';
-      ctx.fillRect(tr.x - 3, tr.y - 3, 6, 6);
-
-      // Rich pixel-art oak tree canopy sprite
-      const tx = Math.round(tr.x + tox);
-      const ty = Math.round(tr.y + toy);
-      const size = Math.round(tr.r * 2.5);
-      if (this.t.parkTree) {
-        ctx.save();
-        ctx.translate(tx, ty);
-        ctx.rotate(treeAngles[i % treeAngles.length]);
-        ctx.drawImage(this.t.parkTree, -size / 2, -size / 2, size, size);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#2f4c2b';
-        ctx.beginPath();
-        ctx.arc(tx, ty, tr.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
     // Pass 4: Elevated Bossman Fuels 24H Petrol Forecourt Canopy (fades softly when you ride right underneath!)
