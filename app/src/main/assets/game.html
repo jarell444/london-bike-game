@@ -1283,6 +1283,16 @@ input[type="range"] {
   color: #ff7b7b;
 }
 
+#food-meter:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font: bold 10px monospace;
+}
+#food-meter .chase-track { flex: 1; margin: 0; }
+#food-fill { height: 100%; transition: width 0.15s; }
+
 .delivery-fill {
   height: 100%;
   width: 100%;
@@ -2026,6 +2036,10 @@ input[type="range"] {
         <span id="delivery-time" class="delivery-time">0:32</span>
       </div>
       <div class="chase-track"><div id="delivery-fill" class="delivery-fill"></div></div>
+      <div id="food-meter" hidden>
+        <span>FOOD <b id="food-value">100%</b></span>
+        <div class="chase-track"><div id="food-fill"></div></div>
+      </div>
     </div>
 
     <!-- Top-Center Slide-Down Mission / Delivery Notification -->
@@ -5835,6 +5849,8 @@ class TrafficManager {
           bike.x += wx;
           bike.y += wy;
           const len = Math.hypot(wx, wy) || 1;
+          const closing = ((v.speed * rCos - bike.vx) * wx + (v.speed * rSin - bike.vy) * wy) / len;
+          const impact = Math.max(0, closing / 120) * (mealOn ? 0.6 : 1);
           const keepMul = mealOn ? 0.8 : 0.55;
           bike.vx = (wx / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
           bike.vy = (wy / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
@@ -5843,7 +5859,7 @@ class TrafficManager {
             v.hornCooldown = 2.2;
             if (callbacks.onHorn) callbacks.onHorn();
           }
-          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.45 : 0.85);
+          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.45 : 0.85, impact);
         } else if (inCloseZone && v.nearMissCooldown <= 0 && bike.speed > (beersOn ? 68 : 78)) {
           // Arm candidate while closely passing at speed — do NOT pay out yet!
           v.nearMissCandidate = true;
@@ -6280,7 +6296,7 @@ class PoliceManager {
     const targetHeat = Math.max(
       prevHeat,
       Math.min(3, minHeat),
-      prevHeat > 0 && this.crimeCooldown <= 0 ? Math.min(3, prevHeat + 1) : 0
+      !callbacks.handover && prevHeat > 0 && this.crimeCooldown <= 0 ? Math.min(3, prevHeat + 1) : 0
     );
     // Phone snatch directly witnessed by a patrol bumps straight to 2 stars
     const finalHeat =
@@ -6524,11 +6540,13 @@ class PoliceManager {
           bike.y += wy;
           const len = Math.hypot(wx, wy) || 1;
           const mealOn = (bike.mealTimer || 0) > 0;
+          const closing = ((u.speed * rc - bike.vx) * wx + (u.speed * rs - bike.vy) * wy) / len;
+          const impact = Math.max(0, closing / 120) * (mealOn ? 0.6 : 1);
           const keepMul = mealOn ? 0.8 : 0.58;
           bike.vx = (wx / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
           bike.vy = (wy / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
 
-          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.5 : 0.9);
+          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.5 : 0.9, impact);
           if (enabled && this.bumpCooldown <= 0) {
             this.bumpCooldown = 4.0;
             this.reportCrime('RAMMED POLICE UNIT!', Math.min(3, this.heat + 1), false, bike, {
@@ -7491,9 +7509,11 @@ class LockupInterior {
 
     // Walkable obstacle boxes matching lockupInterior.png (384x216)
     this.colliders = [
-      { x: 40, y: 18, w: 120, h: 66 },  // Locker, clothes rail & leaning mirror (top-left)
+      { x: 40, y: 18, w: 120, h: 56 },  // Locker, clothes rail & leaning mirror (top-left)
       { x: 182, y: 18, w: 158, h: 72 }, // E-bike charging bays & tool workbench (top-right)
-      { x: 38, y: 94, w: 94, h: 70 },   // Mini-fridge, worn leather sofa & crate table (bottom-left)
+      { x: 39, y: 102, w: 20, h: 28 },  // Fridge
+      { x: 60, y: 111, w: 59, h: 19 },  // Sofa seat
+      { x: 68, y: 136, w: 62, h: 24 },  // Crate table
       { x: 146, y: 144, w: 96, h: 24 }, // Corrugated roller-shutter interior housing (bottom-center)
     ];
 
@@ -7615,6 +7635,9 @@ class LockupInterior {
       this.player.walking
     );
 
+    if (p.y < 111 && this.t.lockupInterior) {
+      ctx.drawImage(this.t.lockupInterior, 60, 98, 59, 13, 60, 98, 59, 13);
+    }
     ctx.restore();
 
     const toNorm = (zx, zy) => ({
@@ -7622,7 +7645,7 @@ class LockupInterior {
       ny: (oy + (zy - 14) * fitScale) / ch,
     });
     return {
-      wardrobe: { ...toNorm(this.zones.wardrobe.x, this.zones.wardrobe.y), active: nearWardrobe },
+      wardrobe: { ...toNorm(this.zones.wardrobe.x, this.zones.wardrobe.y - 30), active: nearWardrobe },
       bikes: { ...toNorm(this.zones.bikes.x, this.zones.bikes.y), active: nearBikes },
       exit: { ...toNorm(this.zones.exit.x, this.zones.exit.y), active: nearExit },
     };
@@ -7681,14 +7704,14 @@ function pickDestinations(origin, spots, count = 1, random = Math.random) {
   return selected;
 }
 
-// Allow for right-angle streets at roughly half starter cruising speed, plus stops.
+// Allow for right-angle streets at roughly 65% of starter cruising speed, plus stops.
 function routeSeconds(origin, stops) {
   let distance = 0;
   for (const stop of stops) {
     distance += Math.abs(stop.x - origin.x) + Math.abs(stop.y - origin.y);
     origin = stop;
   }
-  return Math.ceil(distance / 52) + 8 * stops.length;
+  return Math.ceil(distance / 73) + 5 * stops.length;
 }
 
 
@@ -7923,7 +7946,7 @@ class DeliveryManager {
     // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.max(Math.round(24 + distNorm * 30), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
+    const timeLimit = Math.max(Math.round(16 + distNorm * 22), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
 
     this.active = {
       spot,
@@ -7932,6 +7955,8 @@ class DeliveryManager {
       maxTip,
       timeLimit,
       timeLeft: timeLimit,
+      condition: 100,
+      damageCooldown: 0,
       elapsed: 0,
     };
     return this.active;
@@ -7944,6 +7969,7 @@ class DeliveryManager {
 
   update(dt) {
     if (this.active) {
+      this.active.damageCooldown = Math.max(0, this.active.damageCooldown - dt);
       this.active.elapsed += dt;
       this.active.timeLeft = Math.max(0, this.active.timeLeft - dt);
     }
@@ -7960,13 +7986,25 @@ class DeliveryManager {
     return Math.hypot(bike.x - this.active.spot.x, bike.y - this.active.spot.y) < 38;
   }
 
+  damageFood(impact) {
+    const job = this.active;
+    if (!job || job.damageCooldown > 0 || impact < 0.35) return null;
+    const loss = impact >= 0.9 ? 40 : impact >= 0.65 ? 25 : 10;
+    job.condition = Math.max(0, job.condition - loss);
+    job.damageCooldown = 0.85;
+    if (!job.condition) this.cancel();
+    return { condition: job.condition, loss };
+  }
+
   completeDelivery() {
     if (!this.active) return null;
     const job = this.active;
     const speedRatio = job.timeLimit > 0 ? Math.max(0, Math.min(1, job.timeLeft / job.timeLimit)) : 0;
-    const tip = Math.round(speedRatio * job.maxTip);
-    const total = Math.max(50, Math.min(150, job.basePay + tip));
     const onTime = job.timeLeft > 0;
+    const fraction = job.condition / 100;
+    const tip = Math.round(speedRatio * job.maxTip);
+    const gross = onTime ? Math.min(150, job.basePay + tip) : job.basePay / 2;
+    const total = Math.round(gross * fraction);
 
     // Trigger short customer animation walking back through their front door!
     this.entering = {
@@ -7984,7 +8022,8 @@ class DeliveryManager {
     return {
       total,
       basePay: job.basePay,
-      tip: total - job.basePay,
+      tip: onTime ? total - Math.round(job.basePay * fraction) : 0,
+      condition: job.condition,
       spotName: job.spot.name,
       onTime,
     };
@@ -8357,6 +8396,7 @@ class GreenRunMission {
   }
 
   startDrops() {
+    this.witnessed = false;
     this.status = 'active_drops';
     this.cashHeld = 0;
     this.drops = [
@@ -8654,7 +8694,7 @@ class LeroyHustleManager {
     // stash_sweep
     const picks = pickDestinations(LEROY_DOOR_OUTSIDE, STASH_SPOTS, 2);
     // Either envelope can be collected first. The return trip is untimed.
-    const timeLimit = Math.max(62, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
+    const timeLimit = Math.max(42, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
       routeSeconds(LEROY_DOOR_OUTSIDE, [...picks].reverse()));
     const pay = 185 + Math.floor(Math.random() * 76); // £185–£260
     this.active = {
@@ -8684,7 +8724,7 @@ class LeroyHustleManager {
     let subtitle = '';
 
     if (job.type === 'bag_run') {
-      bonus = job.elapsed < 38 ? 40 : job.elapsed < 56 ? 20 : 0;
+      bonus = job.elapsed < 26 ? 40 : job.elapsed < 40 ? 20 : 0;
       total = job.basePay + bonus;
       subtitle = bonus > 0 ? `+£${total} (+£${bonus} FAST RUN)` : `+£${total} · BAG RUN`;
     } else if (job.type === 'phone_snatch') {
@@ -8694,7 +8734,9 @@ class LeroyHustleManager {
     }
 
     const lines = {
-      bag_run: `Clean drops, every quid accounted for. Here's your £${total} cut — pop back whenever you want another earner.`,
+      bag_run: job.witnessed
+        ? `My buyer had to leg it past the Old Bill! Here's your £${total}. Next time, have a look round first, yeah?`
+        : `Clean drops, every quid accounted for. Here's your £${total} cut — pop back whenever you want another earner.`,
       phone_snatch: `Mint condition, not even a cracked screen! Here's £${total} straight in your hand, lad.`,
       stash_sweep: `Both envelopes safe and dry. Proper rapid that — here's your £${total} share.`,
     };
@@ -8796,7 +8838,7 @@ class LeroyHustleManager {
       } else {
         callbacks.onBanner('BAG DROPPED', '1 DROP LEFT', 2.4, { slim: true, sfx: 'delivery' });
       }
-      if (callbacks.onCrime) callbacks.onCrime('bag_drop');
+      if (callbacks.onCrime?.('bag_drop', act.target)) j.witnessed = true;
       callbacks.onObjective(this.getObjectiveText());
       return true;
     }
@@ -10193,6 +10235,9 @@ async function boot() {
   const deliveryHud = document.getElementById('delivery-hud');
   const deliveryDest = document.getElementById('delivery-dest');
   const deliveryTime = document.getElementById('delivery-time');
+  const foodMeter = document.getElementById('food-meter');
+  const foodValue = document.getElementById('food-value');
+  const foodFill = document.getElementById('food-fill');
   const deliveryFill = document.getElementById('delivery-fill');
   const touchLayer = document.getElementById('touch-layer');
   const toastEl = document.getElementById('toast');
@@ -11188,6 +11233,7 @@ async function boot() {
     greenRun.syncFromSave(saveData);
     hustle.cancel();
     police.reset();
+    fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
     mission.wallet = 0;
     delivery.cancel();
@@ -11232,6 +11278,7 @@ async function boot() {
     hideBannerImmediate();
     hustle.cancel();
     police.reset();
+    fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
     policeHud.hidden = true;
     stage.classList.remove('has-police-hud');
@@ -11443,7 +11490,10 @@ async function boot() {
           touchLayer.hidden = true;
           setInteractPrompt(null);
           dialogue.start(
-            LEROY_M2_PAYOUT_SCRIPT,
+            greenRun.witnessed ? [
+              { ...LEROY_M2_PAYOUT_SCRIPT[0], text: "You had the feds watching my buyer, mate. He's still running! At least you've brought the full five-fifty." },
+              LEROY_M2_PAYOUT_SCRIPT[1],
+            ] : LEROY_M2_PAYOUT_SCRIPT,
             () => {
               const { payout } = greenRun.completeAtLeroy();
               mission.wallet += payout;
@@ -11532,6 +11582,13 @@ async function boot() {
       return false;
     }
 
+    const nearM2Drop = greenRun.getNearbyDrop(bike);
+    if (police.heat && police.spotted &&
+        (hustle.getNearbyAction(bike)?.kind === 'bag_drop' || (nearM2Drop && bike.speed < 48))) {
+      showToast("Buyer spooked! Lose the feds before you drop off.", 2.6);
+      return true;
+    }
+
     // Active Repeatable Leroy Side Hustle outdoor action (Bag Drop / Phone Snatch / Stash Grab)
     if (
       hustle.triggerAction(bike, {
@@ -11539,14 +11596,13 @@ async function boot() {
         onToast: (msg, sec) => showToast(msg, sec),
         onObjective: (txt) => { hudObjective.textContent = txt; },
         onShake: (amt) => { shake = Math.max(shake, amt); },
-        onCrime: (kind) => handlePoliceCrime(kind),
+        onCrime: handlePoliceCrime,
       })
     ) {
       return true;
     }
 
     // Active Mission 2 weed drop-off to customer
-    const nearM2Drop = greenRun.getNearbyDrop(bike);
     if (nearM2Drop && bike.speed < 48) {
       input.reset();
       touchLayer.hidden = true;
@@ -11567,7 +11623,7 @@ async function boot() {
               showBanner('ALL DROPPED', `RETURN £${res.cashHeld} TO LEROY`, 3.0, { slim: true, sfx: 'delivery' });
               showToast("All cash collected! Head back to Leroy's House (L) on Bateson Rd.", 3.6);
             }
-            handlePoliceCrime('bag_drop');
+            if (handlePoliceCrime('bag_drop', res.drop)) greenRun.witnessed = true;
           }
         },
         'HAND OVER'
@@ -11583,7 +11639,8 @@ async function boot() {
         syncWalletUI();
         persistProgress();
         const tipPart = res.tip > 0 ? ` (+£${res.tip} TIP)` : '';
-        showBanner('DELIVERED', `+£${res.total}${tipPart}`, 2.8, { slim: true, sfx: 'delivery' });
+        const quality = res.condition < 100 ? ` · ${res.condition}% INTACT` : '';
+        showBanner(res.onTime ? 'DELIVERED' : 'LATE · HALF PAY', `+£${res.total}${tipPart}${quality}`, 2.8, { slim: true, sfx: 'delivery' });
         hudObjective.textContent =
           greenRun.status === 'invite_open'
             ? "Visit Leroy's House (L) on Bateson Rd"
@@ -11723,7 +11780,27 @@ async function boot() {
     );
   }
 
+  function damageOrder(impact) {
+    const damage = delivery.damageFood(impact);
+    if (!damage) return;
+    if (!damage.condition) {
+      deliveryHud.hidden = true;
+      showBanner('DELIVERY FAILED', 'ORDER DESTROYED · £0', 3, { slim: true, sfx: 'none' });
+      hudObjective.textContent = 'Return to Cluck Off for another order';
+    } else {
+      const warning = damage.loss >= 25 ? 'Mate, the chips are everywhere!' : "Easy! You're spilling the drinks!";
+      showToast(`${warning} −${damage.loss}%`, 2);
+    }
+  }
+
   function updateDeliveryHUD() {
+    foodMeter.hidden = !delivery.active;
+    if (delivery.active) {
+      const pct = delivery.active.condition;
+      foodValue.textContent = `${pct}%`;
+      foodFill.style.width = `${pct}%`;
+      foodFill.style.background = pct > 60 ? '#4de0a0' : pct > 30 ? '#f6c445' : '#ff6060';
+    }
     if (delivery.active && locationMode === 'street' && mission.state !== 'chase' && !hustle.isChasing()) {
       deliveryHud.hidden = false;
       deliveryDest.textContent = delivery.active.spot.name;
@@ -11795,18 +11872,58 @@ async function boot() {
               ? 'Free Ride · Leroy Hustles / Cluck Off / One Plop'
               : 'Free Ride · Cluck Off / One Plop / Lock-Up';
       },
-      onBump: (intensity) => {
+      onBump: (intensity, impact) => {
+        damageOrder(impact);
         audio.playWallBump(intensity);
         shake = Math.max(shake, intensity * 5.2);
       },
     };
   }
 
-  function handlePoliceCrime(kind) {
+  const fleeingBuyers = [];
+
+  function fleeFromDrop(drop) {
+    // Pick an unobstructed escape path, preferring the direction away from the bike.
+    const away = Math.atan2(drop.y - bike.y, drop.x - bike.x);
+    let best = 0;
+    let heading = away;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const angle = away + turn * Math.PI / 4;
+      let distance = 0;
+      for (let r = 4; r <= 96; r += 4) {
+        if (world.resolveCircle(drop.x + r * Math.cos(angle), drop.y + r * Math.sin(angle), 5).collided) break;
+        distance = r;
+      }
+      if (distance > best) { best = distance; heading = angle; }
+      if (best === 96) break;
+    }
+    fleeingBuyers.push({ ...drop, heading, distance: best, age: 0 });
+  }
+
+  function drawFleeingBuyers() {
+    const sheet = textures.deliveryCustomers;
+    const w = sheet.width / 4;
+    for (const d of fleeingBuyers) {
+      const run = d.age * d.distance;
+      const stride = Math.sin(30 * d.age);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - d.age) * 4);
+      ctx.translate(d.x + Math.cos(d.heading) * run, d.y + Math.sin(d.heading) * run);
+      ctx.rotate(d.heading + Math.PI / 2 + stride * 0.14);
+      ctx.drawImage(sheet, d.variant * w, 0, w, sheet.height, -11, -11 - Math.abs(stride) * 2, 22, 22);
+      ctx.restore();
+    }
+  }
+
+  function handlePoliceCrime(kind, drop) {
     if (mission.state !== 'complete') return;
     if (kind === 'phone_snatch') {
       police.reportCrime('PHONE SNATCH REPORTED!', 1, false, bike, policeCallbacks());
-    } else if (kind === 'bag_drop' || kind === 'stash') {
+    } else if (kind === 'bag_drop') {
+      const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
+      if (witnessed) fleeFromDrop(drop);
+      return witnessed;
+    } else if (kind === 'stash') {
       police.reportCrime('DODGY DROP SPOTTED!', Math.max(1, police.heat), true, bike, policeCallbacks());
     }
   }
@@ -12051,6 +12168,7 @@ async function boot() {
           bike.update(dt, inp, world, {
             onKerbHop: (intensity) => audio.playKerbHop(intensity),
             onWallBump: (intensity) => {
+              damageOrder(intensity);
               audio.playWallBump(intensity);
               shake = Math.max(shake, intensity * 4.5);
             },
@@ -12058,12 +12176,16 @@ async function boot() {
         }
         mission.update(dt);
         delivery.update(dt);
+        for (let i = fleeingBuyers.length - 1; i >= 0; i--) {
+          fleeingBuyers[i].age += dt;
+          if (fleeingBuyers[i].age >= 1) fleeingBuyers.splice(i, 1);
+        }
         hustle.update(dt, bike, {
           onBanner: (title, sub, sec, opts) => showBanner(title, sub, sec, opts),
           onToast: (msg, sec) => showToast(msg, sec),
           onObjective: (txt) => { hudObjective.textContent = txt; },
           onShake: (amt) => { shake = Math.max(shake, amt); },
-          onCrime: (kind) => handlePoliceCrime(kind),
+          onCrime: handlePoliceCrime,
         });
 
         // Trigger Leroy's pop-up phone call inviting you to his Bateson House after first visiting Lock-Up
@@ -12092,7 +12214,8 @@ async function boot() {
 
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
           onHorn: () => audio.playHorn(),
-          onBump: (intensity) => {
+          onBump: (intensity, impact) => {
+            damageOrder(impact);
             audio.playWallBump(intensity);
             shake = Math.max(shake, intensity * 5.2);
           },
@@ -12259,6 +12382,7 @@ async function boot() {
     delivery.draw(ctx, textures, t, bike, world);
     greenRun.drawWorld(ctx, t, textures, activeMarker);
     hustle.drawWorld(ctx, t, textures, activeMarker);
+    drawFleeingBuyers();
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);

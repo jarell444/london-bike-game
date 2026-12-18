@@ -183,9 +183,11 @@ export class LockupInterior {
 
     // Walkable obstacle boxes matching lockupInterior.png (384x216)
     this.colliders = [
-      { x: 40, y: 18, w: 120, h: 66 },  // Locker, clothes rail & leaning mirror (top-left)
+      { x: 40, y: 18, w: 120, h: 56 },  // Locker, clothes rail & leaning mirror (top-left)
       { x: 182, y: 18, w: 158, h: 72 }, // E-bike charging bays & tool workbench (top-right)
-      { x: 38, y: 94, w: 94, h: 70 },   // Mini-fridge, worn leather sofa & crate table (bottom-left)
+      { x: 39, y: 102, w: 20, h: 28 },  // Fridge
+      { x: 60, y: 111, w: 59, h: 19 },  // Sofa seat
+      { x: 68, y: 136, w: 62, h: 24 },  // Crate table
       { x: 146, y: 144, w: 96, h: 24 }, // Corrugated roller-shutter interior housing (bottom-center)
     ];
 
@@ -307,6 +309,9 @@ export class LockupInterior {
       this.player.walking
     );
 
+    if (p.y < 111 && this.t.lockupInterior) {
+      ctx.drawImage(this.t.lockupInterior, 60, 98, 59, 13, 60, 98, 59, 13);
+    }
     ctx.restore();
 
     const toNorm = (zx, zy) => ({
@@ -314,7 +319,7 @@ export class LockupInterior {
       ny: (oy + (zy - 14) * fitScale) / ch,
     });
     return {
-      wardrobe: { ...toNorm(this.zones.wardrobe.x, this.zones.wardrobe.y), active: nearWardrobe },
+      wardrobe: { ...toNorm(this.zones.wardrobe.x, this.zones.wardrobe.y - 30), active: nearWardrobe },
       bikes: { ...toNorm(this.zones.bikes.x, this.zones.bikes.y), active: nearBikes },
       exit: { ...toNorm(this.zones.exit.x, this.zones.exit.y), active: nearExit },
     };

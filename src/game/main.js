@@ -234,6 +234,9 @@ async function boot() {
   const deliveryHud = document.getElementById('delivery-hud');
   const deliveryDest = document.getElementById('delivery-dest');
   const deliveryTime = document.getElementById('delivery-time');
+  const foodMeter = document.getElementById('food-meter');
+  const foodValue = document.getElementById('food-value');
+  const foodFill = document.getElementById('food-fill');
   const deliveryFill = document.getElementById('delivery-fill');
   const touchLayer = document.getElementById('touch-layer');
   const toastEl = document.getElementById('toast');
@@ -1229,6 +1232,7 @@ async function boot() {
     greenRun.syncFromSave(saveData);
     hustle.cancel();
     police.reset();
+    fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
     mission.wallet = 0;
     delivery.cancel();
@@ -1273,6 +1277,7 @@ async function boot() {
     hideBannerImmediate();
     hustle.cancel();
     police.reset();
+    fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
     policeHud.hidden = true;
     stage.classList.remove('has-police-hud');
@@ -1484,7 +1489,10 @@ async function boot() {
           touchLayer.hidden = true;
           setInteractPrompt(null);
           dialogue.start(
-            LEROY_M2_PAYOUT_SCRIPT,
+            greenRun.witnessed ? [
+              { ...LEROY_M2_PAYOUT_SCRIPT[0], text: "You had the feds watching my buyer, mate. He's still running! At least you've brought the full five-fifty." },
+              LEROY_M2_PAYOUT_SCRIPT[1],
+            ] : LEROY_M2_PAYOUT_SCRIPT,
             () => {
               const { payout } = greenRun.completeAtLeroy();
               mission.wallet += payout;
@@ -1573,6 +1581,13 @@ async function boot() {
       return false;
     }
 
+    const nearM2Drop = greenRun.getNearbyDrop(bike);
+    if (police.heat && police.spotted &&
+        (hustle.getNearbyAction(bike)?.kind === 'bag_drop' || (nearM2Drop && bike.speed < 48))) {
+      showToast("Buyer spooked! Lose the feds before you drop off.", 2.6);
+      return true;
+    }
+
     // Active Repeatable Leroy Side Hustle outdoor action (Bag Drop / Phone Snatch / Stash Grab)
     if (
       hustle.triggerAction(bike, {
@@ -1580,14 +1595,13 @@ async function boot() {
         onToast: (msg, sec) => showToast(msg, sec),
         onObjective: (txt) => { hudObjective.textContent = txt; },
         onShake: (amt) => { shake = Math.max(shake, amt); },
-        onCrime: (kind) => handlePoliceCrime(kind),
+        onCrime: handlePoliceCrime,
       })
     ) {
       return true;
     }
 
     // Active Mission 2 weed drop-off to customer
-    const nearM2Drop = greenRun.getNearbyDrop(bike);
     if (nearM2Drop && bike.speed < 48) {
       input.reset();
       touchLayer.hidden = true;
@@ -1608,7 +1622,7 @@ async function boot() {
               showBanner('ALL DROPPED', `RETURN £${res.cashHeld} TO LEROY`, 3.0, { slim: true, sfx: 'delivery' });
               showToast("All cash collected! Head back to Leroy's House (L) on Bateson Rd.", 3.6);
             }
-            handlePoliceCrime('bag_drop');
+            if (handlePoliceCrime('bag_drop', res.drop)) greenRun.witnessed = true;
           }
         },
         'HAND OVER'
@@ -1624,7 +1638,8 @@ async function boot() {
         syncWalletUI();
         persistProgress();
         const tipPart = res.tip > 0 ? ` (+£${res.tip} TIP)` : '';
-        showBanner('DELIVERED', `+£${res.total}${tipPart}`, 2.8, { slim: true, sfx: 'delivery' });
+        const quality = res.condition < 100 ? ` · ${res.condition}% INTACT` : '';
+        showBanner(res.onTime ? 'DELIVERED' : 'LATE · HALF PAY', `+£${res.total}${tipPart}${quality}`, 2.8, { slim: true, sfx: 'delivery' });
         hudObjective.textContent =
           greenRun.status === 'invite_open'
             ? "Visit Leroy's House (L) on Bateson Rd"
@@ -1764,7 +1779,27 @@ async function boot() {
     );
   }
 
+  function damageOrder(impact) {
+    const damage = delivery.damageFood(impact);
+    if (!damage) return;
+    if (!damage.condition) {
+      deliveryHud.hidden = true;
+      showBanner('DELIVERY FAILED', 'ORDER DESTROYED · £0', 3, { slim: true, sfx: 'none' });
+      hudObjective.textContent = 'Return to Cluck Off for another order';
+    } else {
+      const warning = damage.loss >= 25 ? 'Mate, the chips are everywhere!' : "Easy! You're spilling the drinks!";
+      showToast(`${warning} −${damage.loss}%`, 2);
+    }
+  }
+
   function updateDeliveryHUD() {
+    foodMeter.hidden = !delivery.active;
+    if (delivery.active) {
+      const pct = delivery.active.condition;
+      foodValue.textContent = `${pct}%`;
+      foodFill.style.width = `${pct}%`;
+      foodFill.style.background = pct > 60 ? '#4de0a0' : pct > 30 ? '#f6c445' : '#ff6060';
+    }
     if (delivery.active && locationMode === 'street' && mission.state !== 'chase' && !hustle.isChasing()) {
       deliveryHud.hidden = false;
       deliveryDest.textContent = delivery.active.spot.name;
@@ -1836,18 +1871,58 @@ async function boot() {
               ? 'Free Ride · Leroy Hustles / Cluck Off / One Plop'
               : 'Free Ride · Cluck Off / One Plop / Lock-Up';
       },
-      onBump: (intensity) => {
+      onBump: (intensity, impact) => {
+        damageOrder(impact);
         audio.playWallBump(intensity);
         shake = Math.max(shake, intensity * 5.2);
       },
     };
   }
 
-  function handlePoliceCrime(kind) {
+  const fleeingBuyers = [];
+
+  function fleeFromDrop(drop) {
+    // Pick an unobstructed escape path, preferring the direction away from the bike.
+    const away = Math.atan2(drop.y - bike.y, drop.x - bike.x);
+    let best = 0;
+    let heading = away;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const angle = away + turn * Math.PI / 4;
+      let distance = 0;
+      for (let r = 4; r <= 96; r += 4) {
+        if (world.resolveCircle(drop.x + r * Math.cos(angle), drop.y + r * Math.sin(angle), 5).collided) break;
+        distance = r;
+      }
+      if (distance > best) { best = distance; heading = angle; }
+      if (best === 96) break;
+    }
+    fleeingBuyers.push({ ...drop, heading, distance: best, age: 0 });
+  }
+
+  function drawFleeingBuyers() {
+    const sheet = textures.deliveryCustomers;
+    const w = sheet.width / 4;
+    for (const d of fleeingBuyers) {
+      const run = d.age * d.distance;
+      const stride = Math.sin(30 * d.age);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - d.age) * 4);
+      ctx.translate(d.x + Math.cos(d.heading) * run, d.y + Math.sin(d.heading) * run);
+      ctx.rotate(d.heading + Math.PI / 2 + stride * 0.14);
+      ctx.drawImage(sheet, d.variant * w, 0, w, sheet.height, -11, -11 - Math.abs(stride) * 2, 22, 22);
+      ctx.restore();
+    }
+  }
+
+  function handlePoliceCrime(kind, drop) {
     if (mission.state !== 'complete') return;
     if (kind === 'phone_snatch') {
       police.reportCrime('PHONE SNATCH REPORTED!', 1, false, bike, policeCallbacks());
-    } else if (kind === 'bag_drop' || kind === 'stash') {
+    } else if (kind === 'bag_drop') {
+      const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
+      if (witnessed) fleeFromDrop(drop);
+      return witnessed;
+    } else if (kind === 'stash') {
       police.reportCrime('DODGY DROP SPOTTED!', Math.max(1, police.heat), true, bike, policeCallbacks());
     }
   }
@@ -2092,6 +2167,7 @@ async function boot() {
           bike.update(dt, inp, world, {
             onKerbHop: (intensity) => audio.playKerbHop(intensity),
             onWallBump: (intensity) => {
+              damageOrder(intensity);
               audio.playWallBump(intensity);
               shake = Math.max(shake, intensity * 4.5);
             },
@@ -2099,12 +2175,16 @@ async function boot() {
         }
         mission.update(dt);
         delivery.update(dt);
+        for (let i = fleeingBuyers.length - 1; i >= 0; i--) {
+          fleeingBuyers[i].age += dt;
+          if (fleeingBuyers[i].age >= 1) fleeingBuyers.splice(i, 1);
+        }
         hustle.update(dt, bike, {
           onBanner: (title, sub, sec, opts) => showBanner(title, sub, sec, opts),
           onToast: (msg, sec) => showToast(msg, sec),
           onObjective: (txt) => { hudObjective.textContent = txt; },
           onShake: (amt) => { shake = Math.max(shake, amt); },
-          onCrime: (kind) => handlePoliceCrime(kind),
+          onCrime: handlePoliceCrime,
         });
 
         // Trigger Leroy's pop-up phone call inviting you to his Bateson House after first visiting Lock-Up
@@ -2133,7 +2213,8 @@ async function boot() {
 
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
           onHorn: () => audio.playHorn(),
-          onBump: (intensity) => {
+          onBump: (intensity, impact) => {
+            damageOrder(impact);
             audio.playWallBump(intensity);
             shake = Math.max(shake, intensity * 5.2);
           },
@@ -2300,6 +2381,7 @@ async function boot() {
     delivery.draw(ctx, textures, t, bike, world);
     greenRun.drawWorld(ctx, t, textures, activeMarker);
     hustle.drawWorld(ctx, t, textures, activeMarker);
+    drawFleeingBuyers();
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);

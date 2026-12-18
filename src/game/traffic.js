@@ -445,6 +445,8 @@ export class TrafficManager {
           bike.x += wx;
           bike.y += wy;
           const len = Math.hypot(wx, wy) || 1;
+          const closing = ((v.speed * rCos - bike.vx) * wx + (v.speed * rSin - bike.vy) * wy) / len;
+          const impact = Math.max(0, closing / 120) * (mealOn ? 0.6 : 1);
           const keepMul = mealOn ? 0.8 : 0.55;
           bike.vx = (wx / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
           bike.vy = (wy / len) * Math.max(mealOn ? 58 : 45, bike.speed * keepMul);
@@ -453,7 +455,7 @@ export class TrafficManager {
             v.hornCooldown = 2.2;
             if (callbacks.onHorn) callbacks.onHorn();
           }
-          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.45 : 0.85);
+          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.45 : 0.85, impact);
         } else if (inCloseZone && v.nearMissCooldown <= 0 && bike.speed > (beersOn ? 68 : 78)) {
           // Arm candidate while closely passing at speed — do NOT pay out yet!
           v.nearMissCandidate = true;

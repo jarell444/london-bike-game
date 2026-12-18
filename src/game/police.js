@@ -247,7 +247,7 @@ export class PoliceManager {
     const targetHeat = Math.max(
       prevHeat,
       Math.min(3, minHeat),
-      prevHeat > 0 && this.crimeCooldown <= 0 ? Math.min(3, prevHeat + 1) : 0
+      !callbacks.handover && prevHeat > 0 && this.crimeCooldown <= 0 ? Math.min(3, prevHeat + 1) : 0
     );
     // Phone snatch directly witnessed by a patrol bumps straight to 2 stars
     const finalHeat =
@@ -491,11 +491,13 @@ export class PoliceManager {
           bike.y += wy;
           const len = Math.hypot(wx, wy) || 1;
           const mealOn = (bike.mealTimer || 0) > 0;
+          const closing = ((u.speed * rc - bike.vx) * wx + (u.speed * rs - bike.vy) * wy) / len;
+          const impact = Math.max(0, closing / 120) * (mealOn ? 0.6 : 1);
           const keepMul = mealOn ? 0.8 : 0.58;
           bike.vx = (wx / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
           bike.vy = (wy / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
 
-          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.5 : 0.9);
+          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.5 : 0.9, impact);
           if (enabled && this.bumpCooldown <= 0) {
             this.bumpCooldown = 4.0;
             this.reportCrime('RAMMED POLICE UNIT!', Math.min(3, this.heat + 1), false, bike, {

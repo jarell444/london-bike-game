@@ -35,7 +35,7 @@ test('Leroy gives distinct stops and allows either collection order', () => {
     if (!stops) continue;
     assert.notEqual(stops[0].id, stops[1].id);
     if (job.stashes) {
-      assert.ok(job.timeLimit >= 62);
+      assert.ok(job.timeLimit >= 42);
       for (const route of [stops, [...stops].reverse()]) {
         assert.ok(job.timeLeft >= routeSeconds(LEROY_DOOR_OUTSIDE, route));
       }

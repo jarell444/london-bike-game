@@ -271,6 +271,7 @@ export class GreenRunMission {
   }
 
   startDrops() {
+    this.witnessed = false;
     this.status = 'active_drops';
     this.cashHeld = 0;
     this.drops = [
@@ -569,7 +570,7 @@ export class LeroyHustleManager {
     // stash_sweep
     const picks = pickDestinations(LEROY_DOOR_OUTSIDE, STASH_SPOTS, 2);
     // Either envelope can be collected first. The return trip is untimed.
-    const timeLimit = Math.max(62, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
+    const timeLimit = Math.max(42, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
       routeSeconds(LEROY_DOOR_OUTSIDE, [...picks].reverse()));
     const pay = 185 + Math.floor(Math.random() * 76); // £185–£260
     this.active = {
@@ -599,7 +600,7 @@ export class LeroyHustleManager {
     let subtitle = '';
 
     if (job.type === 'bag_run') {
-      bonus = job.elapsed < 38 ? 40 : job.elapsed < 56 ? 20 : 0;
+      bonus = job.elapsed < 26 ? 40 : job.elapsed < 40 ? 20 : 0;
       total = job.basePay + bonus;
       subtitle = bonus > 0 ? `+£${total} (+£${bonus} FAST RUN)` : `+£${total} · BAG RUN`;
     } else if (job.type === 'phone_snatch') {
@@ -609,7 +610,9 @@ export class LeroyHustleManager {
     }
 
     const lines = {
-      bag_run: `Clean drops, every quid accounted for. Here's your £${total} cut — pop back whenever you want another earner.`,
+      bag_run: job.witnessed
+        ? `My buyer had to leg it past the Old Bill! Here's your £${total}. Next time, have a look round first, yeah?`
+        : `Clean drops, every quid accounted for. Here's your £${total} cut — pop back whenever you want another earner.`,
       phone_snatch: `Mint condition, not even a cracked screen! Here's £${total} straight in your hand, lad.`,
       stash_sweep: `Both envelopes safe and dry. Proper rapid that — here's your £${total} share.`,
     };
@@ -711,7 +714,7 @@ export class LeroyHustleManager {
       } else {
         callbacks.onBanner('BAG DROPPED', '1 DROP LEFT', 2.4, { slim: true, sfx: 'delivery' });
       }
-      if (callbacks.onCrime) callbacks.onCrime('bag_drop');
+      if (callbacks.onCrime?.('bag_drop', act.target)) j.witnessed = true;
       callbacks.onObjective(this.getObjectiveText());
       return true;
     }

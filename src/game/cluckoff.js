@@ -231,7 +231,7 @@ export class DeliveryManager {
     // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.max(Math.round(24 + distNorm * 30), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
+    const timeLimit = Math.max(Math.round(16 + distNorm * 22), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
 
     this.active = {
       spot,
@@ -240,6 +240,8 @@ export class DeliveryManager {
       maxTip,
       timeLimit,
       timeLeft: timeLimit,
+      condition: 100,
+      damageCooldown: 0,
       elapsed: 0,
     };
     return this.active;
@@ -252,6 +254,7 @@ export class DeliveryManager {
 
   update(dt) {
     if (this.active) {
+      this.active.damageCooldown = Math.max(0, this.active.damageCooldown - dt);
       this.active.elapsed += dt;
       this.active.timeLeft = Math.max(0, this.active.timeLeft - dt);
     }
@@ -268,13 +271,25 @@ export class DeliveryManager {
     return Math.hypot(bike.x - this.active.spot.x, bike.y - this.active.spot.y) < 38;
   }
 
+  damageFood(impact) {
+    const job = this.active;
+    if (!job || job.damageCooldown > 0 || impact < 0.35) return null;
+    const loss = impact >= 0.9 ? 40 : impact >= 0.65 ? 25 : 10;
+    job.condition = Math.max(0, job.condition - loss);
+    job.damageCooldown = 0.85;
+    if (!job.condition) this.cancel();
+    return { condition: job.condition, loss };
+  }
+
   completeDelivery() {
     if (!this.active) return null;
     const job = this.active;
     const speedRatio = job.timeLimit > 0 ? Math.max(0, Math.min(1, job.timeLeft / job.timeLimit)) : 0;
-    const tip = Math.round(speedRatio * job.maxTip);
-    const total = Math.max(50, Math.min(150, job.basePay + tip));
     const onTime = job.timeLeft > 0;
+    const fraction = job.condition / 100;
+    const tip = Math.round(speedRatio * job.maxTip);
+    const gross = onTime ? Math.min(150, job.basePay + tip) : job.basePay / 2;
+    const total = Math.round(gross * fraction);
 
     // Trigger short customer animation walking back through their front door!
     this.entering = {
@@ -292,7 +307,8 @@ export class DeliveryManager {
     return {
       total,
       basePay: job.basePay,
-      tip: total - job.basePay,
+      tip: onTime ? total - Math.round(job.basePay * fraction) : 0,
+      condition: job.condition,
       spotName: job.spot.name,
       onTime,
     };

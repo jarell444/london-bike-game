@@ -22,12 +22,12 @@ export function pickDestinations(origin, spots, count = 1, random = Math.random)
   return selected;
 }
 
-// Allow for right-angle streets at roughly half starter cruising speed, plus stops.
+// Allow for right-angle streets at roughly 65% of starter cruising speed, plus stops.
 export function routeSeconds(origin, stops) {
   let distance = 0;
   for (const stop of stops) {
     distance += Math.abs(stop.x - origin.x) + Math.abs(stop.y - origin.y);
     origin = stop;
   }
-  return Math.ceil(distance / 52) + 8 * stops.length;
+  return Math.ceil(distance / 73) + 5 * stops.length;
 }
