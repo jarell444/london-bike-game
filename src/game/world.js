@@ -920,6 +920,18 @@ export class World {
 
     for (const n of this.npcs) {
       if (n.role === 0 || n.hidden) continue; // Counter Bloke works indoors; Leroy moves to his Bateson house after Mission 1
+      if (n.role === 1 && this.t.leroyStanding) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 14, 20, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(n.x + 1, n.y + 3, 8.5, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.translate(Math.round(n.x), Math.round(n.y));
+        ctx.rotate(n.heading);
+        ctx.drawImage(this.t.leroyStanding, -12, -12, 24, 24);
+        ctx.restore();
+        continue;
+      }
       const style = NPC_STYLES[n.role] || NPC_STYLES[1];
       const sprinting = n.mode === 'chase';
       drawPerson(ctx, n.x, n.y, n.heading, n.stride, n.walking, style, sprinting ? 1.25 : 1);

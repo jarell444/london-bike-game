@@ -32,6 +32,7 @@ const TEXTURE_FILES = [
   'lockupInterior.png',
   'cluckOffInterior.png',
   'leroyInterior.png',
+  'leroyStanding.png',
   'deliveryCustomers.png',
   'stationWall.png',
   'stationWallOpen.png',

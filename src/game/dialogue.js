@@ -160,7 +160,7 @@ export const LEROY_M2_PAYOUT_SCRIPT = [
     tag: "LEROY'S HOUSE",
     accent: '#c084fc',
     pitch: 185,
-    text: "Here's your cut — two-fifty straight in your pocket. Keep upgrading that bike at One Plop, I'll bell you once the next big job lands.",
+    text: "Here's your cut — two-fifty straight in your pocket. Pop back to my desk anytime you want side work — always got bags, phone snatches, or stashes needing sorted. Bing-chow.",
   },
 ];
 
