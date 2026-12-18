@@ -14,6 +14,9 @@ export class World {
     this.grassPattern = null;
     this.pathPattern = null;
     this.waterPattern = null;
+    this.estateConcretePattern = null;
+    this.forecourtPattern = null;
+    this.carparkPattern = null;
 
     // Solid collision rectangles { x, y, w, h, kind }
     this.colliders = [
@@ -62,11 +65,11 @@ export class World {
       // Central stone fountain inside Bateson Park
       { x: -480, y: 292, w: 20, h: 20, kind: 'park-fountain' },
 
-      // === THE RIVER & BRIDGE PARAPETS (3 clean crossings: West Link, West Bridge, East Bridge!) ===
-      { x: -1040, y: 550, w: 104, h: 172, kind: 'river-west-edge' },
-      { x: -844, y: 550, w: 868, h: 172, kind: 'river-mid-west' },
-      { x: 108, y: 550, w: 544, h: 172, kind: 'river-mid-east' },
-      { x: 736, y: 550, w: 260, h: 172, kind: 'river-east-join' },
+      // === THE RIVER & BRIDGE PARAPETS (3 clean full-width crossings + outer stone footpaths!) ===
+      { x: -1046, y: 550, w: 100, h: 172, kind: 'river-west-edge' },
+      { x: -834, y: 550, w: 848, h: 172, kind: 'river-mid-west' },
+      { x: 118, y: 550, w: 524, h: 172, kind: 'river-mid-east' },
+      { x: 746, y: 550, w: 250, h: 172, kind: 'river-east-join' },
       { x: 786, y: -120, w: 220, h: 1620, kind: 'river-east-channel' },
 
       // === MOORFIELDS ESTATE (Council Flats — South-West District) ===
@@ -90,10 +93,10 @@ export class World {
       { x: 286, y: 1164, w: 38, h: 14, kind: 'petrol-pump' },
       // Roadside glowing petrol price totem
       { x: 346, y: 1252, w: 18, h: 18, kind: 'petrol-totem' },
-      // Low brick divider wall between Petrol Forecourt & Car Park (with wide drive-through gaps top & bottom!)
+      // 3D brick divider wall between Petrol Forecourt & Car Park (with wide drive-through gaps top & bottom!)
       { x: 374, y: 956, w: 10, h: 256, kind: 'wharf-divider' },
-      // Late-Night Kebab Van parked in top-right corner of the Car Park
-      { x: 544, y: 862, w: 74, h: 42, kind: 'kebab-van' },
+      // Crystal Kebab — Named Late-Night Food Truck in top-right corner of the Car Park
+      { x: 540, y: 854, w: 90, h: 48, kind: 'kebab-van' },
       // Parked cars inside South Wharf Car Park
       { x: 416, y: 862, w: 18, h: 34, kind: 'parked-car' },
       { x: 446, y: 862, w: 18, h: 34, kind: 'parked-car' },
@@ -188,8 +191,9 @@ export class World {
       { x: -796, y: 1126, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'flatsFacade', height: 38, facadeLift: 24 },
       { x: -346, y: 1126, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'shopNicerLocal', height: 38, facadeLift: 26, isNicerLocal: true },
 
-      // === SOUTH WHARF — BOSSMAN FUELS 24H PETROL KIOSK ===
+      // === SOUTH WHARF — BOSSMAN FUELS 24H PETROL KIOSK & 3D BRICK DIVIDER WALL ===
       { x: 158, y: 846, w: 178, h: 92, roof: 'roofTar', wall: 'side', southWall: 'petrolKiosk', height: 28, facadeLift: 18 },
+      { x: 374, y: 956, w: 10, h: 256, roof: 'roofTar', wall: 'side', southWall: 'side', height: 15, isBoundaryWall: true },
     ];
 
     // Warm Victorian streetlamps & glowing shop/house/bridge/forecourt light pools
@@ -298,7 +302,10 @@ export class World {
       }
       if (x <= 112) return 'ESTATE SPINE RD';
       if (x < 378) return 'BOSSMAN FUELS 24H';
-      if (x <= 646) return 'SOUTH WHARF CAR PARK';
+      if (x <= 646) {
+        if (x >= 510 && y <= 968) return 'CRYSTAL KEBAB';
+        return 'SOUTH WHARF CAR PARK';
+      }
       return 'EAST WHARF RD';
     }
     // Western Ring Road north of river
@@ -881,65 +888,119 @@ export class World {
     drawWaterRect(-1020, 558, 2020, 158);
     drawWaterRect(800, -130, 200, 1600);
 
-    // 2. Weathered mossy Victorian stone embankment walls along north & south riverbanks
+    // 2. Weathered mossy Victorian stone embankment walls along north, south & east riverbanks
     if (this.t.riverWall) {
+      // North riverbank (coping along north land, mossy masonry down into river)
       if (544 <= maxY && 576 >= minY) {
-        for (let x = -1024; x < 808; x += 128) {
+        for (let x = -1024; x < 788; x += 128) {
           if (x + 128 < minX || x > maxX) continue;
-          ctx.drawImage(this.t.riverWall, x, 544, 128, 26);
+          const segW = Math.min(128, 790 - x);
+          ctx.drawImage(this.t.riverWall, 0, 0, segW, this.t.riverWall.height, x, 544, segW, 26);
         }
       }
+      // South riverbank (flipped vertically so stone coping sits flush against South Embankment Rd)
       if (704 <= maxY && 734 >= minY) {
         ctx.save();
-        for (let x = -1024; x < 808; x += 128) {
+        ctx.translate(0, 728);
+        ctx.scale(1, -1);
+        for (let x = -1024; x < 788; x += 128) {
           if (x + 128 < minX || x > maxX) continue;
-          ctx.drawImage(this.t.riverWall, x, 706, 128, 22);
+          const segW = Math.min(128, 790 - x);
+          ctx.drawImage(this.t.riverWall, 0, 0, segW, this.t.riverWall.height, x, 0, segW, 22);
         }
         ctx.restore();
       }
-      // East river concrete embankment edge (x: 786..804)
-      if (784 <= maxX && 810 >= minX) {
-        ctx.fillStyle = '#5f6466';
-        ctx.fillRect(788, -120, 14, 1580);
-        ctx.fillStyle = '#333a40';
-        ctx.fillRect(800, -120, 4, 1580);
-        ctx.fillStyle = '#8b887d';
-        ctx.fillRect(788, -120, 4, 1580);
+      // East riverbank mossy Victorian stone wall (rotated -90° so coping faces land and masonry drops into East River; leaves South/East river junction open!)
+      if (782 <= maxX && 812 >= minX) {
+        const drawEastWallSegment = (yStart, yEnd) => {
+          if (yEnd < minY || yStart > maxY) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(784, yStart, 26, yEnd - yStart);
+          ctx.clip();
+          for (let y = yStart; y < yEnd; y += 128) {
+            if (y + 128 < minY || y > maxY) continue;
+            ctx.save();
+            ctx.translate(786, y + 128);
+            ctx.rotate(-Math.PI / 2);
+            ctx.drawImage(this.t.riverWall, 0, 0, 128, 22);
+            ctx.restore();
+          }
+          ctx.restore();
+        };
+        drawEastWallSegment(-128, 558);
+        drawEastWallSegment(714, 1472);
       }
     }
 
-    // 3. Three Road Bridges crossing cleanly over the South River!
-    // West Link Bridge (-936..-844), West Bridge (24..108), East Bridge (652..736)
+    // 3. Three Seamless Full-Width Road Bridges crossing over the South River!
+    // Exact road widths: West Link (-936, w=92), West Bridge (24, w=84), East Bridge (652, w=84)
     const bridges = [
-      { x: -938, w: 96 },
-      { x: 22, w: 88 },
-      { x: 650, w: 88 },
+      { x: -936, w: 92 },
+      { x: 24, w: 84 },
+      { x: 652, w: 84 },
     ];
     for (const br of bridges) {
-      if (br.x + br.w < minX || br.x > maxX || 726 < minY || 546 > maxY) continue;
-      // Bridge shadow on the water below
-      ctx.fillStyle = 'rgba(6, 12, 18, 0.48)';
-      ctx.fillRect(br.x - 5, 560, br.w + 14, 156);
+      if (br.x + br.w + 20 < minX || br.x - 20 > maxX || 734 < minY || 540 > maxY) continue;
 
-      if (this.t.bridgeDeck) {
-        ctx.drawImage(this.t.bridgeDeck, br.x, 548, br.w, 178);
-      } else {
-        ctx.fillStyle = '#3d4550';
-        ctx.fillRect(br.x, 548, br.w, 178);
+      // Cast bridge shadow onto river water below
+      ctx.fillStyle = 'rgba(6, 12, 18, 0.48)';
+      ctx.fillRect(br.x - 16, 560, br.w + 36, 156);
+
+      // Raised outer Yorkstone bridge footpaths flanking the full-width road (11px outside each kerb!)
+      ctx.fillStyle = this.slabPattern || '#6c6a64';
+      ctx.fillRect(br.x - 11, 546, 11, 182);
+      ctx.fillRect(br.x + br.w, 546, 11, 182);
+      // Subtle footpath wet-stone shading
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.16)';
+      ctx.fillRect(br.x - 11, 546, 11, 182);
+      ctx.fillRect(br.x + br.w, 546, 11, 182);
+
+      // Seamless full-width wet tarmac road deck matching the adjoining street 1:1
+      ctx.fillStyle = this.roadPattern || '#2b323c';
+      ctx.fillRect(br.x, 546, br.w, 182);
+      ctx.fillStyle = 'rgba(14, 20, 28, 0.22)';
+      ctx.fillRect(br.x, 546, br.w, 182);
+
+      // Subtle steel bridge expansion joints at north & south approaches
+      for (const jy of [550, 724]) {
+        ctx.fillStyle = 'rgba(12, 16, 22, 0.72)';
+        ctx.fillRect(br.x, jy, br.w, 2);
+        ctx.fillStyle = 'rgba(176, 184, 192, 0.24)';
+        ctx.fillRect(br.x, jy + 2, br.w, 1);
       }
-      // Glowing warm amber bridge corner lamp caps
-      const lampSpots = [
-        [br.x + 2, 554], [br.x + br.w - 5, 554],
-        [br.x + 2, 634], [br.x + br.w - 5, 634],
-        [br.x + 2, 718], [br.x + br.w - 5, 718],
-      ];
-      for (const [lx, ly] of lampSpots) {
-        ctx.fillStyle = 'rgba(255, 206, 110, 0.35)';
-        ctx.beginPath();
-        ctx.arc(lx + 1.5, ly + 1.5, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffd978';
-        ctx.fillRect(lx, ly, 3, 3);
+
+      // Continuous vertical stone kerbs framing the carriageway seamlessly
+      this._drawKerbLineV(ctx, br.x - 2, 546, 728);
+      this._drawKerbLineV(ctx, br.x + br.w - 1, 546, 728);
+
+      // Weathered brick & limestone Victorian bridge parapet walls along both outer edges
+      const parapetXs = [br.x - 15, br.x + br.w + 10];
+      for (const px of parapetXs) {
+        ctx.fillStyle = '#141920';
+        ctx.fillRect(px, 544, 5, 186);
+        ctx.fillStyle = '#756f64';
+        ctx.fillRect(px + 1, 545, 3, 184);
+        ctx.fillStyle = '#aba393';
+        ctx.fillRect(px + 1, 545, 1.5, 184);
+        // Stone coping mortar joints
+        ctx.fillStyle = 'rgba(20, 24, 28, 0.55)';
+        for (let my = 556; my < 724; my += 14) {
+          ctx.fillRect(px + 1, my, 3, 1);
+        }
+        // Corner & mid stone buttress piers + warm glowing brass bridge lamps
+        for (const ly of [548, 634, 720]) {
+          ctx.fillStyle = '#141920';
+          ctx.fillRect(px - 1, ly - 2, 7, 7);
+          ctx.fillStyle = '#9e9788';
+          ctx.fillRect(px, ly - 1, 5, 5);
+          ctx.fillStyle = 'rgba(255, 206, 110, 0.36)';
+          ctx.beginPath();
+          ctx.arc(px + 2.5, ly + 1.5, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffd978';
+          ctx.fillRect(px + 1, ly, 3, 3);
+        }
       }
     }
   }
@@ -951,13 +1012,14 @@ export class World {
     const maxY = view.y + ctx.canvas.height / 2 + 80;
     if (24 < minX || -844 > maxX || 1320 < minY || 818 > maxY) return;
 
-    // Concrete estate courtyard slab
-    ctx.fillStyle = '#363d46';
-    ctx.fillRect(-842, 820, 864, 498);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-    for (let gy = 828; gy < 1312; gy += 28) {
-      ctx.fillRect(-838, gy, 856, 1);
+    // Weathered pixel-art concrete courtyard slab across Moorfields Estate
+    if (!this.estateConcretePattern && this.t.estateConcrete) {
+      this.estateConcretePattern = ctx.createPattern(this.t.estateConcrete, 'repeat');
     }
+    ctx.fillStyle = this.estateConcretePattern || '#363d46';
+    ctx.fillRect(-842, 820, 864, 498);
+    ctx.fillStyle = 'rgba(12, 16, 22, 0.14)';
+    ctx.fillRect(-842, 820, 864, 498);
 
     // Central communal estate green (x: -512..-308, y: 974..1164)
     if (!this.grassPattern && this.t.parkGrass) {
@@ -992,7 +1054,7 @@ export class World {
     }
 
     // Painted estate resident parking bay lines
-    ctx.strokeStyle = 'rgba(220, 226, 232, 0.32)';
+    ctx.strokeStyle = 'rgba(220, 226, 232, 0.36)';
     ctx.lineWidth = 1;
     for (const bx of [-774, -734, -694, -654, -252, -212, -172, -132, -92]) {
       ctx.strokeRect(bx, 1006, 40, 28);
@@ -1025,18 +1087,14 @@ export class World {
     const maxY = view.y + ctx.canvas.height / 2 + 80;
     if (652 < minX || 108 > maxX || 1320 < minY || 818 > maxY) return;
 
-    // 1. Bossman Fuels 24H Concrete Forecourt (x: 112..374, y: 822..1316)
-    ctx.fillStyle = '#4e545b';
+    // 1. Bossman Fuels 24H Brushed Concrete Forecourt (x: 112..374, y: 822..1316)
+    if (!this.forecourtPattern && this.t.forecourtConcrete) {
+      this.forecourtPattern = ctx.createPattern(this.t.forecourtConcrete, 'repeat');
+    }
+    ctx.fillStyle = this.forecourtPattern || '#4e545b';
     ctx.fillRect(112, 822, 262, 494);
-    // Subtle concrete expansion joint grid
-    ctx.strokeStyle = 'rgba(24, 28, 34, 0.38)';
-    ctx.lineWidth = 1;
-    for (let x = 148; x < 374; x += 36) {
-      ctx.beginPath(); ctx.moveTo(x, 822); ctx.lineTo(x, 1316); ctx.stroke();
-    }
-    for (let y = 858; y < 1316; y += 36) {
-      ctx.beginPath(); ctx.moveTo(112, y); ctx.lineTo(374, y); ctx.stroke();
-    }
+    ctx.fillStyle = 'rgba(14, 18, 24, 0.14)';
+    ctx.fillRect(112, 822, 262, 494);
 
     // Subtle bright green fluorescent wash across the pump lanes under the canopy!
     const foreGlow = ctx.createRadialGradient(247, 1112, 16, 247, 1112, 115);
@@ -1058,7 +1116,7 @@ export class World {
       ctx.fillRect(px, py, 38, 14);
       ctx.fillStyle = '#30363e';
       ctx.fillRect(px + 2, py + 2, 34, 10);
-      // Twin green & yellow fuel dispenser units + yellow safety hoops
+      // Twin green & yellow fuel dispenser units + yellow safety hoops + steel canopy stanchion
       ctx.fillStyle = '#f6c445';
       ctx.fillRect(px + 2, py + 4, 3, 6);
       ctx.fillRect(px + 33, py + 4, 3, 6);
@@ -1068,6 +1126,8 @@ export class World {
       ctx.fillStyle = '#f8e16c';
       ctx.fillRect(px + 10, py + 4, 5, 3);
       ctx.fillRect(px + 23, py + 4, 5, 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px + 18, py + 4, 2, 6);
     }
 
     // Roadside Glowing Petrol Price Totem (x: 346, y: 1252)
@@ -1084,24 +1144,23 @@ export class World {
     ctx.fillRect(349, 1261, 12, 2);
     ctx.fillRect(349, 1265, 12, 2);
 
-    // Brick divider wall between Petrol Forecourt & Retail Car Park (open gaps top & bottom!)
-    ctx.fillStyle = 'rgba(8, 12, 18, 0.42)';
-    ctx.fillRect(376, 958, 11, 256);
-    ctx.fillStyle = '#6e3d32';
-    ctx.fillRect(374, 956, 10, 256);
-    ctx.fillStyle = '#9b8d7e';
-    ctx.fillRect(375, 956, 8, 256);
-    ctx.fillStyle = '#5a3128';
-    ctx.fillRect(376, 958, 6, 252);
+    // 2. South Wharf Retail Car Park Tarmac (x: 374..648, y: 822..1316)
+    if (!this.carparkPattern && this.t.carparkTarmac) {
+      this.carparkPattern = ctx.createPattern(this.t.carparkTarmac, 'repeat');
+    }
+    ctx.fillStyle = this.carparkPattern || '#2d343e';
+    ctx.fillRect(374, 822, 274, 494);
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.14)';
+    ctx.fillRect(374, 822, 274, 494);
 
-    // 2. Retail Car Park Tarmac (x: 384..648, y: 822..1316)
-    ctx.fillStyle = '#2d343e';
-    ctx.fillRect(384, 822, 264, 494);
+    // Subtle ground shadow footprint under the 3D brick divider wall (rendered in drawBuildings!)
+    ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+    ctx.fillRect(376, 958, 12, 254);
 
     // Crisp painted white parking bay lines
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.44)';
     ctx.lineWidth = 1.2;
-    // Top row bays (left of Kebab Van)
+    // Top row bays (left of Crystal Kebab)
     for (let bx = 410; bx <= 500; bx += 30) {
       ctx.strokeRect(bx, 856, 30, 44);
     }
@@ -1115,25 +1174,26 @@ export class World {
       ctx.strokeRect(bx, 1238, 30, 44);
     }
     // Painted directional arrows in car park lanes
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
     ctx.fillRect(496, 976, 26, 4);
     ctx.fillRect(496, 1188, 26, 4);
 
-    // 3. Late-Night Kebab Van in top-right corner of the Car Park (x: 544, y: 862)
-    // Warm golden serving-hatch spill light on the wet tarmac!
-    const kvGlow = ctx.createRadialGradient(580, 910, 4, 580, 914, 42);
-    kvGlow.addColorStop(0, 'rgba(255, 204, 92, 0.45)');
+    // 3. CRYSTAL KEBAB — Named Late-Night Food Truck in top-right corner of the Car Park!
+    // Warm golden & icy-blue serving-hatch spill light on the wet tarmac
+    const kvGlow = ctx.createRadialGradient(586, 908, 4, 586, 912, 48);
+    kvGlow.addColorStop(0, 'rgba(255, 204, 92, 0.48)');
+    kvGlow.addColorStop(0.55, 'rgba(120, 210, 255, 0.16)');
     kvGlow.addColorStop(1, 'rgba(255, 204, 92, 0)');
     ctx.fillStyle = kvGlow;
-    ctx.fillRect(536, 872, 90, 84);
+    ctx.fillRect(530, 868, 112, 88);
 
     ctx.fillStyle = 'rgba(8, 12, 18, 0.5)';
-    ctx.fillRect(547, 866, 74, 42);
+    ctx.fillRect(542, 858, 90, 48);
     if (this.t.kebabVan) {
-      ctx.drawImage(this.t.kebabVan, 534, 854, 92, 60);
+      ctx.drawImage(this.t.kebabVan, 532, 842, 108, 70);
     } else {
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(544, 862, 74, 42);
+      ctx.fillRect(540, 854, 90, 48);
     }
   }
 
@@ -1259,13 +1319,11 @@ export class World {
       ctx.fillRect(x, 405, 13, 2);
     }
     for (let y = 172; y < 1350; y += 28) {
-      if (y > 544 && y < 726) continue; // bridges have their own deck dashes
       ctx.fillRect(65, y, 2, 12);
       ctx.fillRect(693, y, 2, 12);
     }
-    // Western Ring Road centre dashes
+    // Western Ring Road centre dashes (continuous across West Link Bridge!)
     for (let y = 180; y < 1350; y += 28) {
-      if (y > 544 && y < 726) continue;
       ctx.fillRect(-891, y, 2, 12);
     }
     // South Embankment Rd & South Ring Rd centre dashes
@@ -1668,10 +1726,10 @@ export class World {
     }
 
     // Pass 4: Elevated Bossman Fuels 24H Petrol Forecourt Canopy (fades softly when you ride right underneath!)
-    const capX = 148;
-    const capY = 1020;
-    const capW = 200;
-    const capH = 178;
+    const capX = 134;
+    const capY = 1044;
+    const capW = 228;
+    const capH = 136;
     if (
       capX <= view.x + ctx.canvas.width / 2 + 80 &&
       capX + capW >= view.x - ctx.canvas.width / 2 - 80 &&

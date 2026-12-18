@@ -436,7 +436,7 @@ const HUSTLE_DROP_SPOTS = [
   // South Expansion — Car Park, Petrol Forecourt, Kebab Van & Moorfields Estate!
   { id: 'wharf_carpark', name: 'South Wharf Car Park', x: 512, y: 1126, heading: Math.PI },
   { id: 'bossman_kiosk', name: 'Bossman Fuels Forecourt', x: 247, y: 956, heading: Math.PI / 2 },
-  { id: 'kebab_corner', name: 'Kebab Van Corner', x: 520, y: 904, heading: 0 },
+  { id: 'kebab_corner', name: 'Crystal Kebab', x: 578, y: 924, heading: -Math.PI / 2 },
   { id: 'moorfields_green', name: 'Moorfields Courtyard', x: -460, y: 1068, heading: 0 },
   { id: 'nicer_local', name: 'Outside Nicer Local', x: -185, y: 1278, heading: Math.PI / 2 },
 ];

@@ -121,8 +121,8 @@ export class MinimapRenderer {
     ctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
     ctx.strokeStyle = 'rgba(74, 222, 128, 0.8)';
     ctx.lineWidth = 1.2;
-    ctx.fillRect(sx(148), sy(1020), 200 * scale, 178 * scale);
-    ctx.strokeRect(sx(148), sy(1020), 200 * scale, 178 * scale);
+    ctx.fillRect(sx(134), sy(1044), 228 * scale, 136 * scale);
+    ctx.strokeRect(sx(134), sy(1044), 228 * scale, 136 * scale);
 
     // Highlight Leroy's House footprint once unlocked
     if (state.leroyUnlocked) {
@@ -175,9 +175,10 @@ export class MinimapRenderer {
     ctx.fillRect(sx(-480), sy(208), 20 * scale, 188 * scale);
     ctx.fillRect(sx(-596), sy(292), 252 * scale, 20 * scale);
 
-    // Bateson Cul-de-Sac brick divider wall
+    // 3D Brick divider walls (Bateson Cul-de-Sac & South Wharf Petrol/Car Park)
     ctx.fillStyle = '#8b5a42';
     ctx.fillRect(sx(-7), sy(322), Math.max(2, 14 * scale), 172 * scale);
+    ctx.fillRect(sx(374), sy(956), Math.max(2, 10 * scale), 256 * scale);
 
     // Remaining North WIP roadworks barrier
     ctx.fillStyle = '#ef4444';
@@ -199,8 +200,10 @@ export class MinimapRenderer {
       ctx.fillText('MOORFIELDS ESTATE', sx(-410), sy(1068));
       ctx.fillStyle = 'rgba(134, 239, 172, 0.82)';
       ctx.fillText('BOSSMAN FUELS', sx(247), sy(1108));
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.86)';
+      ctx.fillText('CRYSTAL KEBAB', sx(562), sy(884));
       ctx.fillStyle = 'rgba(245, 236, 215, 0.68)';
-      ctx.fillText('CAR PARK', sx(516), sy(1108));
+      ctx.fillText('CAR PARK', sx(516), sy(1124));
     }
 
     // Pulsing active objective / delivery / mission drop targets
