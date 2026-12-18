@@ -1,4 +1,5 @@
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
+import { getTintedVehicleSprite } from './traffic.js';
 
 export class World {
   constructor(textures) {
@@ -15,6 +16,7 @@ export class World {
     this.pathPattern = null;
     this.waterPattern = null;
     this.estateConcretePattern = null;
+    this.estatePathPattern = null;
     this.forecourtPattern = null;
     this.carparkPattern = null;
 
@@ -110,21 +112,21 @@ export class World {
       { x: -1020, y: 1412, w: 1900, h: 80, kind: 'south-ring-outer' },
     ];
 
-    // Static parked cars rendered cleanly with our top-down vehicle sprites
+    // Static parked cars showcasing all 6 UK vehicle models & 7 London paint colours!
     this.parkedCars = [
       // Moorfields Estate parking bays
-      { x: -747, y: 1021, angle: 0, sprite: 'carHatchBlue', w: 34, h: 17 },
-      { x: -677, y: 1021, angle: Math.PI, sprite: 'carHatchGreen', w: 34, h: 17 },
-      { x: -225, y: 1021, angle: 0, sprite: 'carCab', w: 36, h: 18 },
-      { x: -105, y: 1021, angle: Math.PI, sprite: 'carHatchBlue', w: 34, h: 17 },
+      { x: -747, y: 1021, angle: 0, sprite: 'carSaloon', paint: 'silver', w: 38, h: 17 },
+      { x: -677, y: 1021, angle: Math.PI, sprite: 'carCompact', paint: 'mustard', w: 30, h: 16 },
+      { x: -225, y: 1021, angle: 0, sprite: 'carSuv', paint: 'charcoal', w: 38, h: 19 },
+      { x: -105, y: 1021, angle: Math.PI, sprite: 'carHatchBlue', paint: 'red', w: 34, h: 17 },
       // South Wharf Car Park bays
-      { x: 425, y: 879, angle: Math.PI / 2, sprite: 'carHatchBlue', w: 34, h: 17 },
-      { x: 455, y: 879, angle: Math.PI / 2, sprite: 'carHatchGreen', w: 34, h: 17 },
-      { x: 433, y: 1053, angle: 0, sprite: 'carCab', w: 36, h: 18 },
-      { x: 433, y: 1085, angle: 0, sprite: 'carHatchBlue', w: 34, h: 17 },
-      { x: 575, y: 1054, angle: Math.PI, sprite: 'carVanWhite', w: 40, h: 19 },
-      { x: 495, y: 1261, angle: -Math.PI / 2, sprite: 'carVanRed', w: 40, h: 19 },
-      { x: 569, y: 1261, angle: -Math.PI / 2, sprite: 'carHatchGreen', w: 34, h: 17 },
+      { x: 425, y: 879, angle: Math.PI / 2, sprite: 'carCompact', paint: 'green', w: 30, h: 16 },
+      { x: 455, y: 879, angle: Math.PI / 2, sprite: 'carSaloon', paint: 'blue', w: 38, h: 17 },
+      { x: 433, y: 1053, angle: 0, sprite: 'carCab', paint: null, w: 36, h: 18 },
+      { x: 433, y: 1085, angle: 0, sprite: 'carSuv', paint: 'white', w: 38, h: 19 },
+      { x: 575, y: 1054, angle: Math.PI, sprite: 'carVanRed', paint: 'white', w: 40, h: 19 },
+      { x: 495, y: 1261, angle: -Math.PI / 2, sprite: 'carVanRed', paint: 'blue', w: 40, h: 19 },
+      { x: 569, y: 1261, angle: -Math.PI / 2, sprite: 'carHatchBlue', paint: 'silver', w: 34, h: 17 },
     ];
 
     // Unified 4-sided textured 3D buildings across Sodden Green, Bateson, Moorfields Estate & South Wharf
@@ -1031,13 +1033,23 @@ export class World {
     ctx.lineWidth = 2;
     ctx.strokeRect(-512, 974, 204, 190);
 
-    // Wide paved E-Bike Courtyard Cross Walkways (bike-only shortcuts!)
-    if (!this.pathPattern && this.t.parkPath) {
-      this.pathPattern = ctx.createPattern(this.t.parkPath, 'repeat');
+    // Wide cool-grey paved E-Bike Courtyard Cross Walkways (bike-only shortcuts, seamlessly matched to estate concrete!)
+    if (!this.estatePathPattern && this.t.estatePath) {
+      this.estatePathPattern = ctx.createPattern(this.t.estatePath, 'repeat');
     }
-    ctx.fillStyle = this.pathPattern || '#5a636d';
+    ctx.fillStyle = this.estatePathPattern || '#6c747e';
     ctx.fillRect(-842, 1048, 864, 40);
     ctx.fillRect(-430, 820, 40, 498);
+    // Subtle dark slate kerb borders framing the grey walkway crisply against the estate concrete & lawn
+    ctx.fillStyle = 'rgba(42, 48, 56, 0.72)';
+    ctx.fillRect(-842, 1048, 412, 1);
+    ctx.fillRect(-390, 1048, 412, 1);
+    ctx.fillRect(-842, 1087, 412, 1);
+    ctx.fillRect(-390, 1087, 412, 1);
+    ctx.fillRect(-430, 820, 1, 228);
+    ctx.fillRect(-391, 820, 1, 228);
+    ctx.fillRect(-430, 1088, 1, 230);
+    ctx.fillRect(-391, 1088, 1, 230);
 
     // Subtle entrance bollards at the 4 courtyard mouths (cars blocked, bikes zip straight through!)
     const mouthBollards = [
@@ -1060,10 +1072,13 @@ export class World {
       ctx.strokeRect(bx, 1006, 40, 28);
     }
 
-    // Two Estate Courtyard benches
+    // Two Estate Courtyard benches & decorative playground swing set on the empty NE grass patch!
     if (this.t.parkBench) {
       ctx.drawImage(this.t.parkBench, -498, 1024, 30, 15);
       ctx.drawImage(this.t.parkBench, -356, 1098, 30, 15);
+    }
+    if (this.t.swingSet) {
+      ctx.drawImage(this.t.swingSet, -378, 992, 58, 36);
     }
 
     // Glowing welcome mat outside NICER LOCAL on Block D (x: -185, y: 1262)
@@ -1205,7 +1220,7 @@ export class World {
 
     for (const c of this.parkedCars) {
       if (c.x < minX || c.x > maxX || c.y < minY || c.y > maxY) continue;
-      const img = this.t[c.sprite];
+      const img = getTintedVehicleSprite(this.t, c.sprite, c.paint);
       ctx.save();
       ctx.translate(Math.round(c.x), Math.round(c.y));
       ctx.rotate(c.angle);

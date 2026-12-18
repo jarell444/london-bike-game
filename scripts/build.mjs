@@ -39,6 +39,8 @@ const TEXTURE_FILES = [
   'bridgeDeck.png',
   'kebabVan.png',
   'estateConcrete.png',
+  'estatePath.png',
+  'swingSet.png',
   'forecourtConcrete.png',
   'carparkTarmac.png',
   'plopInterior.png',
@@ -77,6 +79,9 @@ const TEXTURE_FILES = [
   'carVanWhite.png',
   'carHatchBlue.png',
   'carHatchGreen.png',
+  'carSaloon.png',
+  'carSuv.png',
+  'carCompact.png',
   'wheelieBins.png',
 ];
 

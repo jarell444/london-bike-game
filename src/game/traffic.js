@@ -1,6 +1,83 @@
 // Two-Way UK Left-Hand London Traffic & Ambient Strolling Pedestrians
 import { drawPerson } from './world.js';
 
+// Curated 7-colour London vehicle paint palette (keeps windows, lights, roof rails & Mini roof crisp!)
+export const VEHICLE_PALETTE = {
+  blue:     [86, 132, 178],
+  red:      [178, 52, 50],
+  silver:   [168, 176, 186],
+  green:    [64, 126, 82],
+  charcoal: [72, 78, 88],
+  mustard:  [196, 148, 46],
+  white:    [214, 220, 226],
+};
+
+const PAINT_KEYS = Object.keys(VEHICLE_PALETTE);
+const SPRITE_HUE_MODE = {
+  carHatchBlue: 'blue',
+  carSaloon: 'blue',
+  carSuv: 'red',
+  carVanRed: 'red',
+  carCompact: 'green',
+};
+
+const _tintedCarCache = new Map();
+
+export function getTintedVehicleSprite(textures, spriteKey, paintName) {
+  const img = textures && textures[spriteKey];
+  if (!img || !paintName || !VEHICLE_PALETTE[paintName]) return img;
+  const hueMode = SPRITE_HUE_MODE[spriteKey];
+  if (!hueMode || typeof document === 'undefined') return img;
+
+  const cacheKey = `${spriteKey}:${paintName}`;
+  if (_tintedCarCache.has(cacheKey)) return _tintedCarCache.get(cacheKey);
+
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return img;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const cctx = canvas.getContext('2d');
+  cctx.drawImage(img, 0, 0);
+  const data = cctx.getImageData(0, 0, w, h);
+  const d = data.data;
+  const [tr, tg, tb] = VEHICLE_PALETTE[paintName];
+  const refL = hueMode === 'red' ? 0.43 : 0.50;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a <= 128) continue;
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const x = (i >> 2) % w;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+    let hit = false;
+    if (hueMode === 'blue') hit = (b - r) > 18 && lum > 0.18;
+    else if (hueMode === 'red') hit = (r - g) > 28 && (r - b) > 28 && x > 3;
+    else if (hueMode === 'green') hit = (g - r) > 16 && (g - b) > 10;
+
+    if (hit) {
+      const shade = Math.max(0.36, Math.min(1.38, lum / refL));
+      d[i] = Math.min(255, Math.round(tr * shade));
+      d[i + 1] = Math.min(255, Math.round(tg * shade));
+      d[i + 2] = Math.min(255, Math.round(tb * shade));
+    }
+  }
+
+  cctx.putImageData(data, 0, 0);
+  _tintedCarCache.set(cacheKey, canvas);
+  return canvas;
+}
+
+function randomPaint(exclude = null) {
+  const pool = exclude ? PAINT_KEYS.filter((k) => k !== exclude) : PAINT_KEYS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 // Outer Clockwise Loop (UK left-hand lanes)
 const OUTER_LOOP = [
   { x: 46, y: 118 },
@@ -25,7 +102,7 @@ const BATESON_LOOP = [
   { x: -670, y: 460 },
 ];
 
-// South Ring Clockwise Loop (South Embankment -> East Wharf -> South Ring -> Western Ring Rd)
+// South Ring Clockwise Loop (South Embankment E -> East Wharf S -> South Ring W -> Western Ring N)
 const SOUTH_RING_LOOP = [
   { x: -913, y: 749 },
   { x: 714, y: 749 },
@@ -33,12 +110,36 @@ const SOUTH_RING_LOOP = [
   { x: -913, y: 1383 },
 ];
 
-// River Bridges Counter-Clockwise Loop (High St -> West Bridge -> Riverside Way -> East Bridge)
+// South Inner Counter-Clockwise Loop (South Embankment W -> Western Ring S -> South Ring E -> East Wharf N)
+const SOUTH_INNER_LOOP = [
+  { x: 674, y: 794 },
+  { x: -868, y: 794 },
+  { x: -868, y: 1341 },
+  { x: 674, y: 1341 },
+];
+
+// River Bridges Counter-Clockwise Loop (High St W -> West Bridge S -> Riverside Way E -> East Bridge N)
 const BRIDGE_LOOP = [
   { x: 674, y: 170 },
   { x: 86, y: 170 },
   { x: 86, y: 794 },
   { x: 674, y: 794 },
+];
+
+// West Bridges Clockwise Loop (Bateson Rd E -> West Bridge S -> South Embankment W -> West Link Bridge N)
+const WEST_BRIDGE_LOOP = [
+  { x: -913, y: 118 },
+  { x: 86, y: 118 },
+  { x: 86, y: 794 },
+  { x: -913, y: 794 },
+];
+
+// South Wharf & Estate Spine Clockwise Loop (Riverside Way E -> East Wharf S -> South Ring W -> Estate Spine N)
+const SPINE_LOOP = [
+  { x: 46, y: 749 },
+  { x: 714, y: 749 },
+  { x: 714, y: 1383 },
+  { x: 46, y: 1383 },
 ];
 
 function buildLoopMeta(pts) {
@@ -83,27 +184,54 @@ export class TrafficManager {
     this.inner = buildLoopMeta(INNER_LOOP);
     this.bateson = buildLoopMeta(BATESON_LOOP);
     this.southRing = buildLoopMeta(SOUTH_RING_LOOP);
+    this.southInner = buildLoopMeta(SOUTH_INNER_LOOP);
     this.bridgeLoop = buildLoopMeta(BRIDGE_LOOP);
+    this.westBridge = buildLoopMeta(WEST_BRIDGE_LOOP);
+    this.spineLoop = buildLoopMeta(SPINE_LOOP);
 
     this.vehicles = [
-      this._makeVehicle('cab', 'carCab', this.outer, 140, 56),
-      this._makeVehicle('van', 'carVanRed', this.outer, 820, 50),
-      this._makeVehicle('hatch', 'carHatchBlue', this.outer, 1480, 58),
-      this._makeVehicle('cab', 'carCab', this.inner, 220, 55),
-      this._makeVehicle('van', 'carVanWhite', this.inner, 1080, 53),
-      // Bateson residential traffic
-      this._makeVehicle('cab', 'carCab', this.bateson, 160, 52),
-      this._makeVehicle('hatch', 'carHatchGreen', this.bateson, 920, 50),
-      // South Ring Road & Moorfields / Wharf perimeter traffic
-      this._makeVehicle('cab', 'carCab', this.southRing, 240, 56),
-      this._makeVehicle('van', 'carVanWhite', this.southRing, 1700, 52),
-      this._makeVehicle('hatch', 'carHatchBlue', this.southRing, 3200, 58),
-      // Bridge commuters crossing West Bridge & East Bridge!
-      this._makeVehicle('van', 'carVanRed', this.bridgeLoop, 620, 52),
-      this._makeVehicle('hatch', 'carHatchGreen', this.bridgeLoop, 1840, 56),
+      // Sodden Green High Street & Mews (two-way varied London fleet)
+      this._makeVehicle('cab', 'carCab', this.outer, 140, 56, null),
+      this._makeVehicle('van', 'carVanRed', this.outer, 820, 50, randomPaint()),
+      this._makeVehicle('saloon', 'carSaloon', this.outer, 1480, 58, randomPaint()),
+      this._makeVehicle('suv', 'carSuv', this.inner, 220, 54, randomPaint()),
+      this._makeVehicle('compact', 'carCompact', this.inner, 780, 57, randomPaint()),
+      this._makeVehicle('hatch', 'carHatchBlue', this.inner, 1280, 55, randomPaint()),
+
+      // Bateson residential loop
+      this._makeVehicle('cab', 'carCab', this.bateson, 160, 52, null),
+      this._makeVehicle('saloon', 'carSaloon', this.bateson, 640, 53, randomPaint()),
+      this._makeVehicle('compact', 'carCompact', this.bateson, 1120, 51, randomPaint()),
+
+      // South Ring Clockwise (South Embankment -> East Wharf -> South Ring -> Western Ring)
+      this._makeVehicle('suv', 'carSuv', this.southRing, 240, 56, randomPaint()),
+      this._makeVehicle('saloon', 'carSaloon', this.southRing, 1120, 59, randomPaint()),
+      this._makeVehicle('van', 'carVanRed', this.southRing, 2020, 52, 'white'),
+      this._makeVehicle('compact', 'carCompact', this.southRing, 2940, 57, randomPaint()),
+      this._makeVehicle('hatch', 'carHatchBlue', this.southRing, 3820, 58, randomPaint()),
+
+      // South Inner Counter-Clockwise (opposite lanes around Moorfields, South Ring & Wharf!)
+      this._makeVehicle('cab', 'carCab', this.southInner, 360, 55, null),
+      this._makeVehicle('saloon', 'carSaloon', this.southInner, 1420, 58, randomPaint()),
+      this._makeVehicle('suv', 'carSuv', this.southInner, 2460, 54, randomPaint()),
+      this._makeVehicle('compact', 'carCompact', this.southInner, 3520, 56, randomPaint()),
+
+      // East & West Bridge commuters (High St <-> Riverside Way)
+      this._makeVehicle('van', 'carVanRed', this.bridgeLoop, 320, 52, randomPaint()),
+      this._makeVehicle('hatch', 'carHatchBlue', this.bridgeLoop, 1120, 56, randomPaint()),
+      this._makeVehicle('saloon', 'carSaloon', this.bridgeLoop, 1920, 58, randomPaint()),
+
+      // West Link Bridge & Bateson Rd commuters (connects West Link Bridge & South Embankment!)
+      this._makeVehicle('suv', 'carSuv', this.westBridge, 420, 55, randomPaint()),
+      this._makeVehicle('compact', 'carCompact', this.westBridge, 1520, 57, randomPaint()),
+      this._makeVehicle('cab', 'carCab', this.westBridge, 2640, 54, null),
+
+      // Estate Spine & Bossman Fuels Wharf loop
+      this._makeVehicle('van', 'carVanRed', this.spineLoop, 540, 52, randomPaint()),
+      this._makeVehicle('hatch', 'carHatchBlue', this.spineLoop, 1840, 56, randomPaint()),
     ];
 
-    // Strolling London locals on the pavements & in Bateson Park (varied London outfits!)
+    // Strolling London locals on the pavements, Moorfields Estate, South Wharf & Bateson Park
     const PED_STYLES = [
       { coatDark: '#364532', coatMid: '#4f6349', coatHi: '#6b8264', hand: '#d8a982', hair: '#2c221b', hairHi: '#4a392d', collar: '#242e21', shoe: '#262a30', shoeTip: '#8e96a0' },
       { coatDark: '#4d2b3a', coatMid: '#6e3f53', coatHi: '#8f556e', hand: '#e0b896', hair: '#593324', hairHi: '#804c37', collar: '#c4b89e', shoe: '#241e1d', shoeTip: '#4d413f' },
@@ -122,13 +250,19 @@ export class TrafficManager {
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
       // Bateson street local
       { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
-      // Moorfields Estate Courtyard & Nicer Local locals
+      // Moorfields Estate Courtyard, Flats & Nicer Local locals
       { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[2], stride: 5, startle: 0 },
+      { x: -210, y: 1068, min: -350, max: -40, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[6], stride: 1, startle: 0 },
       { x: -410, y: 920, min: 850, max: 1260, axis: 'y', dir: 1, speed: 14, style: PED_STYLES[4], stride: 9, startle: 0 },
+      { x: -560, y: 838, min: -790, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[1], stride: 4, startle: 0 },
       { x: -220, y: 1286, min: -330, max: -70, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[0], stride: 3, startle: 0 },
-      // South Embankment riverside walker & Late-Night Kebab Van regular!
+      { x: -640, y: 1286, min: -780, max: -480, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[5], stride: 8, startle: 0 },
+      // South Embankment, Riverside Way, Bossman Fuels, Crystal Kebab & South Wharf locals
       { x: -260, y: 830, min: -740, max: -40, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[3], stride: 7, startle: 0 },
-      { x: 568, y: 922, min: 545, max: 612, axis: 'x', dir: 1, speed: 11, style: PED_STYLES[7], stride: 2, startle: 0 },
+      { x: 340, y: 832, min: 130, max: 520, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[2], stride: 6, startle: 0 },
+      { x: 240, y: 950, min: 162, max: 325, axis: 'x', dir: 1, speed: 14, style: PED_STYLES[4], stride: 3, startle: 0 },
+      { x: 568, y: 922, min: 545, max: 615, axis: 'x', dir: 1, speed: 11, style: PED_STYLES[7], stride: 2, startle: 0 },
+      { x: 470, y: 1304, min: 392, max: 620, axis: 'x', dir: -1, speed: 15, style: PED_STYLES[0], stride: 10, startle: 0 },
       // Bateson Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
       {
         mode: 'park',
@@ -192,11 +326,21 @@ export class TrafficManager {
     this.popups = [];
   }
 
-  _makeVehicle(kind, spriteKey, loop, startDist, baseSpeed) {
+  _makeVehicle(kind, spriteKey, loop, startDist, baseSpeed, paint = null) {
     const pos = sampleLoop(loop, startDist);
+    const dims = {
+      van:     { length: 42, width: 20 },
+      suv:     { length: 40, width: 20 },
+      cab:     { length: 38, width: 19 },
+      saloon:  { length: 38, width: 17 },
+      hatch:   { length: 34, width: 17 },
+      compact: { length: 30, width: 16 },
+    }[kind] || { length: 34, width: 17 };
+
     return {
-      kind, // 'cab' | 'van' | 'hatch'
+      kind, // 'cab' | 'van' | 'hatch' | 'saloon' | 'suv' | 'compact'
       spriteKey,
+      paint,
       loop,
       dist: startDist,
       x: pos.x,
@@ -205,8 +349,8 @@ export class TrafficManager {
       speed: baseSpeed,
       baseSpeed,
       braking: false,
-      length: kind === 'van' ? 42 : kind === 'cab' ? 38 : 34,
-      width: kind === 'van' ? 20 : kind === 'cab' ? 19 : 17,
+      length: dims.length,
+      width: dims.width,
       hornCooldown: 0,
       nearMissCooldown: 0,
       nearMissCandidate: false,
@@ -238,12 +382,18 @@ export class TrafficManager {
         }
       }
 
-      // Brake if another vehicle on the same loop is close ahead
+      // Brake smoothly for any vehicle ahead in the same lane (even across shared/merging loops!)
+      const cosA = Math.cos(v.angle);
+      const sinA = Math.sin(v.angle);
       for (const other of this.vehicles) {
-        if (other === v || other.loop !== v.loop) continue;
-        const gap = ((other.dist - v.dist) % v.loop.total + v.loop.total) % v.loop.total;
-        if (gap > 0 && gap < 72) {
-          targetSpeed = Math.min(targetSpeed, other.speed * 0.6);
+        if (other === v) continue;
+        const dx = other.x - v.x;
+        const dy = other.y - v.y;
+        if (Math.abs(dx) > 84 || Math.abs(dy) > 84) continue;
+        const fwd = dx * cosA + dy * sinA;
+        const side = Math.abs(-dx * sinA + dy * cosA);
+        if (fwd > 6 && fwd < 72 && side < 15 && Math.abs(wrapAng(other.angle - v.angle)) < 0.85) {
+          targetSpeed = Math.min(targetSpeed, fwd < 46 ? 0 : other.speed * 0.6);
           v.braking = true;
         }
       }
@@ -404,7 +554,7 @@ export class TrafficManager {
     for (const v of this.vehicles) {
       const hl = v.length / 2;
       const hw = v.width / 2;
-      const sprite = this.t[v.spriteKey];
+      const sprite = getTintedVehicleSprite(this.t, v.spriteKey, v.paint);
 
       ctx.save();
       ctx.translate(Math.round(v.x), Math.round(v.y));
