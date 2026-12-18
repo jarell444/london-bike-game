@@ -7,6 +7,15 @@ export const EAST_TERRACES = [
   { x: 748, y: 728, w: 136, h: 720, count: 6 },
 ];
 
+export const FUEL_CANOPY_Y = 990;
+const fuelPumps = [10, 120].flatMap(offset =>
+  [174, 286].map(x => ({ x, y: FUEL_CANOPY_Y + offset, w: 38, h: 14, kind: 'petrol-pump' }))
+);
+const forecourtCars = [
+  { x: 166, y: 1238, angle: -Math.PI / 2, sprite: 'carSaloon', paint: 'silver', w: 38, h: 17 },
+  { x: 274, y: 1238, angle: Math.PI / 2, sprite: 'carHatchBlue', paint: 'red', w: 34, h: 17 },
+];
+
 export class World {
   constructor(textures) {
     this.t = textures;
@@ -95,10 +104,10 @@ export class World {
       // Petrol Kiosk building (north side of forecourt)
       { x: 158, y: 846, w: 178, h: 92, kind: 'petrol-kiosk' },
       // 4 Fuel Pump Islands (wide rideable lanes between them right under the canopy!)
-      { x: 174, y: 1054, w: 38, h: 14, kind: 'petrol-pump' },
-      { x: 286, y: 1054, w: 38, h: 14, kind: 'petrol-pump' },
-      { x: 174, y: 1164, w: 38, h: 14, kind: 'petrol-pump' },
-      { x: 286, y: 1164, w: 38, h: 14, kind: 'petrol-pump' },
+      ...fuelPumps,
+      ...forecourtCars.map(({ x, y, w, h }) => ({
+        x: x - h / 2, y: y - w / 2, w: h, h: w, kind: 'parked-car',
+      })),
       // Roadside glowing petrol price totem
       { x: 346, y: 1252, w: 18, h: 18, kind: 'petrol-totem' },
       // 3D brick divider wall between Petrol Forecourt & Car Park (with wide drive-through gaps top & bottom!)
@@ -120,6 +129,7 @@ export class World {
 
     // Static parked cars showcasing all 6 UK vehicle models & 7 London paint colours!
     this.parkedCars = [
+      ...forecourtCars,
       // Moorfields Estate parking bays
       { x: -747, y: 1021, angle: 0, sprite: 'carSaloon', paint: 'silver', w: 38, h: 17 },
       { x: -677, y: 1021, angle: Math.PI, sprite: 'carCompact', paint: 'mustard', w: 30, h: 16 },
@@ -247,7 +257,7 @@ export class World {
 
       // South Wharf — Bossman Fuels 24H & Kebab Van!
       { x: 247, y: 950, r: 90, color: '165, 255, 185', alpha: 0.26 },   // Petrol Kiosk fluorescent glow
-      { x: 247, y: 1112, r: 124, color: '140, 255, 170', alpha: 0.28 }, // Bossman Fuels canopy pool!
+      { x: 247, y: FUEL_CANOPY_Y + 68, r: 124, color: '140, 255, 170', alpha: 0.28 }, // Bossman Fuels canopy pool!
       { x: 355, y: 1260, r: 58, color: '120, 245, 140', alpha: 0.22 },  // Price totem glow
       { x: 580, y: 912, r: 92, color: '255, 202, 92', alpha: 0.30 },    // Late-Night Kebab Van golden glow!
       { x: 486, y: 1120, r: 74, color: '255, 204, 120', alpha: 0.16 },  // Car Park lamp
@@ -1124,18 +1134,26 @@ export class World {
     ctx.fillRect(112, 822, 262, 494);
 
     // Subtle bright green fluorescent wash across the pump lanes under the canopy!
-    const foreGlow = ctx.createRadialGradient(247, 1112, 16, 247, 1112, 115);
+    const glowY = FUEL_CANOPY_Y + 68;
+    const foreGlow = ctx.createRadialGradient(247, glowY, 16, 247, glowY, 115);
     foreGlow.addColorStop(0, 'rgba(130, 255, 165, 0.22)');
     foreGlow.addColorStop(1, 'rgba(130, 255, 165, 0)');
     ctx.fillStyle = foreGlow;
-    ctx.fillRect(126, 995, 240, 232);
+    ctx.fillRect(126, glowY - 116, 240, 232);
 
-    // 4 Detailed Fuel Pump Islands (x: 174 & 286, y: 1054 & 1164)
-    const pumps = [
-      [174, 1054], [286, 1054],
-      [174, 1164], [286, 1164],
-    ];
-    for (const [px, py] of pumps) {
+    // Five north-facing customer bays with an open approach from the pumps.
+    ctx.fillStyle = 'rgba(246,241,215,0.72)';
+    ctx.fillRect(147, 1263, 182, 2);
+    for (let i = 0; i <= 5; i++) ctx.fillRect(147 + i * 36, 1211, 2, 54);
+    for (let i = 0; i < 5; i++) {
+      const x = 156 + i * 36;
+      ctx.fillStyle = '#4b4941';
+      ctx.fillRect(x, 1259, 20, 4);
+      ctx.fillStyle = '#d8ac45';
+      ctx.fillRect(x, 1259, 20, 2);
+    }
+
+    for (const { x: px, y: py } of fuelPumps) {
       // Concrete island kerb
       ctx.fillStyle = 'rgba(8, 12, 18, 0.45)';
       ctx.fillRect(px + 2, py + 3, 38, 14);
@@ -1651,12 +1669,6 @@ export class World {
         ctx.save();
         if (b.westWall) {
           // Rotate the frontage so the door thresholds meet the western pavement.
-          const centre = b.y + b.h / 2;
-          ctx.fillStyle = '#504b47';
-          ctx.fillRect(b.x - 7, centre - 14, 7, 28);
-          ctx.fillStyle = '#aba08c';
-          ctx.fillRect(b.x - 7, centre - 14, 2, 28);
-          ctx.fillRect(b.x - 3, centre - 13, 2, 26);
           ctx.transform(0, 1, -1, (b.y - ry) / wallW, rx, ry);
           if (b.mirrorDoors) {
             ctx.translate(b.h, 0);
@@ -1783,7 +1795,7 @@ export class World {
 
     // Pass 4: Elevated Bossman Fuels 24H Petrol Forecourt Canopy (fades softly when you ride right underneath!)
     const capX = 134;
-    const capY = 1044;
+    const capY = FUEL_CANOPY_Y;
     const capW = 228;
     const capH = 136;
     if (

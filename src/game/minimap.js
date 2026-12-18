@@ -1,4 +1,4 @@
-import { EAST_TERRACES } from './world.js';
+import { EAST_TERRACES, FUEL_CANOPY_Y } from './world.js';
 // Compact Top-Right Minimap Radar & Tap-to-Expand Full Map Overlay
 
 const MAP_ROADS = [
@@ -123,8 +123,8 @@ export class MinimapRenderer {
     ctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
     ctx.strokeStyle = 'rgba(74, 222, 128, 0.8)';
     ctx.lineWidth = 1.2;
-    ctx.fillRect(sx(134), sy(1044), 228 * scale, 136 * scale);
-    ctx.strokeRect(sx(134), sy(1044), 228 * scale, 136 * scale);
+    ctx.fillRect(sx(134), sy(FUEL_CANOPY_Y), 228 * scale, 136 * scale);
+    ctx.strokeRect(sx(134), sy(FUEL_CANOPY_Y), 228 * scale, 136 * scale);
 
     // Highlight Leroy's House footprint once unlocked
     if (state.leroyUnlocked) {
@@ -213,7 +213,7 @@ export class MinimapRenderer {
       drawMapLabel('MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)');
       drawMapLabel('RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)');
       drawMapLabel('MOORFIELDS ESTATE', -410, 1068, 'rgba(245, 236, 215, 0.82)');
-      drawMapLabel(['BOSSMAN', 'FUELS'], 248, 1112, 'rgba(134, 239, 172, 0.92)');
+      drawMapLabel(['BOSSMAN', 'FUELS'], 248, FUEL_CANOPY_Y + 68, 'rgba(134, 239, 172, 0.92)');
       drawMapLabel(['CRYSTAL', 'KEBAB'], 534, 892, 'rgba(253, 224, 71, 0.94)');
       drawMapLabel('CAR PARK', 524, 1138, 'rgba(245, 236, 215, 0.78)');
     }
@@ -245,6 +245,7 @@ export class MinimapRenderer {
     // Static colour-coded POI badges
     const pois = [
       { code: 'C', x: 148, y: 68, col: '#f6c445' },
+      { code: 'B', x: 247, y: 938, col: '#4ade80' },
       { code: 'P', x: 288, y: 350, col: '#38bdf8' },
     ];
     if (state.lockupUnlocked) {

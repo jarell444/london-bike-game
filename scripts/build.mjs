@@ -45,6 +45,7 @@ const TEXTURE_FILES = [
   'forecourtConcrete.png',
   'carparkTarmac.png',
   'plopInterior.png',
+  'bossmanInterior.png',
   'lockupInterior.png',
   'cluckOffInterior.png',
   'leroyInterior.png',

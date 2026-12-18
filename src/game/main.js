@@ -16,8 +16,8 @@ import {
   LEROY_IDLE_SCRIPT,
 } from './dialogue.js';
 import {
-  OnePlopInterior,
-  ONE_PLOP_DOOR_OUTSIDE,
+  CornerShopInterior,
+  CORNER_SHOPS,
   UPGRADE_CATALOG,
   TILL_CATALOG,
   BAG_MAX_PER_ITEM,
@@ -280,7 +280,8 @@ async function boot() {
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
   const police = new PoliceManager(world, textures);
-  const interior = new OnePlopInterior(textures);
+  const shops = CORNER_SHOPS.map(shop => new CornerShopInterior(textures, shop));
+  let interior = shops[0];
   const lockup = new LockupInterior(textures);
   const cluckOff = new CluckOffInterior(textures);
   const leroyHouse = new LeroyInterior(textures);
@@ -309,7 +310,7 @@ async function boot() {
   const dialogue = new DialogueController(audio);
 
   let screen = 'title'; // 'title' | 'play'
-  let locationMode = 'street'; // 'street' | 'one_plop' | 'lockup' | 'cluck_off' | 'leroy_house'
+  let locationMode = 'street'; // 'street' | 'corner_shop' | 'lockup' | 'cluck_off' | 'leroy_house'
   let settingsOpen = false;
   let shopOpen = false;
   let bagOpen = false;
@@ -534,8 +535,9 @@ async function boot() {
   mission.wallet = saveData.wallet;
   syncLeroyWorldPresence();
 
-  function enterOnePlop() {
-    locationMode = 'one_plop';
+  function enterCornerShop(room) {
+    interior = room;
+    locationMode = 'corner_shop';
     stage.classList.add('indoor-mode');
     bike.vx = 0;
     bike.vy = 0;
@@ -544,14 +546,14 @@ async function boot() {
     interior.enter();
     audio.playShopBell();
     audio.setIndoorMode(true);
-    showToast('Welcome to One Plop! Walk to Upgrades or the Till.', 3.0);
+    showToast(`Welcome to ${interior.shop.name}! Walk to Upgrades or the Till.`, 3.0);
   }
 
-  function exitOnePlop() {
+  function exitCornerShop() {
     locationMode = 'street';
     stage.classList.remove('indoor-mode');
-    bike.x = ONE_PLOP_DOOR_OUTSIDE.x;
-    bike.y = ONE_PLOP_DOOR_OUTSIDE.y + 10;
+    bike.x = interior.shop.x;
+    bike.y = interior.shop.y + 10;
     bike.vx = 0;
     bike.vy = 0;
     bike.speed = 0;
@@ -561,7 +563,7 @@ async function boot() {
     input.reset();
     audio.playShopBell();
     audio.setIndoorMode(false);
-    showToast('Back on Mews Backstreet!', 2.0);
+    showToast(`Back on ${interior.shop.outside}!`, 2.0);
   }
 
   function enterLockup() {
@@ -698,7 +700,7 @@ async function boot() {
 
   function renderShopItems() {
     syncWalletUI();
-    shopTitleEl.textContent = 'ONE PLOP · UPGRADES';
+    shopTitleEl.textContent = `${interior.shop.name.toUpperCase()} · UPGRADES`;
     shopSubEl.textContent = `${activeBikeName()} · +5% per upgrade level (Max Lvl 5)`;
 
     shopItemsEl.innerHTML = '';
@@ -757,7 +759,7 @@ async function boot() {
   function renderTillItems() {
     syncWalletUI();
     syncBagUI();
-    shopTitleEl.textContent = 'ONE PLOP · TILL';
+    shopTitleEl.textContent = `${interior.shop.name.toUpperCase()} · TILL`;
     shopSubEl.textContent = '"Corner-shop supplies, mate — stashed straight in your Bag for the street."';
 
     shopItemsEl.innerHTML = '';
@@ -895,7 +897,7 @@ async function boot() {
   function renderBikeBayItems() {
     syncWalletUI();
     shopTitleEl.textContent = 'BATESON LOCK-UP · BIKE BAY';
-    shopSubEl.textContent = 'Buy faster e-bikes & swap rides · Each bike keeps its own One Plop upgrades';
+    shopSubEl.textContent = 'Buy faster e-bikes & swap rides · Each bike keeps its own upgrades';
     shopItemsEl.innerHTML = '';
 
     for (const model of BIKE_CATALOG) {
@@ -958,7 +960,7 @@ async function boot() {
           audio.playCash();
           syncWalletUI();
           persistProgress();
-          showToast(`Bought ${model.name}! Take it to One Plop to tune it up!`, 3.2);
+          showToast(`Bought ${model.name}! Tune it at One Plop or Bossman Fuels!`, 3.2);
           renderBikeBayItems();
         });
       }
@@ -1033,7 +1035,7 @@ async function boot() {
     bagDetailDesc.textContent =
       qty > 0
         ? active.desc
-        : `${active.desc} (Buy at the One Plop Till for £${active.price}.)`;
+        : `${active.desc} (Buy at One Plop or Bossman Fuels for £${active.price}.)`;
 
     if (qty <= 0) {
       btnUseBagItem.textContent = 'EMPTY';
@@ -1355,9 +1357,9 @@ async function boot() {
     toastEl.hidden = true;
   });
 
-  function isNearOnePlopDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
-    return Math.hypot(bike.x - ONE_PLOP_DOOR_OUTSIDE.x, bike.y - ONE_PLOP_DOOR_OUTSIDE.y) < 34;
+  function nearbyShop() {
+    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return null;
+    return shops.find(({ shop }) => Math.hypot(bike.x - shop.x, bike.y - shop.y) < 34);
   }
 
   function isNearLockupDoor() {
@@ -1381,11 +1383,11 @@ async function boot() {
     if (incomingCall) {
       return answerIncomingCall();
     }
-    if (locationMode === 'one_plop') {
+    if (locationMode === 'corner_shop') {
       const p = interior.getActivePrompt();
       if (!p) return false;
       if (p.id === 'exit') {
-        exitOnePlop();
+        exitCornerShop();
         return true;
       }
       if (p.id === 'bench' || p.id === 'till') {
@@ -1643,8 +1645,9 @@ async function boot() {
       enterCluckOff();
       return true;
     }
-    if (isNearOnePlopDoor() && bike.speed < 44) {
-      enterOnePlop();
+    const room = nearbyShop();
+    if (room && bike.speed < 44) {
+      enterCornerShop(room);
       return true;
     }
     if (isNearLockupDoor() && bike.speed < 44 && isLockupUnlocked()) {
@@ -1879,7 +1882,7 @@ async function boot() {
 
   function updateHUD() {
     if (
-      locationMode === 'one_plop' ||
+      locationMode === 'corner_shop' ||
       locationMode === 'lockup' ||
       locationMode === 'cluck_off' ||
       locationMode === 'leroy_house'
@@ -1892,7 +1895,7 @@ async function boot() {
             ? 'CLUCK OFF · TAKEAWAY'
             : locationMode === 'leroy_house'
               ? "LEROY'S HOUSE · BATESON"
-              : 'ONE PLOP · INTERIOR';
+              : `${interior.shop.name.toUpperCase()} · INTERIOR`;
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
       policeHud.hidden = true;
@@ -1962,6 +1965,7 @@ async function boot() {
     if (incomingCall && !dialogue.active && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       setInteractPrompt('ANSWER', 'CALL');
     } else if (!dialogue.active && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
+      const room = nearbyShop();
       const mPrompt = mission.getActionPrompt();
       const nearM2Drop = greenRun.getNearbyDrop(bike);
       const nearHustle = hustle.getNearbyAction(bike);
@@ -1977,8 +1981,8 @@ async function boot() {
         setInteractPrompt('ENTER', "LEROY'S");
       } else if (isNearCluckOffDoor() && bike.speed < 44) {
         setInteractPrompt('ENTER', 'CLUCK OFF');
-      } else if (isNearOnePlopDoor() && bike.speed < 44) {
-        setInteractPrompt('ENTER', 'ONE PLOP');
+      } else if (room && bike.speed < 44) {
+        setInteractPrompt('ENTER', room.shop.prompt || room.shop.name.toUpperCase());
       } else if (isNearLockupDoor() && bike.speed < 44 && isLockupUnlocked()) {
         setInteractPrompt('ENTER', 'LOCK-UP');
       } else {
@@ -2058,7 +2062,7 @@ async function boot() {
         audio.updateBike(bike, false);
         audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
-      } else if (locationMode === 'one_plop') {
+      } else if (locationMode === 'corner_shop') {
         const inp = input.getState();
         interior.update(dt, inp);
         audio.updateBike(bike, false);
@@ -2165,7 +2169,7 @@ async function boot() {
     }
 
     if (
-      locationMode === 'one_plop' ||
+      locationMode === 'corner_shop' ||
       locationMode === 'lockup' ||
       locationMode === 'cluck_off' ||
       locationMode === 'leroy_house'
@@ -2315,15 +2319,10 @@ async function boot() {
           '#f6c445',
           '246, 196, 69'
         );
-        world.drawEntranceBeacon(
-          ctx,
-          ONE_PLOP_DOOR_OUTSIDE.x,
-          ONE_PLOP_DOOR_OUTSIDE.y - 4,
-          t,
-          isNearOnePlopDoor(),
-          '#4de0b8',
-          '77, 224, 184'
-        );
+        const nearby = nearbyShop();
+        for (const room of shops) {
+          world.drawEntranceBeacon(ctx, room.shop.x, room.shop.y - 4, t, room === nearby, '#4de0b8', '77, 224, 184');
+        }
         if (greenRun.isHouseUnlocked()) {
           world.drawEntranceBeacon(
             ctx,

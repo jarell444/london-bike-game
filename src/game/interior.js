@@ -1,6 +1,9 @@
 // Enterable One Plop Corner Shop Interior & E-Bike Upgrade Catalog
 
-export const ONE_PLOP_DOOR_OUTSIDE = { x: 324, y: 360 };
+export const CORNER_SHOPS = [
+  { name: 'One Plop', x: 324, y: 360, texture: 'plopInterior', exit: 'MEWS ST', outside: 'Mews Backstreet' },
+  { name: 'Bossman Fuels', prompt: 'BOSSMAN', x: 247, y: 952, texture: 'bossmanInterior', exit: 'FORECOURT', outside: 'the Bossman forecourt' },
+];
 
 export const UPGRADE_PRICES = [100, 175, 275, 400, 550];
 
@@ -88,8 +91,9 @@ export const TILL_CATALOG = [
   },
 ];
 
-export class OnePlopInterior {
-  constructor(textures) {
+export class CornerShopInterior {
+  constructor(textures, shop) {
+    this.shop = shop;
     this.t = textures;
     this.width = 384;
     this.height = 216;
@@ -114,8 +118,25 @@ export class OnePlopInterior {
       { x: 324, y: 120, w: 26, h: 44 },  // Cardboard boxes (right wall)
     ];
 
+    if (shop.texture === 'bossmanInterior') {
+      // Match the coffee machine, bins, stock boxes and oil display in the kiosk.
+      this.colliders = [
+        { x: 34, y: 76, w: 30, h: 122 },
+        { x: 36, y: 22, w: 139, h: 68 },
+        { x: 177, y: 70, w: 12, h: 20 },
+        { x: 188, y: 22, w: 66, h: 44 },
+        { x: 260, y: 22, w: 90, h: 102 },
+        { x: 115, y: 106, w: 29, h: 71 },
+        { x: 145, y: 146, w: 13, h: 17 },
+        { x: 132, y: 173, w: 17, h: 14 },
+        { x: 194, y: 106, w: 27, h: 71 },
+        { x: 225, y: 158, w: 12, h: 19 },
+        { x: 335, y: 117, w: 16, h: 53 },
+      ];
+    }
+
     this.zones = {
-      till: { x: 118, y: 98, r: 28 },
+      till: shop.texture === 'bossmanInterior' ? { x: 96, y: 104, r: 28 } : { x: 118, y: 98, r: 28 },
       bench: { x: 298, y: 132, r: 30 },
       exit: { x: 304, y: 184, r: 22 },
     };
@@ -173,7 +194,7 @@ export class OnePlopInterior {
       return { id: 'till', verb: 'OPEN', sub: 'TILL', key: 'E', label: 'BROWSE TILL & DRINKS' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
-      return { id: 'exit', verb: 'EXIT', sub: 'MEWS ST', key: 'E', label: 'EXIT TO MEWS BACKSTREET' };
+      return { id: 'exit', verb: 'EXIT', sub: this.shop.exit, key: 'E', label: 'EXIT TO ' + this.shop.outside.toUpperCase() };
     }
     return null;
   }
@@ -208,8 +229,8 @@ export class OnePlopInterior {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
     ctx.fillRect(-4, -3, this.width + 8, this.height + 8);
 
-    if (this.t.plopInterior) {
-      ctx.drawImage(this.t.plopInterior, 0, 0, this.width, this.height);
+    if (this.t[this.shop.texture]) {
+      ctx.drawImage(this.t[this.shop.texture], 0, 0, this.width, this.height);
     }
 
     // Sleek glowing floor pads for Till, Upgrade Bay, and Exit (HD labels rendered via DOM overlay)
