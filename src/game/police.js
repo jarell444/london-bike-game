@@ -25,7 +25,16 @@ for (const n of POLICE_ROAD_NODES) {
   }
 }
 
-const LANE_OFFSET = 18;
+// Lane centres from traffic.js, indexed by road centreline.
+// Horizontal pairs run east/west, vertical pairs south/north.
+const policeHorizontal = {
+  144: [118, 170], 406: [387, 425], 444: [428, 460],
+  772: [749, 794], 1362: [1341, 1383],
+};
+const policeVertical = {
+  '-890': [-868, -913], '-650': [-630, -670], '-290': [-270, -310],
+  66: [86, 46], 694: [714, 674],
+};
 
 function wrapAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -39,12 +48,8 @@ function edgeLaneEndpoints(fromId, toId) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  // UK left-hand driving normal: East (+1,0) -> (0,-1) North; West (-1,0) -> (0,+1) South;
-  // South (0,+1) -> (+1,0) East; North (0,-1) -> (-1,0) West.
-  const nx = uy * LANE_OFFSET;
-  const ny = -ux * LANE_OFFSET;
+  const nx = dy ? policeVertical[a.x][dy > 0 ? 0 : 1] - a.x : 0;
+  const ny = dx ? policeHorizontal[a.y][dx > 0 ? 0 : 1] - a.y : 0;
   return {
     ax: a.x + nx,
     ay: a.y + ny,
@@ -74,23 +79,44 @@ function nearestRoadNode(x, y, minDist = 0) {
   return bestD < Infinity ? best : fallback;
 }
 
-function bfsNextNode(startId, goalId) {
-  if (startId === goalId) return goalId;
-  const visited = new Set([startId]);
-  const queue = [{ id: startId, firstStep: null }];
-  while (queue.length > 0) {
-    const cur = queue.shift();
-    const node = POLICE_ROAD_NODES[cur.id];
-    for (const next of node.adj) {
-      if (visited.has(next)) continue;
-      const step = cur.firstStep === null ? next : cur.firstStep;
-      if (next === goalId) return step;
-      visited.add(next);
-      queue.push({ id: next, firstStep: step });
+// Cache shortest driving distances. One long bridge can cost more than two blocks.
+const roads = POLICE_ROAD_NODES;
+const roadDistances = roads.map(a => roads.map(b =>
+  a === b ? 0 : a.adj.includes(b.id) ? Math.hypot(b.x - a.x, b.y - a.y) : Infinity
+));
+for (const { id: k } of roads) {
+  for (const row of roadDistances) {
+    for (const { id: j } of roads) row[j] = Math.min(row[j], row[k] + roadDistances[k][j]);
+  }
+}
+
+// Route to a point along a street so a rider between junctions isn't rounded
+// to the wrong end of the block.
+function policeTarget(x, y) {
+  let best = Infinity;
+  let target;
+  for (const [i, j] of POLICE_ROAD_EDGES) {
+    if (i > j) continue;
+    const a = roads[i], b = roads[j];
+    const px = Math.max(Math.min(a.x, b.x), Math.min(Math.max(a.x, b.x), x));
+    const py = Math.max(Math.min(a.y, b.y), Math.min(Math.max(a.y, b.y), y));
+    const d = (x - px) ** 2 + (y - py) ** 2;
+    if (d < best) {
+      best = d;
+      const da = Math.hypot(px - a.x, py - a.y);
+      const db = Math.hypot(px - b.x, py - b.y);
+      target = { i, j, px, py, distance: id =>
+        Math.min(roadDistances[id][i] + da, roadDistances[id][j] + db) };
     }
   }
-  const adj = POLICE_ROAD_NODES[startId].adj;
-  return adj[0];
+  return target;
+}
+
+function nextPoliceNode(id, target) {
+  if (id === target.i) return target.j;
+  if (id === target.j) return target.i;
+  const cost = n => roadDistances[id][n] + target.distance(n);
+  return roads[id].adj.reduce((a, b) => cost(a) <= cost(b) ? a : b);
 }
 
 export class PoliceManager {
@@ -148,6 +174,9 @@ export class PoliceManager {
       angle: seg.angle,
       speed: active ? 52 : 0,
       braking: false,
+      turn: null,
+      turnCooldown: 0,
+      nextNode: null,
       length: kind === 'tsg' ? 44 : 38,
       width: kind === 'tsg' ? 21 : 18,
     };
@@ -252,9 +281,11 @@ export class PoliceManager {
     const van = this.units[2];
     if (!van || van.active) return;
     const spawnNode = nearestRoadNode(bx, by, 260);
-    const nextId = bfsNextNode(spawnNode.id, nearestRoadNode(bx, by).id);
+    const nextId = nextPoliceNode(spawnNode.id, policeTarget(bx, by));
     const toId = nextId === spawnNode.id ? spawnNode.adj[0] : nextId;
     const seg = edgeLaneEndpoints(spawnNode.id, toId);
+    van.turn = van.nextNode = null;
+    van.turnCooldown = 0;
     van.active = true;
     van.pursuing = true;
     van.fromNode = spawnNode.id;
@@ -293,29 +324,78 @@ export class PoliceManager {
     }
   }
 
-  _pickNextRoadNode(unit, bike) {
-    const curNode = POLICE_ROAD_NODES[unit.toNode];
-    const prevId = unit.fromNode;
+  _driveUnit(u, bike, dt) {
+    const seg = edgeLaneEndpoints(u.fromNode, u.toNode);
+    u.turnCooldown = Math.max(0, u.turnCooldown - dt);
+    const dx = Math.cos(seg.angle), dy = Math.sin(seg.angle);
+    const remaining = (seg.bx - u.x) * dx + (seg.by - u.y) * dy;
 
-    if (unit.pursuing && this.heat > 0) {
-      let gx = this.lastKnownX;
-      let gy = this.lastKnownY;
-      // TSG Carrier Van anticipates the rider's velocity vector to cut off bridges & junctions!
-      if (unit.role === 'tsg' && bike) {
-        gx = this.lastKnownX + (bike.vx || 0) * 1.4;
-        gy = this.lastKnownY + (bike.vy || 0) * 1.4;
+    if (!u.turn && u.nextNode === null) {
+      const node = roads[u.toNode];
+      if (u.pursuing && this.heat > 0) {
+        const lead = u.role === 'tsg' && this.spotted ? 1.4 : 0;
+        const goal = policeTarget(this.lastKnownX + (bike.vx || 0) * lead,
+                                  this.lastKnownY + (bike.vy || 0) * lead);
+        const sameStreet = (goal.i === u.fromNode && goal.j === u.toNode) ||
+                           (goal.j === u.fromNode && goal.i === u.toNode);
+        const behind = (u.x - goal.px) * dx + (u.y - goal.py) * dy;
+        const saving = sameStreet ? 2 * behind :
+          remaining + goal.distance(u.toNode) - (seg.len - remaining + goal.distance(u.fromNode));
+        // Demand a meaningful shortcut and leave room to clear the last bend.
+        if (saving > 120 && seg.len - remaining > 52 && !u.turnCooldown) {
+          const reverse = edgeLaneEndpoints(u.toNode, u.fromNode);
+          const radius = Math.hypot(reverse.bx - seg.ax, reverse.by - seg.ay) / 2;
+          u.turn = { x: u.x, y: u.y, radius, t: 0 };
+        } else if (remaining <= 40) {
+          const next = nextPoliceNode(u.toNode, goal);
+          if (next !== u.fromNode) u.nextNode = next;
+        }
       }
-      const goalNode = nearestRoadNode(gx, gy);
-      if (goalNode.id !== curNode.id) {
-        const nextId = bfsNextNode(curNode.id, goalNode.id);
-        return nextId;
+      if (!u.turn && u.nextNode === null && remaining <= 40) {
+        const choices = node.adj.filter(id => id !== u.fromNode);
+        u.nextNode = choices[Math.floor(Math.random() * choices.length)];
       }
     }
 
-    // Calm patrol (or reached player's last-known road node): pick a forward street without needless U-turns
-    const choices = curNode.adj.filter((id) => id !== prevId);
-    const pool = choices.length > 0 ? choices : curNode.adj;
-    return pool[Math.floor(Math.random() * pool.length)];
+    if (u.turn) {
+      // Clockwise half-circle from the UK left lane into the returning lane.
+      const turn = u.turn;
+      const duration = u.kind === 'tsg' ? 1.25 : 0.95;
+      turn.t = Math.min(1, turn.t + dt / duration);
+      const angle = Math.PI * turn.t;
+      const forward = turn.radius * Math.sin(angle);
+      const right = turn.radius * (1 - Math.cos(angle));
+      u.x = turn.x + dx * forward - dy * right;
+      u.y = turn.y + dy * forward + dx * right;
+      u.angle = wrapAngle(seg.angle + angle);
+      u.speed = Math.PI * turn.radius / duration;
+      u.braking = turn.t < 0.5;
+      if (turn.t === 1) {
+        [u.fromNode, u.toNode] = [u.toNode, u.fromNode];
+        u.turn = null;
+        u.turnCooldown = 1.6;
+      }
+      return;
+    }
+
+    // Meet the outgoing lane at its intersection, never cut diagonally across a block.
+    let distance = remaining;
+    if (u.nextNode !== null) {
+      const out = edgeLaneEndpoints(u.toNode, u.nextNode);
+      distance += (out.ax - seg.bx) * dx + (out.ay - seg.by) * dy;
+    }
+    const step = u.speed * dt;
+    u.x += dx * Math.min(step, distance);
+    u.y += dy * Math.min(step, distance);
+    if (step >= distance) {
+      u.fromNode = u.toNode;
+      u.toNode = u.nextNode;
+      u.nextNode = null;
+      const out = edgeLaneEndpoints(u.fromNode, u.toNode);
+      u.x += Math.cos(out.angle) * (step - distance);
+      u.y += Math.sin(out.angle) * (step - distance);
+    }
+    u.angle = wrapAngle(u.angle + wrapAngle(seg.angle - u.angle) * Math.min(1, dt * 10));
   }
 
   update(dt, bike, playerActive, enabled, callbacks = {}) {
@@ -381,25 +461,7 @@ export class PoliceManager {
       if (u.speed < targetSpeed) u.speed = Math.min(targetSpeed, u.speed + accel * dt);
       else u.speed = Math.max(targetSpeed, u.speed - accel * dt);
 
-      // Advance along current UK left-hand lane segment
-      const seg = edgeLaneEndpoints(u.fromNode, u.toNode);
-      const toX = seg.bx - u.x;
-      const toY = seg.by - u.y;
-      const distToEnd = Math.hypot(toX, toY);
-      const step = u.speed * dt;
-
-      if (distToEnd <= step + 8) {
-        u.x = seg.bx;
-        u.y = seg.by;
-        const nextId = this._pickNextRoadNode(u, bike);
-        u.fromNode = u.toNode;
-        u.toNode = nextId;
-      } else {
-        u.x += (toX / distToEnd) * step;
-        u.y += (toY / distToEnd) * step;
-        const desiredAng = Math.atan2(toY, toX);
-        u.angle = wrapAngle(u.angle + wrapAngle(desiredAng - u.angle) * Math.min(1, dt * 10));
-      }
+      this._driveUnit(u, bike, dt);
 
       // Vehicle-vs-bike bumper collision (honors microwave curry bump softening!)
       if (playerActive) {
