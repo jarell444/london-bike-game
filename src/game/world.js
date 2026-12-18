@@ -617,27 +617,27 @@ export class World {
     ctx.fillStyle = '#c8c2b4';
     ctx.fillRect(cx - 1, cy - 1, 1, 1);
 
-    // 4. Weathered wooden & cast-iron park benches along the paths
+    // 4. Detailed dark-teak & cast-iron park benches tucked neatly on the grass borders (100% clear of all paths!)
     const benches = [
-      [cx - 46, cy - 22, 16, 5],
-      [cx + 30, cy - 22, 16, 5],
-      [cx - 46, cy + 17, 16, 5],
-      [cx + 30, cy + 17, 16, 5],
+      { x: cx - 74, y: cy - 21, rot: 0 },        // West lawn facing south onto West path
+      { x: cx + 74, y: cy - 21, rot: 0 },        // East lawn facing south onto East path
+      { x: cx - 74, y: cy + 21, rot: Math.PI },  // West-south lawn facing north onto West path
+      { x: cx + 74, y: cy + 21, rot: Math.PI },  // East-south lawn facing north onto East path
     ];
-    for (const [bx, by, bw, bh] of benches) {
-      ctx.fillStyle = 'rgba(8, 12, 16, 0.45)';
-      ctx.fillRect(bx + 1, by + 2, bw, bh);
-      ctx.fillStyle = '#1d1713';
-      ctx.fillRect(bx, by, bw, bh);
-      // Wood slats
-      ctx.fillStyle = '#6e4a30';
-      ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
-      ctx.fillStyle = '#8c6140';
-      ctx.fillRect(bx + 1, by + 1, bw - 2, 1);
-      // Cast-iron armrests
-      ctx.fillStyle = '#2c333b';
-      ctx.fillRect(bx, by, 2, bh);
-      ctx.fillRect(bx + bw - 2, by, 2, bh);
+    for (const b of benches) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot);
+      // Soft ground contact shadow on damp grass
+      ctx.fillStyle = 'rgba(8, 12, 16, 0.42)';
+      ctx.fillRect(-10, -4, 21, 10);
+      if (this.t.parkBench) {
+        ctx.drawImage(this.t.parkBench, -10, -5, 20, 10);
+      } else {
+        ctx.fillStyle = '#6e4a30';
+        ctx.fillRect(-9, -4, 18, 8);
+      }
+      ctx.restore();
     }
 
     // 5. Black Victorian iron railings around the perimeter (with 4 OPEN GATES!)
@@ -1434,6 +1434,58 @@ export class World {
     ctx.fillRect(4, -2, 1.5, 4);
 
     ctx.restore();
+  }
+
+  // Dedicated 3/4 top-down RPG walking sprite for all 4 building interiors (silky 8-frame loop, zero jitter!)
+  drawRiderIndoors(ctx, x, y, heading, stride, walking) {
+    const sheet = this.styledIndoorWalk || this.t.riderIndoorWalk;
+    if (!sheet) {
+      this.drawRiderOnFoot(ctx, x, y, heading, stride, walking);
+      return;
+    }
+
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const cosA = Math.cos(heading);
+    const sinA = Math.sin(heading);
+    // Row 0 = Down, Row 1 = Up, Row 2 = Right, Row 3 = Left
+    let row = 0;
+    if (Math.abs(cosA) >= Math.abs(sinA)) {
+      row = cosA >= 0 ? 2 : 3;
+    } else {
+      row = sinA >= 0 ? 0 : 1;
+    }
+
+    const frames = 8;
+    const cell = 48;
+    const frame = walking ? Math.floor(stride * 0.24) % frames : 0;
+    // Scale to match Leroy & Counter Bloke eye-to-eye inside 384x216 interiors
+    const drawSize = 42;
+
+    ctx.save();
+    // Grounded soft floor shadow right beneath trainers
+    ctx.fillStyle = 'rgba(8, 10, 14, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 3, 7.5, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anchor trainers cleanly at player floor coordinate (px, py)
+    ctx.drawImage(
+      sheet,
+      frame * cell,
+      row * cell,
+      cell,
+      cell,
+      Math.round(px - drawSize / 2),
+      Math.round(py - 37),
+      drawSize,
+      drawSize
+    );
+    ctx.restore();
+  }
+
+  drawAnimatedNPC(ctx, x, y, heading, stride, walking, style, scale = 1) {
+    drawPerson(ctx, x, y, heading, stride, walking, style, scale);
   }
 
   drawAtmosphere(ctx, view, dt, bike) {

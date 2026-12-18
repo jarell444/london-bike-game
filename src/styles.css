@@ -1350,6 +1350,133 @@ input[type="range"] {
   flex-shrink: 0;
 }
 
+/* Incoming Phone Call Pop-Up (slides smoothly up from the bottom edge!) */
+.phone-popup {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 26;
+  transform: translate(-50%, 135%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.22s ease;
+}
+
+.phone-popup.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.phone-body {
+  position: relative;
+  width: 132px;
+  height: 238px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.78));
+  cursor: pointer;
+}
+
+.phone-popup.show .phone-body {
+  animation: phoneBuzz 1.35s ease-in-out infinite;
+}
+
+.phone-screen {
+  position: absolute;
+  top: 15%;
+  left: 9.5%;
+  right: 9.5%;
+  bottom: 13%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 7px 10px;
+  text-align: center;
+}
+
+.phone-kicker {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  text-shadow: 0 1px 0 #0c1017;
+}
+
+.phone-icon-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+  border: 2px solid rgba(52, 211, 153, 0.78);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.42);
+  animation: ringPulse 0.9s ease-in-out infinite;
+}
+
+.phone-caller {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+
+.phone-answer-btn {
+  appearance: none;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #0e3a25;
+  background: linear-gradient(180deg, #4ae89a 0%, #24b86d 100%);
+  color: #0b1f14;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  box-shadow: 0 2px 0 #0d3a23;
+  cursor: pointer;
+}
+
+.phone-answer-btn:active {
+  transform: translateY(1px);
+}
+
+.phone-timer-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.phone-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--gold), #4de0b8);
+  border-radius: 999px;
+}
+
+@keyframes phoneBuzz {
+  0%, 62%, 100% { transform: translateX(0) rotate(0deg); }
+  66% { transform: translateX(-2px) rotate(-1.6deg); }
+  72% { transform: translateX(2px) rotate(1.6deg); }
+  78% { transform: translateX(-2px) rotate(-1.4deg); }
+  84% { transform: translateX(2px) rotate(1.2deg); }
+  90% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+  50% { transform: scale(1.08); box-shadow: 0 0 22px rgba(52, 211, 153, 0.72); }
+}
+
 
 
 

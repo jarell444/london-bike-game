@@ -158,7 +158,7 @@ export class LeroyInterior {
     this._drawFloorPad(ctx, this.zones.desk.x, this.zones.desk.y, '#c084fc', '192, 132, 252', t, nearDesk);
     this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
-    world.drawRiderOnFoot(
+    world.drawRiderIndoors(
       ctx,
       this.player.x,
       this.player.y,
@@ -858,9 +858,63 @@ export class LeroyHustleManager {
       const tgt = j.target;
       const col = j.stage === 'chase' ? '#f05a5a' : '#f6c445';
       const rgb = j.stage === 'chase' ? '240, 90, 90' : '246, 196, 69';
-      this._drawCustomerNode(ctx, tgt.x, tgt.y, tgt.heading, tgt.variant, col, rgb, pulse, t, sheet);
+      const SNATCH_STYLES = [
+        { coatDark: '#7a2029', coatMid: '#ab2e3a', coatHi: '#cf4856', hand: '#e0b896', hair: '#231e1a', hairHi: '#423932', collar: '#1a1d24', shoe: '#23262e', shoeTip: '#e2e8f0' }, // Red designer puffer
+        { coatDark: '#7a5c1d', coatMid: '#ab822b', coatHi: '#cfa242', hand: '#8a6046', hair: '#1d1b20', hairHi: '#3d3944', capPeak: true, collar: '#2a2216', shoe: '#22242a', shoeTip: '#d8dfe8' }, // Mustard bomber + cap
+        { coatDark: '#1e3554', coatMid: '#2d4f7a', coatHi: '#4470a8', hand: '#d8a982', hair: '#6b4d2c', hairHi: '#946d42', collar: '#e2d7be', shoe: '#1f1d1c', shoeTip: '#524b47' }, // Navy trench + cream scarf
+        { coatDark: '#7a7568', coatMid: '#a8a291', coatHi: '#ccc6b4', hand: '#c99770', hair: '#2a221c', hairHi: '#4a3d33', collar: '#32363d', shoe: '#242830', shoeTip: '#ffffff' }, // Flash cream tracksuit
+      ];
+      const style = SNATCH_STYLES[tgt.variant % SNATCH_STYLES.length];
+      const isChasing = j.stage === 'chase';
 
-      if (j.stage === 'chase' && j.shoutTimer > 0 && j.shoutText) {
+      // Pulsing target ring under animated strolling/sprinting NPC
+      ctx.save();
+      const grad = ctx.createRadialGradient(tgt.x, tgt.y, 2, tgt.x, tgt.y, 16 + pulse * 4);
+      grad.addColorStop(0, `rgba(${rgb}, 0.42)`);
+      grad.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(tgt.x, tgt.y, 16 + pulse * 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(${rgb}, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(tgt.x, tgt.y, 10 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Animated overhead walking (or 1.25x sprinting!) character — zero floating!
+      if (this.world.drawAnimatedNPC) {
+        this.world.drawAnimatedNPC(ctx, tgt.x, tgt.y, tgt.heading, tgt.stride, true, style, isChasing ? 1.25 : 1.0);
+      }
+
+      // Tiny glowing smartphone in their hand before you snatch it!
+      if (!isChasing) {
+        const px = tgt.x + Math.cos(tgt.heading) * 6.5 - Math.sin(tgt.heading) * 4.5;
+        const py = tgt.y + Math.sin(tgt.heading) * 6.5 + Math.cos(tgt.heading) * 4.5;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(Math.round(px - 1.5), Math.round(py - 2), 3, 4);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(Math.round(px - 1), Math.round(py - 1.5), 2, 3);
+      }
+
+      // Floating target chevron above NPC
+      const cy = tgt.y - 16 - pulse * 2.5;
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#10151c';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(tgt.x, cy + 5);
+      ctx.lineTo(tgt.x - 4.5, cy);
+      ctx.lineTo(tgt.x + 4.5, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (isChasing && j.shoutTimer > 0 && j.shoutText) {
         ctx.save();
         ctx.font = 'bold 7px monospace';
         const tw = ctx.measureText(j.shoutText).width;

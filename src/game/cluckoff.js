@@ -154,7 +154,7 @@ export class CluckOffInterior {
     this._drawFloorPad(ctx, this.zones.counter.x, this.zones.counter.y, '#f6c445', '246, 196, 69', t, nearCounter);
     this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
-    world.drawRiderOnFoot(
+    world.drawRiderIndoors(
       ctx,
       this.player.x,
       this.player.y,

@@ -95,10 +95,66 @@ export class TrafficManager {
       { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[2], stride: 8, startle: 0 },
       { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, style: PED_STYLES[3], stride: 12, startle: 0 },
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
-      // Bateson locals
+      // Bateson street local
       { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
-      { x: -535, y: 302, min: -580, max: -502, axis: 'x', dir: 1, speed: 13, style: PED_STYLES[6], stride: 5, startle: 0 },
-      { x: -400, y: 302, min: -438, max: -362, axis: 'x', dir: -1, speed: 14, style: PED_STYLES[7], stride: 9, startle: 0 },
+      // Bateson Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
+      {
+        mode: 'park',
+        node: 0,
+        prevNode: 2,
+        targetNode: 4,
+        x: -560,
+        y: 302,
+        heading: 0,
+        speed: 13.5,
+        pauseTimer: 0,
+        style: PED_STYLES[6],
+        stride: 3,
+        startle: 0,
+      },
+      {
+        mode: 'park',
+        node: 5,
+        prevNode: 1,
+        targetNode: 7,
+        x: -446,
+        y: 280,
+        heading: Math.PI * 0.6,
+        speed: 15,
+        pauseTimer: 1.4,
+        style: PED_STYLES[7],
+        stride: 8,
+        startle: 0,
+      },
+      {
+        mode: 'park',
+        node: 3,
+        prevNode: 6,
+        targetNode: 8,
+        x: -470,
+        y: 374,
+        heading: -Math.PI / 2,
+        speed: 12.2,
+        pauseTimer: 0.6,
+        style: PED_STYLES[1],
+        stride: 1,
+        startle: 0,
+      },
+    ];
+
+    this.parkNodes = [
+      { x: -574, y: 302, adj: [4, 8, 9], pause: 0.35 },        // 0: West Gate
+      { x: -366, y: 302, adj: [5, 10, 11], pause: 0.35 },      // 1: East Gate
+      { x: -470, y: 224, adj: [6, 8, 10], pause: 0.35 },       // 2: North Gate
+      { x: -470, y: 380, adj: [7, 9, 11], pause: 0.35 },       // 3: South Gate
+      { x: -498, y: 302, adj: [0, 6, 7], pause: 0.55 },        // 4: Fountain West
+      { x: -442, y: 302, adj: [1, 6, 7], pause: 0.55 },        // 5: Fountain East
+      { x: -470, y: 274, adj: [2, 4, 5, 8, 10], pause: 0.6 },  // 6: Fountain North
+      { x: -470, y: 330, adj: [3, 4, 5, 9, 11], pause: 0.6 },  // 7: Fountain South
+      { x: -536, y: 256, adj: [0, 2, 6], pause: 0.45 },        // 8: NW Diagonal Lawn
+      { x: -536, y: 348, adj: [0, 3, 7], pause: 0.45 },        // 9: SW Diagonal Lawn
+      { x: -404, y: 256, adj: [1, 2, 6], pause: 0.45 },        // 10: NE Diagonal Lawn
+      { x: -404, y: 348, adj: [1, 3, 7], pause: 0.45 },        // 11: SE Diagonal Lawn
     ];
 
     this.popups = [];
@@ -227,23 +283,60 @@ export class TrafficManager {
       }
     }
 
-    // 2. Update strolling pedestrians
+    // 2. Update strolling pedestrians (street pavers + multi-waypoint Bateson Park visitors)
     for (const p of this.peds) {
       if (p.startle > 0) p.startle -= dt;
-      const move = p.speed * (p.startle > 0 ? 1.55 : 1) * dt;
-      p.stride += move;
-      if (p.axis === 'x') {
-        p.x += p.dir * move;
-        if (p.x > p.max) { p.x = p.max; p.dir = -1; }
-        if (p.x < p.min) { p.x = p.min; p.dir = 1; }
+      if (p.mode === 'park') {
+        if (p.pauseTimer > 0 && p.startle <= 0) {
+          p.pauseTimer -= dt;
+          p.walking = false;
+        } else {
+          const tgt = this.parkNodes[p.targetNode];
+          const dx = tgt.x - p.x;
+          const dy = tgt.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const move = p.speed * (p.startle > 0 ? 1.65 : 1) * dt;
+          if (dist <= move + 1.5) {
+            p.x = tgt.x;
+            p.y = tgt.y;
+            const choices = tgt.adj.filter((id) => id !== p.prevNode);
+            const pool = choices.length > 0 ? choices : tgt.adj;
+            p.prevNode = p.targetNode;
+            p.node = p.targetNode;
+            p.targetNode = pool[Math.floor(Math.random() * pool.length)];
+            if (p.startle <= 0 && Math.random() < (tgt.pause || 0.4)) {
+              p.pauseTimer = 1.2 + Math.random() * 2.4;
+              p.walking = false;
+            } else {
+              p.walking = true;
+            }
+          } else {
+            p.x += (dx / dist) * move;
+            p.y += (dy / dist) * move;
+            p.stride += move;
+            const desired = Math.atan2(dy, dx);
+            p.heading += wrapAng(desired - p.heading) * Math.min(1, 9 * dt);
+            p.walking = true;
+          }
+        }
       } else {
-        p.y += p.dir * move;
-        if (p.y > p.max) { p.y = p.max; p.dir = -1; }
-        if (p.y < p.min) { p.y = p.min; p.dir = 1; }
+        const move = p.speed * (p.startle > 0 ? 1.55 : 1) * dt;
+        p.stride += move;
+        p.walking = true;
+        if (p.axis === 'x') {
+          p.x += p.dir * move;
+          if (p.x > p.max) { p.x = p.max; p.dir = -1; }
+          if (p.x < p.min) { p.x = p.min; p.dir = 1; }
+        } else {
+          p.y += p.dir * move;
+          if (p.y > p.max) { p.y = p.max; p.dir = -1; }
+          if (p.y < p.min) { p.y = p.min; p.dir = 1; }
+        }
       }
       if (playerActive && bike.speed > 45) {
         if (Math.hypot(bike.x - p.x, bike.y - p.y) < 22) {
           p.startle = 1.2;
+          p.pauseTimer = 0;
         }
       }
     }
@@ -258,8 +351,14 @@ export class TrafficManager {
 
   drawPedestrians(ctx) {
     for (const p of this.peds) {
-      const heading = p.axis === 'x' ? (p.dir > 0 ? 0 : Math.PI) : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-      drawPerson(ctx, p.x, p.y, heading, p.stride, true, p.style, p.startle > 0 ? 1.25 : 0.95);
+      const heading =
+        p.mode === 'park'
+          ? p.heading
+          : p.axis === 'x'
+            ? (p.dir > 0 ? 0 : Math.PI)
+            : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const isWalking = p.mode === 'park' ? Boolean(p.walking) : true;
+      drawPerson(ctx, p.x, p.y, heading, p.stride, isWalking, p.style, p.startle > 0 ? 1.25 : 0.95);
     }
   }
 

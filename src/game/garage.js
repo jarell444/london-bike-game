@@ -161,6 +161,7 @@ export function buildStyledRiderSprites(textures, outfitId, bikeModelId) {
   return {
     riderBike: recolourImage(textures.riderBike, true),
     riderWalk: recolourImage(textures.riderWalk, false),
+    riderIndoorWalk: recolourImage(textures.riderIndoorWalk, false),
   };
 }
 
@@ -296,8 +297,8 @@ export class LockupInterior {
     this._drawFloorPad(ctx, this.zones.bikes.x, this.zones.bikes.y, '#4de0b8', '77, 224, 184', t, nearBikes);
     this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
-    // Draw rider on foot with matching outfit & silky 8-beat walking animation
-    world.drawRiderOnFoot(
+    // Draw rider on foot with matching outfit & silky 8-frame 3/4 walking animation
+    world.drawRiderIndoors(
       ctx,
       this.player.x,
       this.player.y,

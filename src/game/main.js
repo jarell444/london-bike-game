@@ -178,6 +178,12 @@ async function boot() {
   const legLockup = document.getElementById('leg-lockup');
   const legLeroy = document.getElementById('leg-leroy');
 
+  const phonePopup = document.getElementById('phone-popup');
+  const phoneBody = document.getElementById('phone-body');
+  const phoneCallerEl = document.getElementById('phone-caller');
+  const btnAnswerPhone = document.getElementById('btn-answer-phone');
+  const phoneTimerFill = document.getElementById('phone-timer-fill');
+
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
   const chasePct = document.getElementById('chase-pct');
@@ -220,6 +226,9 @@ async function boot() {
   if (EMBEDDED_ASSETS.menuBg) {
     titleScreen.style.backgroundImage = `url("${EMBEDDED_ASSETS.menuBg}")`;
   }
+  if (EMBEDDED_ASSETS.phonePopup) {
+    phoneBody.style.backgroundImage = `url("${EMBEDDED_ASSETS.phonePopup}")`;
+  }
 
   const saveData = loadSave();
 
@@ -241,10 +250,15 @@ async function boot() {
   bike.upgrades = { ...(saveData.bikes[saveData.activeBike] || defaultBikeStats()) };
   const hustle = new LeroyHustleManager(world, bike, audio);
 
-  let styledSprites = { riderBike: textures.riderBike, riderWalk: textures.riderWalk };
+  let styledSprites = {
+    riderBike: textures.riderBike,
+    riderWalk: textures.riderWalk,
+    riderIndoorWalk: textures.riderIndoorWalk,
+  };
   function refreshRiderAppearance() {
     styledSprites = buildStyledRiderSprites(textures, saveData.activeOutfit, saveData.activeBike);
     world.styledWalk = styledSprites.riderWalk;
+    world.styledIndoorWalk = styledSprites.riderIndoorWalk;
   }
   refreshRiderAppearance();
 
@@ -255,6 +269,7 @@ async function boot() {
   let settingsOpen = false;
   let shopOpen = false;
   let fullMapOpen = false;
+  let incomingCall = null; // { caller, lines, finalLabel, onComplete, timer, duration, ringTick }
   let shake = 0;
   let toastTimer = 0;
   let bannerTimer = 0;
@@ -328,8 +343,61 @@ async function boot() {
     }
   }
 
+  function triggerIncomingCall(opts = {}) {
+    if (fullMapOpen) closeFullMap();
+    incomingCall = {
+      caller: (opts.caller || 'LEROY').toUpperCase(),
+      lines: opts.lines || [],
+      finalLabel: opts.finalLabel || 'HANG UP',
+      onComplete: opts.onComplete || null,
+      timer: 4.0,
+      duration: 4.0,
+      ringTick: 1.35,
+    };
+    phoneCallerEl.textContent = incomingCall.caller;
+    phoneTimerFill.style.width = '100%';
+    phonePopup.classList.add('show');
+    audio.playPhoneRing();
+    if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+      touchLayer.hidden = false;
+      setInteractPrompt('ANSWER', 'CALL');
+    }
+  }
+
+  function answerIncomingCall() {
+    if (!incomingCall) return false;
+    const call = incomingCall;
+    incomingCall = null;
+    phonePopup.classList.remove('show');
+    audio.unlock();
+    audio.playClick();
+    input.reset();
+    touchLayer.hidden = true;
+    setInteractPrompt(null);
+    dialogue.start(call.lines, call.onComplete, call.finalLabel);
+    return true;
+  }
+
+  function cancelIncomingCall() {
+    if (!incomingCall) return;
+    incomingCall = null;
+    phonePopup.classList.remove('show');
+  }
+
+  phoneBody.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    answerIncomingCall();
+  });
+
+  btnAnswerPhone.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    answerIncomingCall();
+  });
+
   function openFullMap() {
-    if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || dialogue.active) return;
+    if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || dialogue.active || incomingCall) return;
     audio.unlock();
     audio.playClick();
     fullMapOpen = true;
@@ -380,6 +448,9 @@ async function boot() {
       if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
         touchLayer.hidden = false;
       }
+    },
+    onIncomingCall: (opts) => {
+      triggerIncomingCall(opts);
     },
     onMissionComplete: (payout) => {
       saveData.mission1Done = true;
@@ -874,6 +945,7 @@ async function boot() {
 
   btnResetSave.addEventListener('click', () => {
     audio.playClick();
+    cancelIncomingCall();
     saveData.wallet = 0;
     saveData.activeBike = 'starter';
     saveData.ownedBikes = ['starter'];
@@ -915,6 +987,7 @@ async function boot() {
   });
 
   btnReplayIntro.addEventListener('click', () => {
+    cancelIncomingCall();
     closeSettings();
     closeFullMap();
     hideBannerImmediate();
@@ -978,6 +1051,7 @@ async function boot() {
     audio.setIndoorMode(false);
     screen = 'title';
     input.reset();
+    cancelIncomingCall();
     dialogue.close();
     hideBannerImmediate();
     fullMapOpen = false;
@@ -1015,6 +1089,9 @@ async function boot() {
   }
 
   function handleContextAction() {
+    if (incomingCall) {
+      return answerIncomingCall();
+    }
     if (locationMode === 'one_plop') {
       const p = interior.getActivePrompt();
       if (!p) return false;
@@ -1438,18 +1515,22 @@ async function boot() {
       deliveryHud.hidden = true;
 
       if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen) {
-        const p =
-          locationMode === 'lockup'
-            ? lockup.getActivePrompt()
-            : locationMode === 'cluck_off'
-              ? cluckOff.getActivePrompt(mission.state, Boolean(delivery.active))
-              : locationMode === 'leroy_house'
-                ? leroyHouse.getActivePrompt(greenRun.status, hustle)
-                : interior.getActivePrompt();
-        if (p) {
-          setInteractPrompt(p.verb || 'USE', p.sub || '');
+        if (incomingCall) {
+          setInteractPrompt('ANSWER', 'CALL');
         } else {
-          setInteractPrompt(null);
+          const p =
+            locationMode === 'lockup'
+              ? lockup.getActivePrompt()
+              : locationMode === 'cluck_off'
+                ? cluckOff.getActivePrompt(mission.state, Boolean(delivery.active))
+                : locationMode === 'leroy_house'
+                  ? leroyHouse.getActivePrompt(greenRun.status, hustle)
+                  : interior.getActivePrompt();
+          if (p) {
+            setInteractPrompt(p.verb || 'USE', p.sub || '');
+          } else {
+            setInteractPrompt(null);
+          }
         }
       } else {
         setInteractPrompt(null);
@@ -1489,7 +1570,9 @@ async function boot() {
     updateDeliveryHUD();
 
     // Strictly contextual Interact button: ONLY appears when tapping it will actually perform an action!
-    if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
+    if (incomingCall && !dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen) {
+      setInteractPrompt('ANSWER', 'CALL');
+    } else if (!dialogue.active && !settingsOpen && !shopOpen && !fullMapOpen && !mission.isPlayerControlLocked()) {
       const mPrompt = mission.getActionPrompt();
       const nearM2Drop = greenRun.getNearbyDrop(bike);
       const nearHustle = hustle.getNearbyAction(bike);
@@ -1563,6 +1646,20 @@ async function boot() {
     }
 
     if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
+      if (incomingCall) {
+        incomingCall.timer -= dt;
+        incomingCall.ringTick -= dt;
+        const pct = Math.max(0, Math.min(100, (incomingCall.timer / incomingCall.duration) * 100));
+        phoneTimerFill.style.width = `${pct}%`;
+        if (incomingCall.ringTick <= 0 && incomingCall.timer > 0.25) {
+          audio.playPhoneRing();
+          incomingCall.ringTick = 1.35;
+        }
+        if (incomingCall.timer <= 0) {
+          answerIncomingCall();
+        }
+      }
+
       if (dialogue.active) {
         dialogue.update(dt);
         if (locationMode === 'street') {
@@ -1610,30 +1707,28 @@ async function boot() {
           onShake: (amt) => { shake = Math.max(shake, amt); },
         });
 
-        // Trigger Leroy's phone call inviting you to his Bateson House after first visiting Lock-Up
+        // Trigger Leroy's pop-up phone call inviting you to his Bateson House after first visiting Lock-Up
         const canRingLeroy =
           mission.state === 'complete' &&
           !delivery.active &&
           !dialogue.active &&
+          !incomingCall &&
           !mission.isPlayerControlLocked();
         if (greenRun.tickCallTimer(dt, canRingLeroy)) {
           saveData.leroyCalled = true;
           persistProgress();
-          audio.playPhoneRing();
-          input.reset();
-          touchLayer.hidden = true;
-          setInteractPrompt(null);
-          dialogue.start(
-            LEROY_HOUSE_CALL_SCRIPT,
-            () => {
+          triggerIncomingCall({
+            caller: 'LEROY',
+            lines: LEROY_HOUSE_CALL_SCRIPT,
+            finalLabel: 'GOT IT',
+            onComplete: () => {
               if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
                 touchLayer.hidden = false;
               }
               hudObjective.textContent = "Visit Leroy's House (L) on Bateson Rd";
               showToast("Leroy's House (L) pinned on your radar — No. 28 Bateson Rd!", 3.8);
             },
-            'GOT IT'
-          );
+          });
         }
 
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {

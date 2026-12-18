@@ -182,7 +182,7 @@ export class OnePlopInterior {
     this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
     // Draw rider on foot with full matching walking animation
-    world.drawRiderOnFoot(
+    world.drawRiderIndoors(
       ctx,
       this.player.x,
       this.player.y,

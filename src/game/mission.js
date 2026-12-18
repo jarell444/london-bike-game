@@ -324,32 +324,34 @@ export class MissionManager {
       this.cutsceneRider.stride += 40 * dt;
       this.cutsceneRider.mounted = false;
     }
-    // Phase 2 (1.45..2.25s): Swing onto the e-bike safely on the pavement
-    else if (this.cutsceneTime < 2.25) {
+    // Phase 2 (1.45..2.05s): Swing onto the e-bike safely on the pavement
+    else if (this.cutsceneTime < 2.05) {
       this.cutsceneRider.mounted = true;
       this.bike.x = 364;
       this.bike.y = 80;
       this.bike.angle = Math.PI;
-      if (!this.ringPlayed && this.cutsceneTime > 1.85) {
-        this.ringPlayed = true;
-        this.audio.playPhoneRing();
-      }
     }
-    // Phase 3 (2.25s): Incoming call from Leroy!
+    // Phase 3 (2.05s): Pop up physical incoming phone call from Leroy!
     else {
       this.state = 'phone_call';
-      this.cb.onLockInput();
       this.cb.onObjective('Incoming Call · Leroy');
-      this.dialogue.start(
-        STATION_CALL_SCRIPT,
-        () => {
-          this.state = 'ride_to_shop';
-          this.cb.onUnlockInput();
-          this.cb.onObjective('Head inside Cluck Off on High Street for your shift');
-          this.cb.onToast('Follow the gold arrow west to Cluck Off & step inside!', 3.4);
-        },
-        'HANG UP'
-      );
+      const finishCall = () => {
+        this.state = 'ride_to_shop';
+        this.cb.onUnlockInput();
+        this.cb.onObjective('Head inside Cluck Off on High Street for your shift');
+        this.cb.onToast('Follow the gold arrow west to Cluck Off & step inside!', 3.4);
+      };
+      if (this.cb.onIncomingCall) {
+        this.cb.onIncomingCall({
+          caller: 'LEROY',
+          lines: STATION_CALL_SCRIPT,
+          finalLabel: 'HANG UP',
+          onComplete: finishCall,
+        });
+      } else {
+        this.cb.onLockInput();
+        this.dialogue.start(STATION_CALL_SCRIPT, finishCall, 'HANG UP');
+      }
     }
   }
 
