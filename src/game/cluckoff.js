@@ -20,11 +20,11 @@ export const DELIVERY_SPOTS = [
   { id: 'bateson_62', name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
   // Bateson Park Terrace
   { id: 'bateson_park', name: 'Bateson Park Terraces', x: -176, y: 334, doorX: -176, doorY: 323 },
-  // Moorfields Estate Council Flats & Nicer Local (visible residential/shop doors only — no car parks!)
+  // Moorfields Estate Council Flats & Slopsburys (visible residential/shop doors only — no car parks!)
   { id: 'moorfields_a', name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
   { id: 'moorfields_b', name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
   { id: 'moorfields_c', name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
-  { id: 'nicer_local', name: 'Nicer Local · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
+  { id: 'slopsburys', name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
 ];
 
 export class CluckOffInterior {

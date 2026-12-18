@@ -438,7 +438,7 @@ const HUSTLE_DROP_SPOTS = [
   { id: 'bossman_kiosk', name: 'Bossman Fuels Forecourt', x: 247, y: 956, heading: Math.PI / 2 },
   { id: 'kebab_corner', name: 'Crystal Kebab', x: 578, y: 924, heading: -Math.PI / 2 },
   { id: 'moorfields_green', name: 'Moorfields Courtyard', x: -460, y: 1068, heading: 0 },
-  { id: 'nicer_local', name: 'Outside Nicer Local', x: -185, y: 1278, heading: Math.PI / 2 },
+  { id: 'slopsburys', name: 'Outside Slopsburys', x: -185, y: 1278, heading: Math.PI / 2 },
 ];
 
 const SNATCH_PATROLS = [

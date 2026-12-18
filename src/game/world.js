@@ -78,7 +78,7 @@ export class World {
       { x: -796, y: 856, w: 322, h: 136, kind: 'estate-block' }, // Block A (NW)
       { x: -346, y: 856, w: 322, h: 136, kind: 'estate-block' }, // Block B (NE)
       { x: -796, y: 1126, w: 322, h: 136, kind: 'estate-block' }, // Block C (SW)
-      { x: -346, y: 1126, w: 322, h: 136, kind: 'estate-block' }, // Block D (SE — Nicer Local!)
+      { x: -346, y: 1126, w: 322, h: 136, kind: 'estate-block' }, // Block D (SE — Slopsburys!)
       // Estate parked cars (solid props in parking bays)
       { x: -764, y: 1012, w: 34, h: 18, kind: 'parked-car' },
       { x: -694, y: 1012, w: 34, h: 18, kind: 'parked-car' },
@@ -97,8 +97,8 @@ export class World {
       { x: 346, y: 1252, w: 18, h: 18, kind: 'petrol-totem' },
       // 3D brick divider wall between Petrol Forecourt & Car Park (with wide drive-through gaps top & bottom!)
       { x: 374, y: 956, w: 10, h: 256, kind: 'wharf-divider' },
-      // Crystal Kebab — Named Late-Night Food Truck in top-right corner of the Car Park
-      { x: 540, y: 854, w: 90, h: 48, kind: 'kebab-van' },
+      // Crystal Kebab — Ground wheel/chassis footprint so rider can naturally ride behind the elevated roof!
+      { x: 544, y: 876, w: 90, h: 28, kind: 'kebab-van' },
       // Parked cars inside South Wharf Car Park
       { x: 416, y: 862, w: 18, h: 34, kind: 'parked-car' },
       { x: 446, y: 862, w: 18, h: 34, kind: 'parked-car' },
@@ -187,11 +187,11 @@ export class World {
       { x: -290, y: 492, w: 146, h: 56, roof: 'roofPitched', wall: 'side', height: 26 },
       { x: -144, y: 492, w: 146, h: 56, roof: 'roofTar', wall: 'side', height: 26 },
 
-      // === MOORFIELDS ESTATE — 4 1970s Red-Brick Council Flat Blocks (Block D has NICER LOCAL!) ===
+      // === MOORFIELDS ESTATE — 4 1970s Red-Brick Council Flat Blocks (Block D has SLOPSBURYS!) ===
       { x: -796, y: 856, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'flatsFacade', height: 38, facadeLift: 24 },
       { x: -346, y: 856, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'flatsFacade', height: 38, facadeLift: 24 },
       { x: -796, y: 1126, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'flatsFacade', height: 38, facadeLift: 24 },
-      { x: -346, y: 1126, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'shopNicerLocal', height: 38, facadeLift: 26, isNicerLocal: true },
+      { x: -346, y: 1126, w: 322, h: 136, roof: 'flatsRoof', wall: 'side', southWall: 'shopSlopsburys', height: 38, facadeLift: 26, isSlopsburys: true },
 
       // === SOUTH WHARF — BOSSMAN FUELS 24H PETROL KIOSK & 3D BRICK DIVIDER WALL ===
       { x: 158, y: 846, w: 178, h: 92, roof: 'roofTar', wall: 'side', southWall: 'petrolKiosk', height: 28, facadeLift: 18 },
@@ -229,14 +229,14 @@ export class World {
       { x: 66, y: 636, r: 84, color: '255, 204, 118', alpha: 0.24 },   // West Bridge
       { x: 694, y: 636, r: 84, color: '255, 204, 118', alpha: 0.24 },  // East Bridge
 
-      // Moorfields Estate (Council Flats + Nicer Local!)
+      // Moorfields Estate (Council Flats + Slopsburys!)
       { x: -410, y: 780, r: 78, color: '255, 198, 108', alpha: 0.19 }, // South Embankment
       { x: -410, y: 1068, r: 84, color: '255, 202, 116', alpha: 0.2 }, // Estate Courtyard
       { x: -718, y: 1004, r: 62, color: '255, 196, 96', alpha: 0.2 },  // Block A door
       { x: -268, y: 1004, r: 62, color: '255, 196, 96', alpha: 0.2 },  // Block B door
       { x: -718, y: 1272, r: 62, color: '255, 196, 96', alpha: 0.2 },  // Block C door
-      { x: -185, y: 1276, r: 96, color: '110, 210, 255', alpha: 0.28 }, // NICER LOCAL glowing shopfront!
-      { x: -185, y: 1276, r: 62, color: '255, 150, 74', alpha: 0.22 },  // NICER LOCAL warm orange fascia glow
+      { x: -185, y: 1276, r: 96, color: '255, 152, 64', alpha: 0.28 }, // SLOPSBURYS orange shopfront glow!
+      { x: -185, y: 1276, r: 62, color: '255, 212, 130', alpha: 0.22 }, // SLOPSBURYS warm doorway spill
 
       // South Wharf — Bossman Fuels 24H & Kebab Van!
       { x: 247, y: 950, r: 90, color: '165, 255, 185', alpha: 0.26 },   // Petrol Kiosk fluorescent glow
@@ -299,7 +299,7 @@ export class World {
       if (y < 824) return x < 108 ? 'SOUTH EMBANKMENT' : 'RIVERSIDE WAY';
       if (y > 1314) return 'SOUTH RING RD';
       if (x < 24) {
-        if (x > -340 && y > 1230) return 'MOORFIELDS · NICER LOCAL';
+        if (x > -340 && y > 1230) return 'MOORFIELDS · SLOPSBURYS';
         return 'MOORFIELDS ESTATE';
       }
       if (x <= 112) return 'ESTATE SPINE RD';
@@ -1083,10 +1083,10 @@ export class World {
       ctx.drawImage(this.t.swingSet, -384, 998, 58, 36);
     }
 
-    // Glowing welcome mat outside NICER LOCAL on Block D (x: -185, y: 1262)
-    ctx.fillStyle = 'rgba(90, 200, 255, 0.28)';
+    // Glowing welcome mat outside SLOPSBURYS on Block D (x: -185, y: 1262)
+    ctx.fillStyle = 'rgba(245, 132, 36, 0.28)';
     ctx.fillRect(-204, 1262, 38, 10);
-    ctx.fillStyle = '#e88b3a';
+    ctx.fillStyle = '#e86b18';
     ctx.fillRect(-196, 1263, 22, 5);
 
     // Subtle ground AO shadows under all 4 Council Flat blocks
@@ -1195,23 +1195,13 @@ export class World {
     ctx.fillRect(496, 976, 26, 4);
     ctx.fillRect(496, 1188, 26, 4);
 
-    // 3. CRYSTAL KEBAB — Named Late-Night Food Truck in top-right corner of the Car Park!
-    // Warm golden & icy-blue serving-hatch spill light on the wet tarmac
+    // 3. CRYSTAL KEBAB — Warm golden & icy-blue serving-hatch spill light on the wet tarmac (van body drawn in drawOverhangs for proper depth!)
     const kvGlow = ctx.createRadialGradient(586, 908, 4, 586, 912, 48);
     kvGlow.addColorStop(0, 'rgba(255, 204, 92, 0.48)');
     kvGlow.addColorStop(0.55, 'rgba(120, 210, 255, 0.16)');
     kvGlow.addColorStop(1, 'rgba(255, 204, 92, 0)');
     ctx.fillStyle = kvGlow;
     ctx.fillRect(530, 868, 112, 88);
-
-    ctx.fillStyle = 'rgba(8, 12, 18, 0.5)';
-    ctx.fillRect(542, 858, 90, 48);
-    if (this.t.kebabVan) {
-      ctx.drawImage(this.t.kebabVan, 532, 842, 108, 70);
-    } else {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(540, 854, 90, 48);
-    }
   }
 
   _drawParkedCars(ctx, view) {
@@ -1741,6 +1731,21 @@ export class World {
       const cx = Math.round(294 + stationOffset.ox * 0.75);
       const cy = Math.round(14 + stationOffset.oy * 0.65);
       ctx.drawImage(this.t.glassCanopy, cx, cy, 140, 56);
+    }
+
+    // Pass 3: CRYSTAL KEBAB Food Truck (drawn in overhangs so riding along the back edge ducks BEHIND the roof & chimney!)
+    if (
+      532 <= view.x + ctx.canvas.width / 2 + 40 &&
+      640 >= view.x - ctx.canvas.width / 2 - 40 &&
+      842 <= view.y + ctx.canvas.height / 2 + 40 &&
+      912 >= view.y - ctx.canvas.height / 2 - 40
+    ) {
+      if (this.t.kebabVan) {
+        ctx.drawImage(this.t.kebabVan, 532, 842, 108, 70);
+      } else {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(544, 862, 84, 42);
+      }
     }
 
     // Pass 4: Elevated Bossman Fuels 24H Petrol Forecourt Canopy (fades softly when you ride right underneath!)

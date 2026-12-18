@@ -30,7 +30,7 @@ const TEXTURE_FILES = [
   'leroyHouse.png',
   'garageLockup.png',
   'flatsFacade.png',
-  'shopNicerLocal.png',
+  'shopSlopsburys.png',
   'flatsRoof.png',
   'petrolKiosk.png',
   'petrolCanopy.png',

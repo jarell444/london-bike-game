@@ -184,7 +184,7 @@ export class MinimapRenderer {
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(sx(-562), sy(-86), 86 * scale, Math.max(3, 14 * scale));
 
-    // District labels in Expanded Full Map view (cleanly positioned with zero overlaps & dark halo!)
+    // District labels in Expanded Full Map view (cleanly positioned with pixel-exact line spacing & dark halo!)
     if (isFull) {
       ctx.font = 'bold 8.5px ui-monospace, monospace';
       ctx.textAlign = 'center';
@@ -193,12 +193,16 @@ export class MinimapRenderer {
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(11, 16, 23, 0.92)';
 
-      const drawMapLabel = (text, wx, wy, fill) => {
+      const drawMapLabel = (lines, wx, wy, fill, lineStepPx = 10.5) => {
+        const list = Array.isArray(lines) ? lines : [lines];
         const px = sx(wx);
-        const py = sy(wy);
-        ctx.strokeText(text, px, py);
+        const baseY = sy(wy) - ((list.length - 1) * lineStepPx) / 2;
         ctx.fillStyle = fill;
-        ctx.fillText(text, px, py);
+        for (let i = 0; i < list.length; i++) {
+          const py = baseY + i * lineStepPx;
+          ctx.strokeText(list[i], px, py);
+          ctx.fillText(list[i], px, py);
+        }
       };
 
       drawMapLabel('BATESON RD', -350, 144, 'rgba(245, 236, 215, 0.78)');
@@ -207,11 +211,9 @@ export class MinimapRenderer {
       drawMapLabel('MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)');
       drawMapLabel('RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)');
       drawMapLabel('MOORFIELDS ESTATE', -410, 1068, 'rgba(245, 236, 215, 0.82)');
-      drawMapLabel('BOSSMAN', 244, 1094, 'rgba(134, 239, 172, 0.9)');
-      drawMapLabel('FUELS', 244, 1126, 'rgba(134, 239, 172, 0.9)');
-      drawMapLabel('CRYSTAL', 534, 872, 'rgba(253, 224, 71, 0.92)');
-      drawMapLabel('KEBAB', 534, 904, 'rgba(253, 224, 71, 0.92)');
-      drawMapLabel('CAR PARK', 524, 1134, 'rgba(245, 236, 215, 0.78)');
+      drawMapLabel(['BOSSMAN', 'FUELS'], 248, 1112, 'rgba(134, 239, 172, 0.92)');
+      drawMapLabel(['CRYSTAL', 'KEBAB'], 534, 892, 'rgba(253, 224, 71, 0.94)');
+      drawMapLabel('CAR PARK', 524, 1138, 'rgba(245, 236, 215, 0.78)');
     }
 
     // Pulsing active objective / delivery / mission drop targets

@@ -250,7 +250,7 @@ export class TrafficManager {
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
       // Bateson street local
       { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
-      // Moorfields Estate Courtyard, Flats & Nicer Local locals
+      // Moorfields Estate Courtyard, Flats & Slopsburys locals
       { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[2], stride: 5, startle: 0 },
       { x: -210, y: 1068, min: -350, max: -40, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[6], stride: 1, startle: 0 },
       { x: -410, y: 920, min: 850, max: 1260, axis: 'y', dir: 1, speed: 14, style: PED_STYLES[4], stride: 9, startle: 0 },
