@@ -18,12 +18,12 @@ test('walk from Bossman entrance to workshop, through aisles to till, then exit'
   walk(298, 136);
   assert.equal(room.getActivePrompt().id, 'bench');
   walk(246, 136);
-  walk(246, 98);
-  walk(96, 98);
+  walk(246, 114);
+  walk(96, 114);
   walk(96, 104);
   assert.equal(room.getActivePrompt().id, 'till');
-  walk(96, 98);
-  walk(246, 98);
+  walk(96, 114);
+  walk(246, 114);
   walk(246, 184);
   walk(304, 184);
   assert.equal(room.getActivePrompt().id, 'exit');

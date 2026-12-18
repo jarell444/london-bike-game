@@ -1,3 +1,5 @@
+import { pickDestinations, routeSeconds } from './destinations.js';
+
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
 
 // Exterior bottom-right entrance door of Cluck Off (building x: 68..188, y: -48..64)
@@ -219,7 +221,7 @@ export class DeliveryManager {
 
   startRandomOrder() {
     const pool = DELIVERY_SPOTS.filter((s) => s.id !== this.lastSpotId);
-    const spot = pool[Math.floor(Math.random() * pool.length)];
+    const [spot] = pickDestinations(CLUCK_OFF_DOOR_OUTSIDE, pool);
     this.lastSpotId = spot.id;
 
     // Straight-line + street factor distance from Cluck Off (168, 74)
@@ -229,7 +231,7 @@ export class DeliveryManager {
     // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.round(24 + distNorm * 30); // 24s .. 54s
+    const timeLimit = Math.max(Math.round(24 + distNorm * 30), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
 
     this.active = {
       spot,

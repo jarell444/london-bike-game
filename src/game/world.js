@@ -1157,22 +1157,7 @@ export class World {
       // Concrete island kerb
       ctx.fillStyle = 'rgba(8, 12, 18, 0.45)';
       ctx.fillRect(px + 2, py + 3, 38, 14);
-      ctx.fillStyle = '#8b929a';
-      ctx.fillRect(px, py, 38, 14);
-      ctx.fillStyle = '#30363e';
-      ctx.fillRect(px + 2, py + 2, 34, 10);
-      // Twin green & yellow fuel dispenser units + yellow safety hoops + steel canopy stanchion
-      ctx.fillStyle = '#f6c445';
-      ctx.fillRect(px + 2, py + 4, 3, 6);
-      ctx.fillRect(px + 33, py + 4, 3, 6);
-      ctx.fillStyle = '#1e8c48';
-      ctx.fillRect(px + 8, py + 2, 9, 10);
-      ctx.fillRect(px + 21, py + 2, 9, 10);
-      ctx.fillStyle = '#f8e16c';
-      ctx.fillRect(px + 10, py + 4, 5, 3);
-      ctx.fillRect(px + 23, py + 4, 5, 3);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(px + 18, py + 4, 2, 6);
+      ctx.drawImage(this.t.fuelPump, px, py, 38, 14);
     }
 
     // Roadside Glowing Petrol Price Totem (x: 346, y: 1252)

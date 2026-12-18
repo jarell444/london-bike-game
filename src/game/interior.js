@@ -126,10 +126,10 @@ export class CornerShopInterior {
         { x: 177, y: 70, w: 12, h: 20 },
         { x: 188, y: 22, w: 66, h: 44 },
         { x: 260, y: 22, w: 90, h: 102 },
-        { x: 115, y: 106, w: 29, h: 71 },
+        { x: 115, y: 122, w: 29, h: 55 },
         { x: 145, y: 146, w: 13, h: 17 },
         { x: 132, y: 173, w: 17, h: 14 },
-        { x: 194, y: 106, w: 27, h: 71 },
+        { x: 194, y: 122, w: 27, h: 55 },
         { x: 225, y: 158, w: 12, h: 19 },
         { x: 335, y: 117, w: 16, h: 53 },
       ];
@@ -252,6 +252,13 @@ export class CornerShopInterior {
       this.player.stride,
       this.player.walking
     );
+
+    // The raised shelf tops hide the rider's feet in the rear walkway.
+    if (this.shop.texture === 'bossmanInterior' && p.y < 122) {
+      for (const [x, w] of [[115, 29], [194, 27]]) {
+        ctx.drawImage(this.t.bossmanInterior, x, 106, w, 16, x, 106, w, 16);
+      }
+    }
 
     ctx.restore();
 

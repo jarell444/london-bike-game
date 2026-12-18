@@ -1,3 +1,5 @@
+import { pickDestinations, routeSeconds } from './destinations.js';
+
 // Enterable Leroy's House Interior (No. 28 Bateson Rd), Mission 2 ("Green Run") & Repeatable Side Hustles
 
 export const LEROY_DOOR_OUTSIDE = { x: -397, y: 74 };
@@ -475,16 +477,6 @@ const SNATCH_SHOUTS = [
   'MY BRAND NEW IPHONE!!',
 ];
 
-function pickDistinct(arr, count) {
-  const pool = [...arr];
-  const res = [];
-  while (res.length < count && pool.length > 0) {
-    const idx = Math.floor(Math.random() * pool.length);
-    res.push(pool.splice(idx, 1)[0]);
-  }
-  return res;
-}
-
 export class LeroyHustleManager {
   constructor(world, bike, audio) {
     this.world = world;
@@ -512,7 +504,7 @@ export class LeroyHustleManager {
     this.lastType = chosen;
 
     if (chosen === 'bag_run') {
-      const spots = pickDistinct(HUSTLE_DROP_SPOTS, 2);
+      const spots = pickDestinations(LEROY_DOOR_OUTSIDE, HUSTLE_DROP_SPOTS, 2);
       const basePay = 165 + Math.floor(Math.random() * 55); // £165–£219
       this.active = {
         type: 'bag_run',
@@ -575,14 +567,17 @@ export class LeroyHustleManager {
     }
 
     // stash_sweep
-    const picks = pickDistinct(STASH_SPOTS, 2);
+    const picks = pickDestinations(LEROY_DOOR_OUTSIDE, STASH_SPOTS, 2);
+    // Either envelope can be collected first. The return trip is untimed.
+    const timeLimit = Math.max(62, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
+      routeSeconds(LEROY_DOOR_OUTSIDE, [...picks].reverse()));
     const pay = 185 + Math.floor(Math.random() * 76); // £185–£260
     this.active = {
       type: 'stash_sweep',
       stage: 'work', // 'work' | 'return'
       pay,
-      timeLimit: 62,
-      timeLeft: 62,
+      timeLimit,
+      timeLeft: timeLimit,
       stashes: picks.map((s) => ({ ...s, done: false })),
     };
     const line = maybeBingChow(
