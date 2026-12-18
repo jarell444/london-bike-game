@@ -12,13 +12,19 @@ export const DELIVERY_SPOTS = [
   { id: 'barbers', name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
   { id: 'launderette', name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
   { id: 'cafe', name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
-  // Bateson Road Semi-Detached Houses
+  // Bateson Road Semi-Detached Houses (including Western extension)
   { id: 'bateson_4', name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
   { id: 'bateson_12', name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
   { id: 'bateson_20', name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
   { id: 'bateson_44', name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
+  { id: 'bateson_62', name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
   // Bateson Park Terrace
   { id: 'bateson_park', name: 'Bateson Park Terraces', x: -176, y: 334, doorX: -176, doorY: 323 },
+  // Moorfields Estate Council Flats & Nicer Local (visible residential/shop doors only — no car parks!)
+  { id: 'moorfields_a', name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
+  { id: 'moorfields_b', name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
+  { id: 'moorfields_c', name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
+  { id: 'nicer_local', name: 'Nicer Local · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
 ];
 
 export class CluckOffInterior {
@@ -218,12 +224,12 @@ export class DeliveryManager {
 
     // Straight-line + street factor distance from Cluck Off (168, 74)
     const dist = Math.hypot(spot.x - CLUCK_OFF_DOOR_OUTSIDE.x, spot.y - CLUCK_OFF_DOOR_OUTSIDE.y);
-    const distNorm = Math.max(0, Math.min(1, (dist - 160) / 660));
+    const distNorm = Math.max(0, Math.min(1, (dist - 160) / 1180));
 
-    // Scales cleanly from £50 (short slow drop) up to £150 (long fast drop)
+    // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.round(24 + distNorm * 22); // 24s .. 46s
+    const timeLimit = Math.round(24 + distNorm * 30); // 24s .. 54s
 
     this.active = {
       spot,

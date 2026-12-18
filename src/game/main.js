@@ -2174,7 +2174,7 @@ async function boot() {
     drawBike();
     mission.drawExtras(ctx, textures, t);
     traffic.drawPopups(ctx);
-    world.drawOverhangs(ctx, view);
+    world.drawOverhangs(ctx, view, bike);
     if (screen === 'play' && mission.state !== 'chase' && !hustle.isChasing()) {
       world.drawEntranceBeacon(
         ctx,

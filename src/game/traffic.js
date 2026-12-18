@@ -25,6 +25,22 @@ const BATESON_LOOP = [
   { x: -670, y: 460 },
 ];
 
+// South Ring Clockwise Loop (South Embankment -> East Wharf -> South Ring -> Western Ring Rd)
+const SOUTH_RING_LOOP = [
+  { x: -913, y: 749 },
+  { x: 714, y: 749 },
+  { x: 714, y: 1383 },
+  { x: -913, y: 1383 },
+];
+
+// River Bridges Counter-Clockwise Loop (High St -> West Bridge -> Riverside Way -> East Bridge)
+const BRIDGE_LOOP = [
+  { x: 674, y: 170 },
+  { x: 86, y: 170 },
+  { x: 86, y: 794 },
+  { x: 674, y: 794 },
+];
+
 function buildLoopMeta(pts) {
   const segs = [];
   let total = 0;
@@ -66,6 +82,8 @@ export class TrafficManager {
     this.outer = buildLoopMeta(OUTER_LOOP);
     this.inner = buildLoopMeta(INNER_LOOP);
     this.bateson = buildLoopMeta(BATESON_LOOP);
+    this.southRing = buildLoopMeta(SOUTH_RING_LOOP);
+    this.bridgeLoop = buildLoopMeta(BRIDGE_LOOP);
 
     this.vehicles = [
       this._makeVehicle('cab', 'carCab', this.outer, 140, 56),
@@ -76,18 +94,25 @@ export class TrafficManager {
       // Bateson residential traffic
       this._makeVehicle('cab', 'carCab', this.bateson, 160, 52),
       this._makeVehicle('hatch', 'carHatchGreen', this.bateson, 920, 50),
+      // South Ring Road & Moorfields / Wharf perimeter traffic
+      this._makeVehicle('cab', 'carCab', this.southRing, 240, 56),
+      this._makeVehicle('van', 'carVanWhite', this.southRing, 1700, 52),
+      this._makeVehicle('hatch', 'carHatchBlue', this.southRing, 3200, 58),
+      // Bridge commuters crossing West Bridge & East Bridge!
+      this._makeVehicle('van', 'carVanRed', this.bridgeLoop, 620, 52),
+      this._makeVehicle('hatch', 'carHatchGreen', this.bridgeLoop, 1840, 56),
     ];
 
     // Strolling London locals on the pavements & in Bateson Park (varied London outfits!)
     const PED_STYLES = [
-      { coatDark: '#364532', coatMid: '#4f6349', coatHi: '#6b8264', hand: '#d8a982', hair: '#2c221b', hairHi: '#4a392d', collar: '#242e21', shoe: '#262a30', shoeTip: '#8e96a0' }, // Olive parka
-      { coatDark: '#4d2b3a', coatMid: '#6e3f53', coatHi: '#8f556e', hand: '#e0b896', hair: '#593324', hairHi: '#804c37', collar: '#c4b89e', shoe: '#241e1d', shoeTip: '#4d413f' }, // Plum trench + cream scarf
-      { coatDark: '#26364d', coatMid: '#395070', coatHi: '#526f96', hand: '#8a6046', hair: '#2e333b', hairHi: '#4d5561', capPeak: true, collar: '#1a2536', shoe: '#232830', shoeTip: '#d8dfe8' }, // Navy puffer + cap
-      { coatDark: '#6b5026', coatMid: '#947036', coatHi: '#b88f4b', hand: '#d9ac84', hair: '#231f24', hairHi: '#423a44', collar: '#4a371a', shoe: '#2b241f', shoeTip: '#54473d' }, // Mustard rain mac
-      { coatDark: '#233b40', coatMid: '#34575e', coatHi: '#4a7780', hand: '#c99770', hair: '#7a5c38', hairHi: '#a37e50', hatRim: '#543e24', collar: '#1a2b2e', shoe: '#262a30', shoeTip: '#cfd6df' }, // Teal fleece + beanie
-      { coatDark: '#3c3147', coatMid: '#564766', coatHi: '#736087', hand: '#e0b592', hair: '#2c231e', hairHi: '#4f4037', collar: '#8c3b46', shoe: '#1f2228', shoeTip: '#484e59' }, // Charcoal-plum peacoat + red scarf
-      { coatDark: '#2d4736', coatMid: '#42664f', coatHi: '#5b876b', hand: '#91674c', hair: '#4a3728', hairHi: '#6e523c', collar: '#203327', shoe: '#282c33', shoeTip: '#d0d7e0' }, // Forest jacket
-      { coatDark: '#593b29', coatMid: '#7d543c', coatHi: '#9e6d50', hand: '#d9ae89', hair: '#1e1c20', hairHi: '#3d3942', capPeak: true, collar: '#3d281c', shoe: '#24201d', shoeTip: '#594e47' }, // Rust anorak + cap
+      { coatDark: '#364532', coatMid: '#4f6349', coatHi: '#6b8264', hand: '#d8a982', hair: '#2c221b', hairHi: '#4a392d', collar: '#242e21', shoe: '#262a30', shoeTip: '#8e96a0' },
+      { coatDark: '#4d2b3a', coatMid: '#6e3f53', coatHi: '#8f556e', hand: '#e0b896', hair: '#593324', hairHi: '#804c37', collar: '#c4b89e', shoe: '#241e1d', shoeTip: '#4d413f' },
+      { coatDark: '#26364d', coatMid: '#395070', coatHi: '#526f96', hand: '#8a6046', hair: '#2e333b', hairHi: '#4d5561', capPeak: true, collar: '#1a2536', shoe: '#232830', shoeTip: '#d8dfe8' },
+      { coatDark: '#6b5026', coatMid: '#947036', coatHi: '#b88f4b', hand: '#d9ac84', hair: '#231f24', hairHi: '#423a44', collar: '#4a371a', shoe: '#2b241f', shoeTip: '#54473d' },
+      { coatDark: '#233b40', coatMid: '#34575e', coatHi: '#4a7780', hand: '#c99770', hair: '#7a5c38', hairHi: '#a37e50', hatRim: '#543e24', collar: '#1a2b2e', shoe: '#262a30', shoeTip: '#cfd6df' },
+      { coatDark: '#3c3147', coatMid: '#564766', coatHi: '#736087', hand: '#e0b592', hair: '#2c231e', hairHi: '#4f4037', collar: '#8c3b46', shoe: '#1f2228', shoeTip: '#484e59' },
+      { coatDark: '#2d4736', coatMid: '#42664f', coatHi: '#5b876b', hand: '#91674c', hair: '#4a3728', hairHi: '#6e523c', collar: '#203327', shoe: '#282c33', shoeTip: '#d0d7e0' },
+      { coatDark: '#593b29', coatMid: '#7d543c', coatHi: '#9e6d50', hand: '#d9ae89', hair: '#1e1c20', hairHi: '#3d3942', capPeak: true, collar: '#3d281c', shoe: '#24201d', shoeTip: '#594e47' },
     ];
     this.peds = [
       { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[0], stride: 0, startle: 0 },
@@ -97,6 +122,13 @@ export class TrafficManager {
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
       // Bateson street local
       { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
+      // Moorfields Estate Courtyard & Nicer Local locals
+      { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[2], stride: 5, startle: 0 },
+      { x: -410, y: 920, min: 850, max: 1260, axis: 'y', dir: 1, speed: 14, style: PED_STYLES[4], stride: 9, startle: 0 },
+      { x: -220, y: 1286, min: -330, max: -70, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[0], stride: 3, startle: 0 },
+      // South Embankment riverside walker & Late-Night Kebab Van regular!
+      { x: -260, y: 830, min: -740, max: -40, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[3], stride: 7, startle: 0 },
+      { x: 568, y: 922, min: 545, max: 612, axis: 'x', dir: 1, speed: 11, style: PED_STYLES[7], stride: 2, startle: 0 },
       // Bateson Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
       {
         mode: 'park',

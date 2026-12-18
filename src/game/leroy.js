@@ -433,13 +433,23 @@ const HUSTLE_DROP_SPOTS = [
   { id: 'east_lane', name: 'East Lane', x: 644, y: 282, heading: 0 },
   { id: 'mews_east', name: 'Mews East Corner', x: 562, y: 448, heading: -Math.PI / 2 },
   { id: 'culdesac', name: 'Bateson Cul-de-Sac', x: -56, y: 452, heading: Math.PI },
+  // South Expansion — Car Park, Petrol Forecourt, Kebab Van & Moorfields Estate!
+  { id: 'wharf_carpark', name: 'South Wharf Car Park', x: 512, y: 1126, heading: Math.PI },
+  { id: 'bossman_kiosk', name: 'Bossman Fuels Forecourt', x: 247, y: 956, heading: Math.PI / 2 },
+  { id: 'kebab_corner', name: 'Kebab Van Corner', x: 520, y: 904, heading: 0 },
+  { id: 'moorfields_green', name: 'Moorfields Courtyard', x: -460, y: 1068, heading: 0 },
+  { id: 'nicer_local', name: 'Outside Nicer Local', x: -185, y: 1278, heading: Math.PI / 2 },
 ];
 
 const SNATCH_PATROLS = [
   { name: 'Sodden Green High St', y: 78, minX: 430, maxX: 675, vertical: false },
-  { name: 'Bateson Road West', y: 78, minX: -680, maxX: -480, vertical: false },
+  { name: 'Bateson Road West', y: 78, minX: -820, maxX: -480, vertical: false },
   { name: 'Mews Backstreet', y: 450, minX: 155, maxX: 595, vertical: false },
   { name: 'Bateson Park South Rd', y: 404, minX: -610, maxX: -345, vertical: false },
+  // South Expansion patrols along South Embankment, Riverside Way & Moorfields South Ring
+  { name: 'South Embankment', y: 826, minX: -780, maxX: -40, vertical: false },
+  { name: 'Riverside Way', y: 826, minX: 140, maxX: 610, vertical: false },
+  { name: 'Moorfields South Ring', y: 1310, minX: -760, maxX: -60, vertical: false },
 ];
 
 const STASH_SPOTS = [
@@ -451,6 +461,11 @@ const STASH_SPOTS = [
   { id: 'st_east_s', name: 'East Lane South', x: 694, y: 472 },
   { id: 'st_station', name: 'Behind Station Sign', x: 256, y: 76 },
   { id: 'st_bateson_e', name: 'Bateson Park East', x: -244, y: 302 },
+  // South Expansion hidden envelopes
+  { id: 'st_estate_mid', name: 'Moorfields Courtyard', x: -410, y: 1068 },
+  { id: 'st_wharf_wall', name: 'South Wharf Car Park', x: 398, y: 1158 },
+  { id: 'st_bossman', name: 'Bossman Fuels Totem', x: 332, y: 1256 },
+  { id: 'st_west_ring', name: 'Western Ring Riverbank', x: -840, y: 744 },
 ];
 
 const SNATCH_SHOUTS = [
@@ -566,8 +581,8 @@ export class LeroyHustleManager {
       type: 'stash_sweep',
       stage: 'work', // 'work' | 'return'
       pay,
-      timeLimit: 50,
-      timeLeft: 50,
+      timeLimit: 62,
+      timeLeft: 62,
       stashes: picks.map((s) => ({ ...s, done: false })),
     };
     const line = maybeBingChow(
