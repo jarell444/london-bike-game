@@ -1,6 +1,12 @@
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
 
+// The eastern branch ends at the south bank of the River Scam.
+export const EAST_TERRACES = [
+  { x: 748, y: 92, w: 66, h: 456, count: 4 },
+  { x: 748, y: 728, w: 136, h: 720, count: 6 },
+];
+
 export class World {
   constructor(textures) {
     this.t = textures;
@@ -32,8 +38,8 @@ export class World {
       { x: -464, y: -180, w: 86, h: 244, kind: 'spur-east' },
       { x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' },
 
-      // East outer perimeter terrace (Sodden Green, backing onto East River)
-      { x: 748, y: 64, w: 72, h: 488, kind: 'east-row' },
+      ...EAST_TERRACES.map(row => ({ ...row, kind: 'east-row' })),
+      { x: 748, y: 64, w: 66, h: 28, kind: 'east-row' },
       // Sodden Green South perimeter terrace (between West Bridge & East Bridge)
       { x: 120, y: 458, w: 520, h: 86, kind: 'south-row' },
 
@@ -72,7 +78,7 @@ export class World {
       { x: -834, y: 550, w: 848, h: 172, kind: 'river-mid-west' },
       { x: 118, y: 550, w: 524, h: 172, kind: 'river-mid-east' },
       { x: 746, y: 550, w: 250, h: 172, kind: 'river-east-join' },
-      { x: 786, y: -120, w: 220, h: 1620, kind: 'river-east-channel' },
+      { x: 786, y: -120, w: 220, h: 678, kind: 'river-east-channel' },
 
       // === MOORFIELDS ESTATE (Council Flats — South-West District) ===
       { x: -796, y: 856, w: 322, h: 136, kind: 'estate-block' }, // Block A (NW)
@@ -150,10 +156,11 @@ export class World {
       { x: 380, y: 458, w: 130, h: 86, roof: 'roofTar', wall: 'side', height: 28 },
       { x: 510, y: 458, w: 130, h: 86, roof: 'roofPitched', wall: 'side', height: 28 },
 
-      { x: 748, y: 92, w: 66, h: 114, roof: 'roofTar', wall: 'side', height: 28 },
-      { x: 748, y: 206, w: 66, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
-      { x: 748, y: 320, w: 66, h: 114, roof: 'roofTar', wall: 'side', height: 28 },
-      { x: 748, y: 434, w: 66, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
+      ...EAST_TERRACES.flatMap(row => Array.from({ length: row.count }, (_, i) => ({
+        x: row.x, y: row.y + i * row.h / row.count, w: row.w, h: row.h / row.count,
+        roof: i % 3 === 0 ? 'roofTar' : 'roofPitched', wall: 'side',
+        westWall: 'houseSemi', height: 28, mirrorDoors: i % 2 === 1,
+      }))),
 
       // === BATESON — North Side of Bateson Road (extended west to Western Ring Rd!) ===
       { x: -948, y: -48, w: 114, h: 112, roof: 'roofTar', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
@@ -892,7 +899,7 @@ export class World {
       ctx.restore();
     };
     drawWaterRect(-1020, 558, 2020, 158);
-    drawWaterRect(800, -130, 200, 1600);
+    drawWaterRect(800, -130, 200, 688);
 
     // 2. Weathered mossy Victorian stone embankment walls along north, south & east riverbanks
     if (this.t.riverWall) {
@@ -909,9 +916,9 @@ export class World {
         ctx.save();
         ctx.translate(0, 728);
         ctx.scale(1, -1);
-        for (let x = -1024; x < 788; x += 128) {
+        for (let x = -1024; x < 1000; x += 128) {
           if (x + 128 < minX || x > maxX) continue;
-          const segW = Math.min(128, 790 - x);
+          const segW = Math.min(128, 1000 - x);
           ctx.drawImage(this.t.riverWall, 0, 0, segW, this.t.riverWall.height, x, 0, segW, 22);
         }
         ctx.restore();
@@ -935,7 +942,6 @@ export class World {
           ctx.restore();
         };
         drawEastWallSegment(-128, 558);
-        drawEastWallSegment(714, 1472);
       }
     }
 
@@ -1531,9 +1537,10 @@ export class World {
       const cx = b.x + b.w / 2;
       const cy = b.y + b.h / 2;
       const hScale = b.height / 26;
-      const ox = Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
+      // Keep adjoining west-facing homes flush and their doors visible at the kerb.
+      const ox = b.westWall ? 48 : Math.max(-22, Math.min(22, (cx - view.x) * 0.11 * hScale));
       const baseOy = Math.max(-26, Math.min(18, (cy - view.y) * 0.11 * hScale)) - b.height * 0.34;
-      const oy = baseOy - (b.facadeLift || 0);
+      const oy = b.westWall ? -10 : baseOy - (b.facadeLift || 0);
       const distSq = (cx - view.x) * (cx - view.x) + (cy - view.y) * (cy - view.y);
       visible.push({ b, ox, oy, rx: b.x + ox, ry: b.y + oy, distSq });
     }
@@ -1642,15 +1649,37 @@ export class World {
       if (rx > b.x + 0.5) {
         const wallW = rx - b.x;
         ctx.save();
-        ctx.transform(-1, (b.y - ry) / wallW, 0, 1, rx, ry);
-        const srcW = Math.min(sideTex.width, Math.max(18, Math.round(wallW * 2.2)));
-        ctx.drawImage(sideTex, 0, 0, srcW, sideTex.height, 0, 0, wallW, b.h);
-        const ao = ctx.createLinearGradient(0, 0, wallW, 0);
-        ao.addColorStop(0, 'rgba(14, 18, 26, 0.22)');
-        ao.addColorStop(1, 'rgba(8, 12, 18, 0.52)');
-        ctx.fillStyle = ao;
-        ctx.fillRect(0, 0, wallW, b.h);
-        ctx.restore();
+        if (b.westWall) {
+          // Rotate the frontage so the door thresholds meet the western pavement.
+          const centre = b.y + b.h / 2;
+          ctx.fillStyle = '#504b47';
+          ctx.fillRect(b.x - 7, centre - 14, 7, 28);
+          ctx.fillStyle = '#aba08c';
+          ctx.fillRect(b.x - 7, centre - 14, 2, 28);
+          ctx.fillRect(b.x - 3, centre - 13, 2, 26);
+          ctx.transform(0, 1, -1, (b.y - ry) / wallW, rx, ry);
+          if (b.mirrorDoors) {
+            ctx.translate(b.h, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(this.t[b.westWall], 0, 0, b.h, wallW);
+          const shade = ctx.createLinearGradient(0, 0, 0, wallW);
+          shade.addColorStop(0, 'rgba(12,16,24,0.32)');
+          shade.addColorStop(1, 'rgba(12,16,24,0.04)');
+          ctx.fillStyle = shade;
+          ctx.fillRect(0, 0, b.h, wallW);
+          ctx.restore();
+        } else {
+          ctx.transform(-1, (b.y - ry) / wallW, 0, 1, rx, ry);
+          const srcW = Math.min(sideTex.width, Math.max(18, Math.round(wallW * 2.2)));
+          ctx.drawImage(sideTex, 0, 0, srcW, sideTex.height, 0, 0, wallW, b.h);
+          const ao = ctx.createLinearGradient(0, 0, wallW, 0);
+          ao.addColorStop(0, 'rgba(14, 18, 26, 0.22)');
+          ao.addColorStop(1, 'rgba(8, 12, 18, 0.52)');
+          ctx.fillStyle = ao;
+          ctx.fillRect(0, 0, wallW, b.h);
+          ctx.restore();
+        }
       }
 
       // 4. EAST WALL

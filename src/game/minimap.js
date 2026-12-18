@@ -1,3 +1,4 @@
+import { EAST_TERRACES } from './world.js';
 // Compact Top-Right Minimap Radar & Tap-to-Expand Full Map Overlay
 
 const MAP_ROADS = [
@@ -17,6 +18,7 @@ const MAP_ROADS = [
 ];
 
 const MAP_BUILDINGS = [
+  ...EAST_TERRACES,
   { x: 68, y: -48, w: 120, h: 112 },
   { x: 232, y: -48, w: 264, h: 112 },
   { x: 496, y: -48, w: 260, h: 112 },
@@ -94,7 +96,7 @@ export class MinimapRenderer {
     // South & East River channels
     ctx.fillStyle = '#143854';
     ctx.fillRect(sx(-1020), sy(554), 2020 * scale, 166 * scale);
-    ctx.fillRect(sx(796), sy(-130), 190 * scale, 1620 * scale);
+    ctx.fillRect(sx(796), sy(-130), 190 * scale, 684 * scale);
 
     // Moorfields Estate Courtyard & South Wharf Forecourt/Car Park pads
     ctx.fillStyle = '#242d3a';
