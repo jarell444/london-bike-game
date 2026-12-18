@@ -271,6 +271,38 @@ export class MinimapRenderer {
       ctx.fillText(p.code, px, py + 0.5);
     }
 
+    // Live Met Police patrol & pursuit blips (flashing blue/red when chasing!)
+    if (state.policeUnits && state.policeUnits.length > 0) {
+      const flashBlue = Math.floor(t * 7.5) % 2 === 0;
+      for (const u of state.policeUnits) {
+        const ux = sx(u.x);
+        const uy = sy(u.y);
+        if (u.pursuing) {
+          const glowCol = flashBlue ? 'rgba(56, 168, 255, 0.45)' : 'rgba(255, 62, 74, 0.45)';
+          const dotCol = flashBlue ? '#38a8ff' : '#ff3e4a';
+          ctx.fillStyle = glowCol;
+          ctx.beginPath();
+          ctx.arc(ux, uy, (u.isVan ? 9 : 7.5) + pulse * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = dotCol;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(ux, uy, u.isVan ? 4.5 : 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0b1017';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(ux, uy, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
     // Live rotating rider chevron
     const rx = sx(state.riderX);
     const ry = sy(state.riderY);

@@ -83,6 +83,9 @@ const TEXTURE_FILES = [
   'carSaloon.png',
   'carSuv.png',
   'carCompact.png',
+  'policeCar.png',
+  'policeVan.png',
+  'policeOfficer.png',
   'wheelieBins.png',
 ];
 
@@ -115,6 +118,7 @@ const JS_MODULES = [
   'src/game/physics.js',
   'src/game/world.js',
   'src/game/traffic.js',
+  'src/game/police.js',
   'src/game/dialogue.js',
   'src/game/interior.js',
   'src/game/garage.js',

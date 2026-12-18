@@ -5,6 +5,7 @@ import { InputManager } from '../engine/input.js';
 import { BikePhysics } from './physics.js';
 import { World } from './world.js';
 import { TrafficManager } from './traffic.js';
+import { PoliceManager } from './police.js';
 import {
   DialogueController,
   LEROY_HOUSE_CALL_SCRIPT,
@@ -220,6 +221,12 @@ async function boot() {
   const btnAnswerPhone = document.getElementById('btn-answer-phone');
   const phoneTimerFill = document.getElementById('phone-timer-fill');
 
+  const policeHud = document.getElementById('police-hud');
+  const policeStar1 = document.getElementById('police-star-1');
+  const policeStar2 = document.getElementById('police-star-2');
+  const policeStar3 = document.getElementById('police-star-3');
+  const policeStatusEl = document.getElementById('police-status');
+  const policeFill = document.getElementById('police-fill');
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
   const chasePct = document.getElementById('chase-pct');
@@ -272,6 +279,7 @@ async function boot() {
   const input = new InputManager();
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
+  const police = new PoliceManager(world, textures);
   const interior = new OnePlopInterior(textures);
   const lockup = new LockupInterior(textures);
   const cluckOff = new CluckOffInterior(textures);
@@ -569,9 +577,17 @@ async function boot() {
       greenRun.onLockupVisited();
       persistProgress();
     }
+    if (police.heat > 0) {
+      police.clearHeat(true);
+      audio.playHeatClear();
+      audio.setChaseMode(false);
+      audio.updatePoliceSiren(false, 999, 0.016);
+      showToast('Laid low in the Lock-Up — Heat cleared!', 3.2);
+    } else {
+      showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
+    }
     audio.playShopBell();
     audio.setIndoorMode(true);
-    showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
   }
 
   function exitLockup() {
@@ -1210,9 +1226,13 @@ async function boot() {
     saveData.mission2Done = false;
     greenRun.syncFromSave(saveData);
     hustle.cancel();
+    police.reset();
+    audio.updatePoliceSiren(false, 999, 0.016);
     mission.wallet = 0;
     delivery.cancel();
     deliveryHud.hidden = true;
+    policeHud.hidden = true;
+    stage.classList.remove('has-police-hud');
     bike.bikeModel = 'starter';
     bike.upgrades = defaultBikeStats();
     bike.clearBuffs();
@@ -1250,6 +1270,10 @@ async function boot() {
     bagModal.hidden = true;
     hideBannerImmediate();
     hustle.cancel();
+    police.reset();
+    audio.updatePoliceSiren(false, 999, 0.016);
+    policeHud.hidden = true;
+    stage.classList.remove('has-police-hud');
     delivery.cancel();
     deliveryHud.hidden = true;
     shopOpen = false;
@@ -1307,6 +1331,7 @@ async function boot() {
     audio.playClick();
     audio.setChaseMode(false);
     audio.setIndoorMode(false);
+    audio.updatePoliceSiren(false, 999, 0.016);
     screen = 'title';
     input.reset();
     cancelIncomingCall();
@@ -1318,6 +1343,8 @@ async function boot() {
     bagModal.hidden = true;
     shopOpen = false;
     shopModal.hidden = true;
+    policeHud.hidden = true;
+    stage.classList.remove('has-police-hud');
     chaseHud.hidden = true;
     deliveryHud.hidden = true;
     hudBuffs.hidden = true;
@@ -1329,22 +1356,23 @@ async function boot() {
   });
 
   function isNearOnePlopDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - ONE_PLOP_DOOR_OUTSIDE.x, bike.y - ONE_PLOP_DOOR_OUTSIDE.y) < 34;
   }
 
   function isNearLockupDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || mission.isPlayerControlLocked()) return false;
+    // You can duck into Bateson Lock-Up even while wanted, as long as no cop currently has line-of-sight!
+    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.spotted || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - LOCKUP_DOOR_OUTSIDE.x, bike.y - LOCKUP_DOOR_OUTSIDE.y) < 38;
   }
 
   function isNearCluckOffDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - CLUCK_OFF_DOOR_OUTSIDE.x, bike.y - CLUCK_OFF_DOOR_OUTSIDE.y) < 36;
   }
 
   function isNearLeroyDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
     if (!greenRun.isHouseUnlocked()) return false;
     return Math.hypot(bike.x - LEROY_DOOR_OUTSIDE.x, bike.y - LEROY_DOOR_OUTSIDE.y) < 36;
   }
@@ -1550,6 +1578,7 @@ async function boot() {
         onToast: (msg, sec) => showToast(msg, sec),
         onObjective: (txt) => { hudObjective.textContent = txt; },
         onShake: (amt) => { shake = Math.max(shake, amt); },
+        onCrime: (kind) => handlePoliceCrime(kind),
       })
     ) {
       return true;
@@ -1577,6 +1606,7 @@ async function boot() {
               showBanner('ALL DROPPED', `RETURN £${res.cashHeld} TO LEROY`, 3.0, { slim: true, sfx: 'delivery' });
               showToast("All cash collected! Head back to Leroy's House (L) on Bateson Rd.", 3.6);
             }
+            handlePoliceCrime('bag_drop');
           }
         },
         'HAND OVER'
@@ -1763,6 +1793,90 @@ async function boot() {
     }
   }
 
+  function policeCallbacks() {
+    return {
+      enabled: mission.state === 'complete',
+      onHeatChange: (level, reason) => {
+        showToast(`HEAT ${'★'.repeat(level)} — ${reason}`, 3.0);
+        shake = Math.max(shake, 3.8);
+      },
+      onEscaped: () => {
+        audio.playHeatClear();
+        showBanner('HEAT CLEARED', 'ESCAPED THE FEDS', 2.8, { slim: true, sfx: 'none' });
+      },
+      onBusted: (fine) => {
+        const actualFine = Math.min(mission.wallet, fine);
+        mission.wallet -= actualFine;
+        syncWalletUI();
+        persistProgress();
+        hustle.cancel();
+        delivery.cancel();
+        deliveryHud.hidden = true;
+        bike.reset(364, 84);
+        bike.angle = Math.PI / 2;
+        view.x = bike.x;
+        view.y = bike.y;
+        audio.playBusted();
+        audio.setChaseMode(false);
+        audio.updatePoliceSiren(false, 999, 0.016);
+        shake = 7;
+        showBanner(
+          'BUSTED',
+          actualFine > 0 ? `-£${actualFine} FINE · RELEASED AT STATION` : 'WARNING ISSUED · RELEASED AT STATION',
+          3.6,
+          { slim: false, sfx: 'none' }
+        );
+        hudObjective.textContent =
+          greenRun.status === 'invite_open'
+            ? "Visit Leroy's House (L) on Bateson Rd"
+            : greenRun.status === 'complete'
+              ? 'Free Ride · Leroy Hustles / Cluck Off / One Plop'
+              : 'Free Ride · Cluck Off / One Plop / Lock-Up';
+      },
+      onBump: (intensity) => {
+        audio.playWallBump(intensity);
+        shake = Math.max(shake, intensity * 5.2);
+      },
+    };
+  }
+
+  function handlePoliceCrime(kind) {
+    if (mission.state !== 'complete') return;
+    if (kind === 'phone_snatch') {
+      police.reportCrime('PHONE SNATCH REPORTED!', 1, false, bike, policeCallbacks());
+    } else if (kind === 'bag_drop' || kind === 'stash') {
+      police.reportCrime('DODGY DROP SPOTTED!', Math.max(1, police.heat), true, bike, policeCallbacks());
+    }
+  }
+
+  function updatePoliceHUD() {
+    const show = screen === 'play' && locationMode === 'street' && police.heat > 0;
+    policeHud.hidden = !show;
+    stage.classList.toggle('has-police-hud', show);
+    if (!show) return;
+
+    policeStar1.classList.toggle('lit', police.heat >= 1);
+    policeStar2.classList.toggle('lit', police.heat >= 2);
+    policeStar3.classList.toggle('lit', police.heat >= 3);
+
+    const isBoxed = police.bustProgress > 0.04;
+    const isEvading = !police.spotted && !isBoxed;
+    policeHud.classList.toggle('boxed', isBoxed);
+    policeHud.classList.toggle('evading', isEvading);
+
+    if (isBoxed) {
+      policeStatusEl.textContent = 'BOXED IN!';
+      policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
+    } else if (isEvading) {
+      const pct = Math.min(100, Math.max(0, Math.round(police.evadeProgress)));
+      policeStatusEl.textContent = `EVADING ${pct}%`;
+      policeFill.style.width = `${pct}%`;
+    } else {
+      policeStatusEl.textContent = police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
+      policeFill.style.width = '100%';
+    }
+  }
+
   function updateHUD() {
     if (
       locationMode === 'one_plop' ||
@@ -1781,6 +1895,8 @@ async function boot() {
               : 'ONE PLOP · INTERIOR';
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
+      policeHud.hidden = true;
+      stage.classList.remove('has-police-hud');
       chaseHud.hidden = true;
       deliveryHud.hidden = true;
 
@@ -1813,6 +1929,7 @@ async function boot() {
     hudZone.textContent = world.getZoneName(bike.x, bike.y);
     hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
     hudBoostBar.classList.toggle('boosting', bike.boosting);
+    updatePoliceHUD();
 
     if (mission.state === 'chase') {
       chaseHud.hidden = false;
@@ -1939,26 +2056,31 @@ async function boot() {
           world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
         }
         audio.updateBike(bike, false);
+        audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else if (locationMode === 'one_plop') {
         const inp = input.getState();
         interior.update(dt, inp);
         audio.updateBike(bike, false);
+        audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else if (locationMode === 'lockup') {
         const inp = input.getState();
         lockup.update(dt, inp);
         audio.updateBike(bike, false);
+        audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else if (locationMode === 'cluck_off') {
         const inp = input.getState();
         cluckOff.update(dt, inp);
         audio.updateBike(bike, false);
+        audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else if (locationMode === 'leroy_house') {
         const inp = input.getState();
         leroyHouse.update(dt, inp);
         audio.updateBike(bike, false);
+        audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else {
         if (!mission.isPlayerControlLocked()) {
@@ -1978,6 +2100,7 @@ async function boot() {
           onToast: (msg, sec) => showToast(msg, sec),
           onObjective: (txt) => { hudObjective.textContent = txt; },
           onShake: (amt) => { shake = Math.max(shake, amt); },
+          onCrime: (kind) => handlePoliceCrime(kind),
         });
 
         // Trigger Leroy's pop-up phone call inviting you to his Bateson House after first visiting Lock-Up
@@ -2018,7 +2141,10 @@ async function boot() {
             persistProgress();
           },
         });
+        police.update(dt, bike, !mission.isPlayerControlLocked(), mission.state === 'complete', policeCallbacks());
         world.update(dt, mission.isPlayerControlLocked() ? { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 } : bike);
+        audio.setChaseMode(mission.state === 'chase' || hustle.isChasing() || police.heat > 0);
+        audio.updatePoliceSiren(police.heat > 0 && !dialogue.active, police.closestPursuerDist, dt);
         audio.updateBike(bike, !mission.isPlayerControlLocked());
         updateHUD();
       }
@@ -2031,9 +2157,11 @@ async function boot() {
       // Only roll ambient street traffic on the Title Screen; Bag/Settings/FullMap cleanly pause the whole world!
       if (locationMode === 'street' && screen === 'title') {
         traffic.update(dt, bike, false);
+        police.update(dt, bike, false, false, {});
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
       }
       audio.updateBike(bike, false);
+      audio.updatePoliceSiren(false, 999, dt);
     }
 
     if (
@@ -2171,30 +2299,44 @@ async function boot() {
     traffic.drawPedestrians(ctx);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);
+    police.drawUnits(ctx, t);
     drawBike();
     mission.drawExtras(ctx, textures, t);
     traffic.drawPopups(ctx);
     world.drawOverhangs(ctx, view, bike);
     if (screen === 'play' && mission.state !== 'chase' && !hustle.isChasing()) {
-      world.drawEntranceBeacon(
-        ctx,
-        CLUCK_OFF_DOOR_OUTSIDE.x,
-        CLUCK_OFF_DOOR_OUTSIDE.y - 4,
-        t,
-        isNearCluckOffDoor(),
-        '#f6c445',
-        '246, 196, 69'
-      );
-      world.drawEntranceBeacon(
-        ctx,
-        ONE_PLOP_DOOR_OUTSIDE.x,
-        ONE_PLOP_DOOR_OUTSIDE.y - 4,
-        t,
-        isNearOnePlopDoor(),
-        '#4de0b8',
-        '77, 224, 184'
-      );
-      if (isLockupUnlocked()) {
+      if (police.heat === 0) {
+        world.drawEntranceBeacon(
+          ctx,
+          CLUCK_OFF_DOOR_OUTSIDE.x,
+          CLUCK_OFF_DOOR_OUTSIDE.y - 4,
+          t,
+          isNearCluckOffDoor(),
+          '#f6c445',
+          '246, 196, 69'
+        );
+        world.drawEntranceBeacon(
+          ctx,
+          ONE_PLOP_DOOR_OUTSIDE.x,
+          ONE_PLOP_DOOR_OUTSIDE.y - 4,
+          t,
+          isNearOnePlopDoor(),
+          '#4de0b8',
+          '77, 224, 184'
+        );
+        if (greenRun.isHouseUnlocked()) {
+          world.drawEntranceBeacon(
+            ctx,
+            LEROY_DOOR_OUTSIDE.x,
+            LEROY_DOOR_OUTSIDE.y - 4,
+            t,
+            isNearLeroyDoor(),
+            '#c084fc',
+            '192, 132, 252'
+          );
+        }
+      }
+      if (isLockupUnlocked() && !police.spotted) {
         world.drawEntranceBeacon(
           ctx,
           LOCKUP_DOOR_OUTSIDE.x,
@@ -2205,19 +2347,9 @@ async function boot() {
           '246, 196, 69'
         );
       }
-      if (greenRun.isHouseUnlocked()) {
-        world.drawEntranceBeacon(
-          ctx,
-          LEROY_DOOR_OUTSIDE.x,
-          LEROY_DOOR_OUTSIDE.y - 4,
-          t,
-          isNearLeroyDoor(),
-          '#c084fc',
-          '192, 132, 252'
-        );
-      }
     }
     traffic.drawHeadlights(ctx);
+    police.drawSirensAndLights(ctx, t);
     world.drawAtmosphere(ctx, view, dt, bike);
 
     ctx.restore();
@@ -2231,6 +2363,7 @@ async function boot() {
           lockupUnlocked: isLockupUnlocked(),
           leroyUnlocked: greenRun.isHouseUnlocked(),
           targets: buildMinimapTargets(),
+          policeUnits: police.getRadarUnits(),
         },
         t,
         fullMapOpen

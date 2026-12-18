@@ -447,6 +447,10 @@ export class World {
         c.kind === 'block-east' ||
         c.kind === 'bateson-mid-block' ||
         c.kind === 'bateson-lockup' ||
+        c.kind === 'bateson-west-outer' ||
+        c.kind === 'culdesac-divider' ||
+        c.kind === 'south-row' ||
+        c.kind === 'east-row' ||
         c.kind === 'estate-block' ||
         c.kind === 'petrol-kiosk'
     );

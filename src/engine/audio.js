@@ -16,6 +16,10 @@ export class SoundEngine {
     this._musicStep = 0;
     this._musicTimer = null;
     this.chaseMode = false;
+    this.sirenOsc = null;
+    this.sirenGain = null;
+    this.sirenFilter = null;
+    this._sirenPhase = 0;
   }
 
   unlock() {
@@ -91,7 +95,21 @@ export class SoundEngine {
     this.driftGain.connect(this.sfxBus);
     driftSrc.start();
 
-    // 4. Chill London UK-garage / lo-fi synth groove (102 BPM eighth notes)
+    // 4. UK Two-Tone Met Police Siren (gain stays 0 until active chase)
+    this.sirenOsc = this.ctx.createOscillator();
+    this.sirenOsc.type = 'sawtooth';
+    this.sirenOsc.frequency.value = 660;
+    this.sirenFilter = this.ctx.createBiquadFilter();
+    this.sirenFilter.type = 'lowpass';
+    this.sirenFilter.frequency.value = 1400;
+    this.sirenGain = this.ctx.createGain();
+    this.sirenGain.gain.value = 0;
+    this.sirenOsc.connect(this.sirenFilter);
+    this.sirenFilter.connect(this.sirenGain);
+    this.sirenGain.connect(this.sfxBus);
+    this.sirenOsc.start();
+
+    // 5. Chill London UK-garage / lo-fi synth groove (102 BPM eighth notes)
     this._startMusicLoop();
   }
 
@@ -435,5 +453,61 @@ export class SoundEngine {
     gain.connect(this.sfxBus);
     osc.start(now);
     osc.stop(now + 0.05);
+  }
+
+  updatePoliceSiren(active, closestDist = 300, dt = 0.016) {
+    if (!this.started || !this.ctx || !this.sirenGain || !this.sirenOsc) return;
+    const now = this.ctx.currentTime;
+    if (!this.sfxEnabled || !active) {
+      this.sirenGain.gain.setTargetAtTime(0, now, 0.08);
+      return;
+    }
+    this._sirenPhase += dt;
+    const highTone = Math.floor(this._sirenPhase / 0.4) % 2 === 0;
+    this.sirenOsc.frequency.setTargetAtTime(highTone ? 880 : 660, now, 0.025);
+    const prox = Math.max(0.18, Math.min(1, 1 - (closestDist - 90) / 520));
+    this.sirenGain.gain.setTargetAtTime(0.068 * prox, now, 0.08);
+  }
+
+  playBusted() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    [130.81, 155.56, 196.0].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.84, now + 0.65);
+      flt.type = 'lowpass';
+      flt.frequency.value = 520 + idx * 120;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.09, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(now);
+      osc.stop(now + 0.76);
+    });
+  }
+
+  playHeatClear() {
+    if (!this.started || !this.ctx || !this.sfxEnabled) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 987.77].forEach((freq, idx) => {
+      const t = now + idx * 0.08;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
   }
 }

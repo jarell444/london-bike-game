@@ -716,6 +716,7 @@ export class LeroyHustleManager {
       } else {
         callbacks.onBanner('BAG DROPPED', '1 DROP LEFT', 2.4, { slim: true, sfx: 'delivery' });
       }
+      if (callbacks.onCrime) callbacks.onCrime('bag_drop');
       callbacks.onObjective(this.getObjectiveText());
       return true;
     }
@@ -731,6 +732,7 @@ export class LeroyHustleManager {
       j.lastSeenY = bike.y;
       this.audio.playSnatch();
       this.audio.setChaseMode(true);
+      if (callbacks.onCrime) callbacks.onCrime('phone_snatch');
       callbacks.onShake(5.5);
       callbacks.onObjective(this.getObjectiveText());
       callbacks.onToast('Phone snatched! Break line of sight through the park or alleys!', 3.2);
@@ -755,6 +757,7 @@ export class LeroyHustleManager {
     } else {
       callbacks.onBanner('ENVELOPE GRABBED', '1 STASH LEFT', 2.2, { slim: true, sfx: 'delivery' });
     }
+    if (callbacks.onCrime) callbacks.onCrime('stash');
     callbacks.onObjective(this.getObjectiveText());
     return true;
   }
