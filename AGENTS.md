@@ -55,3 +55,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 - police.js manages response vehicles and search timers. pursuit.js handles foot navigation. Check wall collisions, car re-entry, escape with and without Cool Head, and traffic yielding at junctions. Only active police pursuits bypass traffic queues.
 - Mission Select lives in Pause. Completion and Exit Replay should return directly to gameplay with the original checkpoint. Check paused simulation and avoid opening the title or chapter list automatically.
+
+### Beta 8
+
+- police.js selects the carrier spawn by road travel distance. Search assignments split at 5 seconds and widen at 12. Keep footSearches aligned with the actual alley, estate paths and park gates. Hidden riders must never steer search routes. Run tests/pursuit.test.js after road or collider changes.

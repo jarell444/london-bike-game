@@ -120,6 +120,26 @@ function nextPoliceNode(id, target) {
   return roads[id].adj.reduce((a, b) => cost(a) <= cost(b) ? a : b);
 }
 
+// Roadside stops and walkable destinations beyond the gates, in world coordinates.
+const footSearches = [
+  [380,144,380,344], [380,406,380,216],
+  [-470,144,-470,275], [-470,444,-470,330],
+  [-650,302,-500,302], [-290,302,-440,302],
+  [-410,772,-410,1060], [-410,1362,-410,1060],
+  [-890,1060,-620,1060], [66,1060,-205,1060],
+].map(([x,y,tx,ty],id)=>({x,y,tx,ty,id,park:id>=2 && id<=5}));
+const searchStreets = POLICE_ROAD_EDGES.filter(([i,j])=>i<j).map(([i,j])=>({
+  x:(roads[i].x+roads[j].x)/2,y:(roads[i].y+roads[j].y)/2
+}));
+const policeDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+function dispatchVan(x,y) {
+  const goal=policeTarget(x,y);
+  // Prefer a seven-to-eight second road journey, even across the river.
+  const score=n=>Math.abs(goal.distance(n.id)-1200)+Math.max(0,810-Math.hypot(n.x-x,n.y-y))*5;
+  return roads.reduce((a,b)=>score(a)<score(b)?a:b);
+}
+
 export class PoliceManager {
   constructor(world, textures = {}) {
     this.world = world;
@@ -133,6 +153,7 @@ export class PoliceManager {
     this.lastKnownX = 364;
     this.lastKnownY = 144;
     this.speechTime = this.searchTime = 0;
+    this._forgetSearch();
     this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
@@ -193,6 +214,7 @@ export class PoliceManager {
     this.bustProgress = 0;
     this.spottedTimer = 0;
     this.speechTime = this.searchTime = 0;
+    this._forgetSearch();
     this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
@@ -220,6 +242,7 @@ export class PoliceManager {
       u.pursuing = false;
     }
     this.speechTime=this.searchTime=0;
+    this._forgetSearch();
     for (const u of this.units) if (u.runner) { u.runner.returning=true; u.runner.repath=0; }
     if (!silent && oldHeat>0 && callbacks.onEscaped) {
       callbacks.onEscaped(oldHeat);
@@ -260,6 +283,8 @@ export class PoliceManager {
         ? 2
         : Math.max(prevHeat, Math.min(3, targetHeat || 1));
 
+    if (!prevHeat) this._forgetSearch();
+    this.searchTime=0;
     this.heat = finalHeat;
     this.spotted = true;
     this.evadeProgress = 0;
@@ -279,16 +304,52 @@ export class PoliceManager {
     return true;
   }
 
+  _forgetSearch() {
+    this.checked=new Set();
+    this.lastVX=this.lastVY=0;
+    for (const u of this.units||[]) {
+      u.assignment=u.entry=null;
+      u.responding=false;
+    }
+  }
+
+  _search(response) {
+    const origin={x:this.lastKnownX,y:this.lastKnownY};
+    const phase=this.searchTime<5 ? 0 : this.searchTime<12 ? 1 : 2;
+    for (const u of response) {
+      if (u.runner || u.entry || u.responding) continue;
+      const old=u.assignment;
+      if (old && policeDistance(u,old)<58 && !old.walk) this.checked.add(old.point);
+      else if (old && old.phase===phase && this.searchTime<old.until) continue;
+      u.assignment=null;
+      if (!phase) continue;
+      // One foot team at a time. Other cars keep covering exit roads.
+      const reserved=response.map(v=>v.assignment?.point || v.entry).filter(Boolean);
+      const free=p=>!reserved.some(q=>policeDistance(p,q)<145);
+      const gate=phase===2 && u.kind==='car' && !u.boardDelay &&
+        !response.some(v=>v.runner || v.entry || v.assignment?.walk) &&
+        footSearches.filter(g=>free(g) && !this.checked.has(g) && policeDistance(u,g)<420 &&
+          policeDistance(origin,g)<720).sort((a,b)=>policeDistance(u,a)-policeDistance(u,b))[0];
+      const radius=phase===1 ? 335 : 710;
+      const score=p=>Math.abs(policeDistance(p,origin)-radius)+.47*policeDistance(u,p)+
+        (this.checked.has(p)?1500:0);
+      const point=gate || searchStreets.filter(p=>free(p) && policeDistance(u,p)>100)
+        .sort((a,b)=>score(a)-score(b))[0];
+      if (point) u.assignment={...point,point,phase,walk:!!gate,until:this.searchTime+9};
+    }
+  }
+
   _assignPursuers(bx, by) {
     for (const [index,u] of this.units.entries()) {
       const required = [1,1,2,3][index];
       if (this.heat>=required && !u.active) {
-        const node = nearestRoadNode(bx,by,index===2 ? 300 : 480);
+        const node = index===2 ? dispatchVan(bx,by) : nearestRoadNode(bx,by,480);
         const next = nextPoliceNode(node.id,policeTarget(bx,by));
         const to = next===node.id ? node.adj[0] : next;
         const seg = edgeLaneEndpoints(node.id,to);
         Object.assign(u,this._createUnit(u.kind,u.role,node.id,to,true),
-          {x:seg.ax,y:seg.ay,speed:68,runner:null});
+          {x:seg.ax,y:seg.ay,speed:index===2 ? 120 : 68,responding:index===2,runner:null,
+           responseSpeed:Math.max(118,Math.min(166,(policeTarget(bx,by).distance(node.id)-170)/7.4))});
       }
       u.pursuing = this.heat>=required;
     }
@@ -312,6 +373,16 @@ export class PoliceManager {
       if (!footClear(this.world,u,{x,y})) continue;
       u.speed=0;
       u.runner={x,y,heading:u.angle,stride:0,repath:0,door:{x,y},age:0,returning:false};
+      const gate=u.entry || (u.assignment?.walk && u.assignment.point);
+      if (gate) {
+        this.checked.add(gate);
+        u.runner.trail=[{x:gate.tx,y:gate.ty}];
+        const dx=Math.sign(gate.tx-gate.x),dy=Math.sign(gate.ty-gate.y);
+        u.runner.trail.push({x:gate.tx+dy*32-dx*55,y:gate.ty+dx*32-dy*55});
+        this._say(u.runner,gate.park ? ["I'll check the park, you go round.","Cover the other gate!"] :
+          ["I'm going on foot!","Check the other end!"]);
+      }
+      u.entry=u.assignment=null;
       callbacks.onDoor?.();
       this._say(u.runner,["POLICE! GET OFF THE BIKE!","Stop there, you little shit!","You're making this worse for yourself!"]);
       break;
@@ -323,13 +394,21 @@ export class PoliceManager {
     f.age+=dt;
     const range=Math.hypot(bike.x-f.x,bike.y-f.y);
     const sees=range<180 && this.world.hasLineOfSight(f.x,f.y,bike.x,bike.y);
-    if (!f.returning && (!u.pursuing || range>235 || Math.hypot(f.x-u.x,f.y-u.y)>340 ||
-        (!this.spotted && !sees && f.age>6))) {
+    if (sees || this.spotted) f.lost=0;
+    else f.lost=(f.lost||0)+dt;
+    const trail=f.trail;
+    if (trail?.length && policeDistance(f,trail[0])<9) {
+      trail.shift();
+      f.repath=0;
+    }
+    const known={x:this.lastKnownX,y:this.lastKnownY};
+    if (!f.returning && (!u.pursuing || (this.spotted && !sees && policeDistance(f,known)>260) ||
+        policeDistance(f,u)>375 || f.lost>(trail?.length ? 10 : 1.15))) {
       f.returning=true;
       f.repath=0;
     }
-    if (f.age>.32) runOfficer(this.world,f,f.returning ? f.door :
-      sees ? bike : {x:this.lastKnownX,y:this.lastKnownY},dt);
+    if (f.age>.15) runOfficer(this.world,f,f.returning ? f.door :
+      sees ? bike : (!this.spotted && trail?.[0]) || known,dt);
     if (f.returning && Math.hypot(f.x-f.door.x,f.y-f.door.y)<5) {
       u.runner=null;
       u.boardDelay=2;
@@ -345,17 +424,37 @@ export class PoliceManager {
     const along=x*Math.cos(u.angle)+y*Math.sin(u.angle);
     const across=Math.abs(y*Math.cos(u.angle)-x*Math.sin(u.angle));
     const visible=d<225 && this.world.hasLineOfSight(u.x,u.y,bike.x,bike.y);
-    const road=policeTarget(bike.x,bike.y);
-    const offRoad=Math.hypot(road.px-bike.x,road.py-bike.y)>55;
+    if (u.responding && Math.hypot(u.x-this.lastKnownX,u.y-this.lastKnownY)<170) {
+      u.responding=false;
+      this._say(u,["Carrier's on scene.","TSG here, where's he gone?"]);
+    }
+    if (visible && u.kind==='car' && !u.boardDelay) {
+      const gate=footSearches.find(g=>{
+        const dx=Math.sign(g.tx-g.x),dy=Math.sign(g.ty-g.y);
+        return (bike.x-g.x)*dx+(bike.y-g.y)*dy>52 &&
+          Math.abs((bike.y-g.y)*dx-(bike.x-g.x)*dy)<36 && policeDistance(g,u)<220;
+      });
+      if (gate && !this.units.some(v=>v!==u && (v.entry===gate || v.runner))) {
+        if (!u.entry) this._say(u,gate.park?["He's in the park!","Check the gates!"]:
+          ["He's gone down the alley!","He's taken the cut-through!"]);
+        u.entry=gate;
+        u.assignment=null;
+        u.entryTime=6;
+      } else if (!gate) u.entry=null;
+    }
+    if (u.entry && (u.entryTime-=dt)<=0) u.entry=null;
+    const stop=u.entry || (u.assignment?.walk && u.assignment);
+    const road=visible && policeTarget(bike.x,bike.y);
+    const offRoad=visible && Math.hypot(road.px-bike.x,road.py-bike.y)>55;
     const stranded=u.speed<9 && d<95;
-    const deploy=visible && !u.turn && !u.boardDelay &&
-      ((bike.speed<40 && d<70) || (offRoad && d<142 && Math.abs(along)<55) || stranded);
+    const deploy=!u.turn && !u.boardDelay && ((stop && policeDistance(u,stop)<44) ||
+      (visible && !stop && ((bike.speed<40 && d<70) || (offRoad && d<155 && Math.abs(along)<55) || stranded)));
     u.stopTime=deploy ? (u.stopTime||0)+dt : 0;
     if (deploy) {
-      if (u.speed<7 && u.stopTime>.25) this._deployOfficer(u,bike,callbacks);
+      if (u.speed<7 && u.stopTime>.12) this._deployOfficer(u,bike,callbacks);
       return 0;
     }
-    const cruise = u.kind==='tsg' ? 108 : [52,112,126,139][this.heat];
+    const cruise = u.responding ? u.responseSpeed : u.kind==='tsg' ? 108 : [52,112,126,139][this.heat];
     if (!visible || u.turn) return cruise;
     if (d<140) this._say(u,["Control, suspect in sight!","Get round the other side!","POLICE! GET OFF THE BIKE!"]);
     // Hold a blocking position ahead of an approaching rider.
@@ -385,11 +484,10 @@ export class PoliceManager {
     if (!u.turn && u.nextNode === null) {
       const node = roads[u.toNode];
       if (u.pursuing && this.heat > 0) {
-        const lead = this.spotted ? (u.interceptor ? 1.65 : .32) : 0;
-        const sweep = this.spotted ? 0 : Math.min(240,this.searchTime*34);
-        const angle = u.sector + Math.floor(this.searchTime/4)*Math.PI/2;
-        const goal = policeTarget(this.lastKnownX + (bike.vx || 0)*lead + (sweep ? Math.cos(angle||0)*sweep : 0),
-                                  this.lastKnownY + (bike.vy || 0)*lead + (sweep ? Math.sin(angle||0)*sweep : 0));
+        const lead=this.spotted ? (u.interceptor ? 1.65 : .32) : u.responding ? 0 : 1.1;
+        const dest=u.entry || u.assignment;
+        const goal=dest ? policeTarget(dest.x,dest.y) :
+          policeTarget(this.lastKnownX+this.lastVX*lead,this.lastKnownY+this.lastVY*lead);
         const sameStreet = (goal.i === u.fromNode && goal.j === u.toNode) ||
                            (goal.j === u.fromNode && goal.i === u.toNode);
         const behind = (u.x - goal.px) * dx + (u.y - goal.py) * dy;
@@ -474,9 +572,11 @@ export class PoliceManager {
       const dist=u=>Math.hypot(u.x-this.lastKnownX,u.y-this.lastKnownY);
       response.sort((a,b)=>dist(a)-dist(b));
       response.forEach((u,i)=>{
-        u.sector=i*Math.PI*2/response.length;
+        if (this.spotted) u.assignment=null;
+        if (this.spotted && u.entry && Math.hypot(this.lastKnownX-u.entry.x,this.lastKnownY-u.entry.y)>340) u.entry=null;
         u.interceptor=this.heat>=2 && i>0;
       });
+      if (!this.spotted) this._search(response);
     }
 
     // 2. Move active Met road units strictly along the UK left-hand road graph
@@ -611,13 +711,19 @@ export class PoliceManager {
 
       if (this.spotted!==anySpotted) {
         callbacks.onRadio?.();
-        if (!anySpotted) this._say(this.units.find(u=>u.pursuing)||o,["He’s gone down the alley!","Control, lost sight. Checking side streets."]);
+        const nearest=this.units.filter(v=>v.pursuing).map(v=>v.runner||v)
+          .sort((a,b)=>policeDistance(a,bike)-policeDistance(b,bike))[0]||o;
+        this._say(nearest,anySpotted ? ["There he is! He's on the bike!","Got him again!"] :
+          ["Lost visual. Check the side streets.","Control, lost sight. Spread out."]);
+        if (anySpotted) this.checked.clear();
       }
       this.searchTime=anySpotted ? 0 : this.searchTime+dt;
       this.spotted = anySpotted;
       this.closestPursuerDist = closestDist;
 
       if (anySpotted) {
+        this.lastVX=bike.vx||0;
+        this.lastVY=bike.vy||0;
         this.lastKnownX = bike.x;
         this.lastKnownY = bike.y;
         this.evadeProgress = 0;

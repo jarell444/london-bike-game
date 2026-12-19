@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PoliceManager } from '../src/game/police.js';
+import { World } from '../src/game/world.js';
+import { PoliceManager, POLICE_ROAD_NODES } from '../src/game/police.js';
 import { TrafficManager } from '../src/game/traffic.js';
 import { runOfficer, yieldSpeed } from '../src/game/pursuit.js';
 
@@ -72,4 +73,57 @@ test('traffic yields to crossing vehicles and circulates without permanent queue
     t.update(1/30,{},false);
     assert.ok(t.vehicles.every(v=>v.waiting<8));
   }
+});
+
+test('carrier approaches from outside the district in 6–10 seconds',()=>{
+  for(const {x,y} of POLICE_ROAD_NODES){
+    const p=new PoliceManager({...road,hasLineOfSight:()=>false}), b=rider(x,y);
+    p.reportCrime('test',2,false,b,{enabled:true});
+    const van=p.units[2];
+    assert.ok(Math.hypot(van.x-x,van.y-y)>700);
+    let frames=0;
+    while(van.responding && frames<601){
+      p.update(1/60,b,true,true);
+      frames++;
+    }
+    assert.ok(frames>=360 && frames<=600);
+    assert.ok(Math.hypot(van.x-x,van.y-y)<175);
+  }
+});
+
+test('an officer follows a witnessed alley entry beyond sight through the real alley',()=>{
+  const w=new World({}),p=new PoliceManager(w),b=rider(380,210,95);
+  const u=p.units[0];
+  Object.assign(u,{fromNode:3,toNode:4,x:290,y:170,angle:0,speed:112});
+  p.reportCrime('test',1,false,b,{enabled:true});
+  p.update(1/60,b,true,true);
+  assert.ok(u.entry);
+  w.hasLineOfSight=()=>false;
+  b.x=600;b.y=406;
+  for(let i=0;i<60;i++) p.update(1/60,b,true,true);
+  assert.ok(u.runner);
+  for(let i=0;i<150;i++) p.update(1/60,b,true,true);
+  assert.ok(u.runner.y>287 && Math.abs(u.runner.x-380)<23);
+  assert.ok(p.evadeProgress>0);
+});
+
+test('search splits by street then sends a foot team through Bateson Park',()=>{
+  const w=new World({});
+  w.hasLineOfSight=()=>false;
+  const p=new PoliceManager(w),b=rider(-470,144);
+  p.reportCrime('test',1,false,b,{enabled:true});
+  const [a,c]=p.units;
+  for(let i=0;i<302;i++) p.update(1/60,b,true,true);
+  assert.ok(a.assignment && c.assignment && a.assignment.point!==c.assignment.point);
+  Object.assign(a,{fromNode:1,toNode:2,x:-480,y:170,angle:0,speed:50,turn:null,nextNode:null});
+  p.searchTime=12;
+  for(let i=0;i<90;i++) p.update(1/60,b,true,true);
+  assert.ok(a.runner && a.runner.y>215);
+  assert.ok(!c.runner && c.assignment);
+  assert.ok(p.checked.size);
+  w.hasLineOfSight=()=>true;
+  b.x=a.runner.x;b.y=a.runner.y+28;
+  p.update(1/60,b,true,true);
+  assert.equal(p.evadeProgress,0);
+  assert.equal(p.searchTime,0);
 });
