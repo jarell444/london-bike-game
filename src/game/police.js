@@ -19,6 +19,17 @@ export const POLICE_ROAD_NODES = [
   { id: 14, x: 694,  y: 1362, adj: [10, 12] },      // South Ring SE
 ];
 
+// Split Bateson Road at the new junction while preserving patrol node IDs.
+POLICE_ROAD_NODES[1].adj[1]=15;
+POLICE_ROAD_NODES[2].adj[0]=15;
+POLICE_ROAD_NODES[4].adj.push(18);
+for(const [x,y,...adj] of [
+  [-518,144,1,2,16],[-518,-340,15,17,18,19],[-890,-340,16,20],
+  [694,-340,4,16,22],[-518,-620,16,20,21],[-890,-620,17,19,23],
+  [-160,-620,19,22,24],[694,-620,18,21,25],[-890,-1260,20,24],
+  [-160,-1260,21,23,25],[694,-1260,22,24]
+]) POLICE_ROAD_NODES.push({id:POLICE_ROAD_NODES.length,x,y,adj});
+
 export const POLICE_ROAD_EDGES = [];
 for (const n of POLICE_ROAD_NODES) {
   for (const toId of n.adj) {
@@ -29,10 +40,12 @@ for (const n of POLICE_ROAD_NODES) {
 // Lane centres from traffic.js, indexed by road centreline.
 // Horizontal pairs run east/west, vertical pairs south/north.
 const policeHorizontal = {
+  "-340":[-361,-319], "-620":[-641,-599], "-1260":[-1281,-1239],
   144: [118, 170], 406: [387, 425], 444: [428, 460],
   772: [749, 794], 1362: [1341, 1383],
 };
 const policeVertical = {
+  "-518":[-497,-539], "-160":[-139,-181],
   '-890': [-868, -913], '-650': [-630, -670], '-290': [-270, -310],
   66: [86, 46], 694: [714, 674],
 };
@@ -122,6 +135,7 @@ function nextPoliceNode(id, target) {
 
 // Roadside stops and walkable destinations beyond the gates, in world coordinates.
 const footSearches = [
+  [210,144,210,-178],[210,-340,210,-76],[-518,-620,-518,-940],[-890,-940,-520,-940],
   [380,144,380,344], [380,406,380,216],
   [-470,144,-470,275], [-470,444,-470,330],
   [-650,302,-500,302], [-290,302,-440,302],
@@ -183,7 +197,7 @@ export class PoliceManager {
 
   _createUnit(kind, role, fromNode, toNode, active) {
     const seg = edgeLaneEndpoints(fromNode, toNode);
-    const startT = 0.28;
+    const startT = Math.max(0.28, 54 / seg.len);
     const x = seg.ax + (seg.bx - seg.ax) * startT;
     const y = seg.ay + (seg.by - seg.ay) * startT;
     return {

@@ -54,6 +54,11 @@ export class MinimapRenderer {
     ctx.fillStyle = '#143854';
     ctx.fillRect(sx(-1020), sy(554), 2020 * scale, 166 * scale);
     ctx.fillRect(sx(796), sy(-130), 190 * scale, 684 * scale);
+    if(this.city.barrenwell){
+      ctx.fillRect(sx(796),sy(-1360),190*scale,1230*scale);
+      ctx.fillStyle="#253932";
+      ctx.fillRect(sx(-848),sy(-1218),646*scale,556*scale);
+    }
 
     // Moorfields Estate Courtyard & South Wharf Forecourt/Car Park pads
     ctx.fillStyle = '#242d3a';

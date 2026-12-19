@@ -14,6 +14,7 @@ const writeAndroid = process.argv.includes('--android');
 
 // Only embed the cohesive, high-craft pixel-art assets
 const TEXTURE_FILES = [
+  ...fs.readdirSync(texturesDir).filter(f=>/^bw.*[.]png$/.test(f)).sort(),
   'rider.png',
   'riderBike.png',
   'riderWalk.png',
@@ -122,6 +123,7 @@ const JS_MODULES = [
   'src/engine/audio.js',
   'src/engine/input.js',
   'src/game/physics.js',
+  'src/game/barrenwell.js',
   'src/game/city.js',
   'src/game/world.js',
   'src/game/pursuit.js',

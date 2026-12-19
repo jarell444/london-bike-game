@@ -190,7 +190,12 @@ export class TrafficManager {
     this.westBridge = buildLoopMeta(WEST_BRIDGE_LOOP);
     this.spineLoop = buildLoopMeta(SPINE_LOOP);
 
+    const northLoop=buildLoopMeta([[-539,170],[-539,-319],[-911,-319],[-911,-1281],[714,-1281],[714,170]].map(([x,y])=>({x,y})));
+    const marketLoop=buildLoopMeta([[-139,-1239],[-139,-641],[674,-641],[674,-1239]].map(([x,y])=>({x,y})));
     this.vehicles = [
+      ...[0,1,2].map(i=>this._makeVehicle("van","bwVan"+i,northLoop,550+1470*i,52)),
+      this._makeVehicle("cab","carCab",marketLoop,440,57),
+      this._makeVehicle("compact","carCompact",marketLoop,1730,53,randomPaint()),
       // Sodden Green High Street & Mews (two-way varied London fleet)
       this._makeVehicle('cab', 'carCab', this.outer, 140, 56, null),
       this._makeVehicle('van', 'carVanRed', this.outer, 820, 50, randomPaint()),
@@ -244,6 +249,7 @@ export class TrafficManager {
       { coatDark: '#593b29', coatMid: '#7d543c', coatHi: '#9e6d50', hand: '#d9ae89', hair: '#1e1c20', hairHi: '#3d3942', capPeak: true, collar: '#3d281c', shoe: '#24201d', shoeTip: '#594e47' },
     ];
     this.peds = [
+      ...[[-395,-396,-435,-65],[344,-395,280,552],[-628,-941,-803,-255],[310,-672,256,613],[0,-564,-213,70]].map(([x,y,min,max],i)=>({x,y,min,max,axis:"x",dir:1,speed:16+i,style:PED_STYLES[i],stride:0,startle:0})),
       { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[0], stride: 0, startle: 0 },
       { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, style: PED_STYLES[1], stride: 4, startle: 0 },
       { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[2], stride: 8, startle: 0 },

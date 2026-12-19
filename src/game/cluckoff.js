@@ -8,8 +8,8 @@ export const CLUCK_OFF_DOOR_OUTSIDE = { x: 168, y: 74 };
 // Curated delivery drop-offs ONLY at buildings with clearly visible front doors!
 export const DELIVERY_SPOTS = [
   // Sodden Green High Street
-  { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 586, y: 74, doorX: 586, doorY: 62 },
-  { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 664, y: 74, doorX: 664, doorY: 62 },
+  { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 546, y: 74, doorX: 546, doorY: 62 },
+  { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 589, y: 74, doorX: 589, doorY: 62 },
   // Sodden Green Mews Backstreet
   { id: 'barbers', seconds: 9, name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
   { id: 'launderette', seconds: 11, name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },

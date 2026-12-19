@@ -1,3 +1,4 @@
+import { drawBarrenwell } from './barrenwell.js';
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
 
@@ -34,7 +35,8 @@ export class World {
       ...city.colliders,
       // === SODDEN GREEN ===
       // North High Street buildings (x: -464..840, y: -60..64)
-      { x: -464, y: -60, w: 1304, h: 124, kind: 'north-row' },
+      { x: -464, y: -60, w: 652, h: 124, kind: 'north-row' },
+      { x: 232, y: -60, w: 408, h: 124, kind: 'north-row' },
       // Bateson West of North Spur (extended across Western Ring Rd corner)
       { x: -980, y: -60, w: 406, h: 124, kind: 'north-west-row' },
       // Bateson North Spur outer walls & roadworks barrier
@@ -145,10 +147,9 @@ export class World {
       ...city.buildings,
       // === SODDEN GREEN — North High Street ===
       { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 34, facadeLift: 22 },
-      { x: 188, y: -48, w: 44, h: 112, roof: 'roofTar', wall: 'side', southWall: 'side', height: 32, facadeLift: 16 },
       { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWallOpen', height: 36, facadeLift: 20, isStation: true },
-      { x: 496, y: -48, w: 130, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 22 },
-      { x: 626, y: -48, w: 130, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
+      { x: 496, y: -48, w: 72, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'shopPub', height: 34, facadeLift: 22 },
+      { x: 568, y: -48, w: 72, h: 112, roof: 'roofTar', wall: 'side', southWall: 'shopBooks', height: 34, facadeLift: 22 },
 
       // === SODDEN GREEN — Central Blocks ===
       { x: 122, y: 214, w: 111, h: 136, roof: 'roofPitched', wall: 'side', southWall: 'shopBarber', height: 32, facadeLift: 16 },
@@ -211,8 +212,12 @@ export class World {
       { x: 374, y: 956, w: 10, h: 256, roof: 'roofTar', wall: 'side', southWall: 'side', height: 15, isBoundaryWall: true },
     ];
 
+    this.buildings.filter(b=>b.southWall==='houseSemi'||b.westWall==='houseSemi').forEach((b,i)=>{
+      if(!city.buildings.includes(b)) { b.wall='bwWall'+(i%4); b.roof='bwOld'+(i%6); }
+    });
     // Warm Victorian streetlamps & glowing shop/house/bridge/forecourt light pools
     this.lights = [
+      ...(city.barrenwell?.lights || []),
       // Sodden Green
       { x: 128, y: 74, r: 78, color: '255, 198, 92', alpha: 0.24 },
       { x: 344, y: 72, r: 66, color: '255, 206, 118', alpha: 0.2 },
@@ -475,21 +480,13 @@ export class World {
     // 2. Wet London asphalt roads (Sodden Green + Bateson + Western Ring Rd + South Embankment + South Ring Rd)
     ctx.fillStyle = this.roadPattern;
     for (const rect of this.city.paint) ctx.fillRect(...rect);
-    // Angled mouth of the Bateson cul-de-sac
-    ctx.beginPath();
-    ctx.moveTo(-252, 408);
-    ctx.lineTo(-206, 424);
-    ctx.lineTo(-206, 488);
-    ctx.lineTo(-266, 480);
-    ctx.closePath();
-    ctx.fill();
 
     ctx.fillStyle = 'rgba(14, 20, 28, 0.22)';
     for (const rect of this.city.tint) ctx.fillRect(...rect);
 
     // 3. Stone kerbs along road edges
     this._drawKerbLineH(ctx, -936, -560, 90);
-    this._drawKerbLineH(ctx, -476, 736, 90);
+    this._drawKerbLineH(ctx, -476, 652, 90);
     this._drawKerbLineH(ctx, -844, -692, 195);
     this._drawKerbLineH(ctx, -608, -332, 195);
     this._drawKerbLineH(ctx, -608, -332, 406);
@@ -562,6 +559,7 @@ export class World {
 
     // 9. Crisp UK road markings & roadworks barrier on North Spur
     this._drawRoadMarkings(ctx);
+    drawBarrenwell(ctx,this,view,false);
     if (this.city.northClosed) this._drawRoadworksBarriers(ctx);
 
     // 10. Subtle animated raindrop ripples on the wet road
@@ -1200,8 +1198,8 @@ export class World {
     ctx.fillStyle = 'rgba(222, 178, 66, 0.72)';
     ctx.fillRect(-924, 97, 356, 1);
     ctx.fillRect(-924, 100, 356, 1);
-    ctx.fillRect(-468, 97, 1192, 1);
-    ctx.fillRect(-468, 100, 1192, 1);
+    ctx.fillRect(-468, 97, 1112, 1);
+    ctx.fillRect(-468, 100, 1112, 1);
     ctx.fillRect(-600, 189, 260, 1);
     ctx.fillRect(-600, 192, 260, 1);
     ctx.fillRect(-240, 189, 256, 1);
@@ -1646,6 +1644,7 @@ export class World {
 
       const roofTex = this.t[b.roof];
       this._drawCover(ctx, roofTex, rxR, ryR, b.w, b.h);
+      b.kit?.forEach((id,i)=>ctx.drawImage(this.t['bwKit'+id],rxR+Math.round(b.w*(i ? .68 : .18)),ryR+Math.round(b.h*(i ? .56 : .21)),26,22));
 
       ctx.strokeStyle = 'rgba(218, 206, 182, 0.28)';
       ctx.lineWidth = 1;
@@ -1654,6 +1653,7 @@ export class World {
       ctx.strokeRect(rxR + 0.5, ryR + 0.5, b.w - 1, b.h - 1);
     }
 
+    drawBarrenwell(ctx,this,view,true,bike);
     // Sodden Green Station glass canopy synced with 3D station extrusion
     if (stationOffset) {
       const cx = Math.round(294 + stationOffset.ox * 0.75);

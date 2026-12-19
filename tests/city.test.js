@@ -14,7 +14,7 @@ const north={
 };
 
 test('existing bounds, surface types and camera framing stay unchanged',()=>{
-  const w=new World({});
+  const CITY=createCity(),w=new World({},CITY);
   assert.deepEqual([w.width,w.height],[1840,1520]);
   assert.deepEqual(CITY.mapBounds,{minX:-990,maxX:920,minY:-125,maxY:1450});
   assert.ok(w.colliders.some(b=>b.kind==='barrier-north'));
@@ -46,7 +46,7 @@ test('a northern district updates collision, road surface, sightlines, camera an
   clampCamera(view,{width:800,height:360},city.bounds);
   assert.equal(view.y,-938);
   assert.throws(()=>createCity([{...north,roads:[]}]),/connection/);
-  assert.ok(CITY.northClosed);
+  assert.ok(createCity().northClosed);
 });
 
 test('expanded full map projects northern pins and local radar stays centred',()=>{
@@ -63,4 +63,21 @@ test('expanded full map projects northern pins and local radar stays centred',()
   assert.deepEqual(renderer.hits,[{x:Math.round(sx(pin.x)),y:Math.round(sy(pin.y))-12,pin}]);
   assert.ok(calls.some(([op,x,y])=>op==='translate' && Math.hypot(x-220,y-150)<1e-7));
   assert.ok(calls.some(([op,text])=>op==='fillText' && text==='TEST'));
+});
+
+test('Barrenwell opens both road bridges and the station passage',()=>{
+  const world=new World({});
+  assert.equal(CITY.northClosed,false);
+  assert.equal(world.getZoneName(-518,-940),'DITTON ESTATE');
+  assert.equal(world.getZoneName(0,-1260),'GREY HILL ROAD');
+  assert.equal(world.getZoneName(0,-620),'OLD MARKET ROAD');
+  for(const [x,end] of [[-518,-1210],[210,-932],[694,-1260],[766,-1240]]) {
+    for(let y=x===766?-282:110;y>=end;y-=4) {
+      assert.ok(!world.resolveCircle(x,y,10).collided, x+','+y);
+    }
+  }
+  assert.ok(world.resolveCircle(805,-530,10).collided);
+  assert.ok(world.hasLineOfSight(210,90,210,-280));
+  assert.ok(!world.hasLineOfSight(250,90,250,-280));
+  assert.ok(world.isPavement(-230,416) && world.isPavement(-230,484));
 });

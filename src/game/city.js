@@ -1,3 +1,4 @@
+import { BARRENWELL } from './barrenwell.js';
 // The eastern branch ends at the south bank of the River Scam.
 export const EAST_TERRACES = [
   { x: 748, y: 92, w: 66, h: 456, count: 4 },
@@ -12,7 +13,7 @@ const baseRoads = [
   { x: -692, y: 196, w: 84, h: 284 },    // Bateson Park West Rd
   { x: -332, y: 196, w: 84, h: 284 },    // Bateson Park East Rd
   { x: -692, y: 408, w: 444, h: 72 },    // Bateson Park South Rd
-  { x: -248, y: 426, w: 230, h: 62, paint: [-256,424,240,64] },    // Bateson Cul-de-Sac
+  { x: -248, y: 424, w: 230, h: 56 },    // Bateson Cul-de-Sac
   { x: 24, y: 92, w: 84, h: 1312, tint: [24,196,84,1208] },      // West Lane + West Bridge + Estate Spine Rd
   { x: 652, y: 92, w: 84, h: 1312, tint: [652,196,84,1208] },     // East Lane + East Bridge + East Wharf Rd
   { x: 24, y: 368, w: 712, h: 76 },      // Mews Backstreet
@@ -25,7 +26,7 @@ const baseFootprints = [
   ...EAST_TERRACES,
   { x: 68, y: -48, w: 120, h: 112 },
   { x: 232, y: -48, w: 264, h: 112 },
-  { x: 496, y: -48, w: 260, h: 112 },
+  { x: 496, y: -48, w: 144, h: 112 },
   { x: 122, y: 214, w: 222, h: 136 },
   { x: 416, y: 214, w: 222, h: 136 },
   { x: 120, y: 458, w: 520, h: 86 },
@@ -136,7 +137,7 @@ export function createCity(extensions=[]) {
   const buildings=extensions.flatMap(d=>d.buildings || []);
   const paint=streets.map(r=>r.paint || [r.x,r.y,r.w,r.h]);
   return {
-    northClosed,
+    northClosed, barrenwell:extensions.find(d=>d===BARRENWELL),
     title:districts.map(d=>d.name).join(' · '), bounds, roads, buildings, paint,
     tint:streets.map((r,i)=>r.tint || paint[i]),
     asphalt:streets.concat(districts.flatMap(d=>d.surfaces || [])),
@@ -151,7 +152,7 @@ export function createCity(extensions=[]) {
     mapBounds:{ minX:bounds.minX-26,maxX:bounds.maxX+44,minY:bounds.minY-37,maxY:bounds.maxY+18 }
   };
 }
-export const CITY=createCity();
+export const CITY=createCity([BARRENWELL]);
 
 export function clampCamera(view,canvas,bounds) {
   function axis(value,size,min,max,pad) {

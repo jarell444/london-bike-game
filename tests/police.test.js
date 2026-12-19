@@ -10,7 +10,8 @@ test('patrol aligns with High Street, East Lane and the south ring', () => {
   assert.equal(south.y, 749);
   for (let i = 0; i < 600; i++) police._driveUnit(car, {}, 1 / 60);
   assert.equal(car.fromNode, 4);
-  assert.equal(car.x, 714);
+  assert.ok([13,18].includes(car.toNode));
+  assert.equal(car.x, car.toNode === 13 ? 714 : 674);
   assert.equal(car.turn, null);
 });
 
