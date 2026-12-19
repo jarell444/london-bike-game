@@ -119,7 +119,6 @@ export class SalboMission {
     this.delay = 0;
     this.headStart = 0;
     this.car = {...parked};
-    this.sighting = 0;
     this.speech = '';
     this.time = 0;
     this.taunt = Math.floor(Math.random()*taunts.length);
@@ -224,7 +223,7 @@ export class SalboMission {
       const p = this.target();
       ctx.drawImage(tex.pedestrians,400,400,400,400,p.x-10,p.y-10,20,20);
     }
-    if (!this.chasing && this.stage!=='approach' && this.stage!=='meet' && !this.sighting) return;
+    if (!this.chasing && this.stage!=='approach' && this.stage!=='meet') return;
     const c = this.car;
     ctx.save();
     ctx.translate(c.x,c.y);

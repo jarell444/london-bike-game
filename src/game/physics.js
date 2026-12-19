@@ -37,6 +37,7 @@ export class BikePhysics {
     this.vy = 0;
     this.angle = 0; // radians, 0 = east
     this.speed = 0;
+    this.boostLocked = false;
     this.boostEnergy = 1; // 0..1
     this.boosting = false;
     this.drifting = false;
@@ -81,14 +82,20 @@ export class BikePhysics {
     const rechargeRate = 0.22 * batteryMul * slushRechargeMul;
 
     // E-bike boost battery logic
-    const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
+    const wantsBoost = input.boost && !this.boostLocked && this.boostEnergy > 0 && (input.mag > 0.1 || this.speed > 20);
     if (wantsBoost) {
       this.boosting = true;
       this.boostEnergy = Math.max(0, this.boostEnergy - dt * drainRate);
-      if (this.boostEnergy <= 0.01) this.boosting = false;
+      if (!this.boostEnergy) {
+        this.boosting = false;
+        this.boostLocked = true;
+      }
     } else {
       this.boosting = false;
-      this.boostEnergy = Math.min(1, this.boostEnergy + dt * rechargeRate);
+      if (!input.boost) {
+        this.boostEnergy = Math.min(1, this.boostEnergy + dt * rechargeRate);
+        if (this.boostEnergy >= .2) this.boostLocked = false;
+      }
     }
 
     const topSpeed = this.boosting ? maxBoost : maxCruise;

@@ -2126,3 +2126,10 @@ input[type="range"] {
 #pause .btn {margin:3px 0;padding:8px;font-size:13px}
 #pause #pause-title {color:#ff9387}
 @media(max-height:350px){#pause .btn{padding:5px}}
+
+.bar-track.depleted { animation: empty-battery .28s ease-in-out 3; }
+@keyframes empty-battery { 50% { background: #ff4857; box-shadow: 0 0 6px #ff4857; } }
+.police-hud.investigating { border-color: #ffc64c; }
+.police-hud.investigating .police-status { color: #ffc64c; }
+.police-hud.investigating .police-siren-bar,
+.police-hud.investigating .police-fill { animation: none; background: #ffc64c; }

@@ -472,6 +472,7 @@ const STASH_SPOTS = [
 ];
 
 const SNATCH_SHOUTS = [
+  'OI! HE’S NICKED MY PHONE!', 'STOP THAT LITTLE PRICK!', 'HELP! POLICE!', 'YOU FUCKING THIEF!', 'HE’S ON THE BIKE!',
   'OI! MY PHONE!',
   'STOP HIM!!',
   'THIEF!! GET BACK HERE!',
@@ -730,7 +731,7 @@ export class LeroyHustleManager {
       j.lastSeenY = bike.y;
       this.audio.playSnatch();
       this.audio.setChaseMode(true);
-      if (callbacks.onCrime) callbacks.onCrime('phone_snatch');
+      if (callbacks.onCrime) callbacks.onCrime('phone_snatch', j.target);
       callbacks.onShake(5.5);
       callbacks.onObjective(this.getObjectiveText());
       callbacks.onToast('Phone snatched! Break line of sight through the park or alleys!', 3.2);

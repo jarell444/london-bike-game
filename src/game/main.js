@@ -455,10 +455,6 @@ async function boot() {
       triggerIncomingCall({caller:'LEROY',lines:SALBO_CALL,finalLabel:'ON MY WAY',
         onComplete:()=>{ touchLayer.hidden=false; rivalStage('collect'); }});
     }
-    if (rival.stage==='done') {
-      if (rival.sighting>0) rival.sighting=Math.max(0,rival.sighting-dt);
-      else if (Math.hypot(bike.x-276,bike.y-1170)>350 && Math.random()<dt/45) rival.sighting=55;
-    }
     if (rival.stage==='approach') {
       rival.delay-=dt;
       if (rival.delay<=0) playConfrontation();
@@ -1106,7 +1102,7 @@ async function boot() {
     saveData.activeOutfit = outfit.id;
     refreshRiderAppearance();
     persistProgress();
-    if (locationMode === 'lockup' && police.heat > 0) {
+    if (locationMode === 'lockup' && (police.heat || police.report)) {
       police.clearHeat(true);
       garageHeat.hidden = true;
       audio.playHeatClear();
@@ -2515,7 +2511,7 @@ async function boot() {
   function handlePoliceCrime(kind, drop) {
     if (mission.state !== 'complete') return;
     if (kind === 'phone_snatch') {
-      police.reportCrime('PHONE SNATCH REPORTED!', 1, false, bike, policeCallbacks());
+      police.phoneTheft(bike, drop, [...traffic.peds, ...streets.people], policeCallbacks());
     } else if (kind === 'bag_drop') {
       const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
       if (witnessed) fleeFromDrop(drop);
@@ -2526,7 +2522,8 @@ async function boot() {
   }
 
   function updatePoliceHUD() {
-    const show = screen === 'play' && locationMode === 'street' && police.heat > 0;
+    const show = screen === 'play' && locationMode === 'street' && (police.heat > 0 || police.investigating);
+    policeHud.classList.toggle('investigating', police.investigating);
     policeHud.hidden = !show;
     stage.classList.toggle('has-police-hud', show);
     if (!show) return;
@@ -2540,7 +2537,10 @@ async function boot() {
     policeHud.classList.toggle('boxed', isBoxed);
     policeHud.classList.toggle('evading', isEvading);
 
-    if (isBoxed) {
+    if (police.investigating) {
+      policeStatusEl.textContent = 'INVESTIGATING';
+      policeFill.style.width = '100%';
+    } else if (isBoxed) {
       policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
       policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
     } else if (isEvading) {
@@ -2608,6 +2608,7 @@ async function boot() {
     hudSpeed.textContent = String(bike.getMph());
     hudZone.textContent = world.getZoneName(bike.x, bike.y);
     hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
+    hudBoostBar.parentElement.classList.toggle('depleted', bike.boostLocked);
     hudBoostBar.classList.toggle('boosting', bike.boosting);
     updatePoliceHUD();
 
@@ -3094,7 +3095,7 @@ async function boot() {
     world.drawAtmosphere(ctx, view, dt, bike);
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
-      police.heat && police.speechTime>1.7 && police.speaker ?
+      police.speechTime>1.7 && police.speaker ?
         {line:police.line,x:police.speaker.x,startY:police.speaker.y} :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
       streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&

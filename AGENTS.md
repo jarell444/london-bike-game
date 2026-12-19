@@ -59,3 +59,8 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 8
 
 - police.js selects the carrier spawn by road travel distance. Search assignments split at 5 seconds and widen at 12. Keep footSearches aligned with the actual alley, estate paths and park gates. Hidden riders must never steer search routes. Run tests/pursuit.test.js after road or collider changes.
+
+### Beta 9
+
+- Repeatable Leroy phone jobs call police.phoneTheft. Seeing both parties gives two stars. Hearing a shout or receiving a delayed civilian report sends a patrol to the reported scene. Identification there gives one star. Reports are temporary and cleared on outfit changes. The scripted intro and witnessed handovers retain their own rules.
+- BikePhysics locks boost at empty until release and 20% charge. Salbo and the SUV appear only in the mission and replays. Keep the post-mission rumours in StreetLife.

@@ -2134,6 +2134,13 @@ input[type="range"] {
 #pause #pause-title {color:#ff9387}
 @media(max-height:350px){#pause .btn{padding:5px}}
 
+.bar-track.depleted { animation: empty-battery .28s ease-in-out 3; }
+@keyframes empty-battery { 50% { background: #ff4857; box-shadow: 0 0 6px #ff4857; } }
+.police-hud.investigating { border-color: #ffc64c; }
+.police-hud.investigating .police-status { color: #ffc64c; }
+.police-hud.investigating .police-siren-bar,
+.police-hud.investigating .police-fill { animation: none; background: #ffc64c; }
+
   </style>
 </head>
 <body>
@@ -2149,7 +2156,7 @@ input[type="range"] {
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.8</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.9</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -2262,7 +2269,7 @@ input[type="range"] {
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.8</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.9</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -3224,6 +3231,7 @@ class BikePhysics {
     this.vy = 0;
     this.angle = 0; // radians, 0 = east
     this.speed = 0;
+    this.boostLocked = false;
     this.boostEnergy = 1; // 0..1
     this.boosting = false;
     this.drifting = false;
@@ -3268,14 +3276,20 @@ class BikePhysics {
     const rechargeRate = 0.22 * batteryMul * slushRechargeMul;
 
     // E-bike boost battery logic
-    const wantsBoost = input.boost && this.boostEnergy > 0.06 && (input.mag > 0.1 || this.speed > 20);
+    const wantsBoost = input.boost && !this.boostLocked && this.boostEnergy > 0 && (input.mag > 0.1 || this.speed > 20);
     if (wantsBoost) {
       this.boosting = true;
       this.boostEnergy = Math.max(0, this.boostEnergy - dt * drainRate);
-      if (this.boostEnergy <= 0.01) this.boosting = false;
+      if (!this.boostEnergy) {
+        this.boosting = false;
+        this.boostLocked = true;
+      }
     } else {
       this.boosting = false;
-      this.boostEnergy = Math.min(1, this.boostEnergy + dt * rechargeRate);
+      if (!input.boost) {
+        this.boostEnergy = Math.min(1, this.boostEnergy + dt * rechargeRate);
+        if (this.boostEnergy >= .2) this.boostLocked = false;
+      }
     }
 
     const topSpeed = this.boosting ? maxBoost : maxCruise;
@@ -3894,6 +3908,7 @@ class World {
   hasLineOfSight(x1, y1, x2, y2) {
     const blocks = this.colliders.filter(
       (c) =>
+        ['north-row','north-west-row','spur-west','spur-east'].includes(c.kind) ||
         c.kind === 'block-west' ||
         c.kind === 'block-east' ||
         c.kind === 'bateson-mid-block' ||
@@ -6735,18 +6750,79 @@ class PoliceManager {
     }
   }
 
+  get investigating() {
+    return !!this.report && this.report.delay<=0;
+  }
+
+  _observers() {
+    return [this.officer,...this.units.filter(u=>u.active).map(u=>u.runner||u)];
+  }
+
+  phoneTheft(bike, victim, civilians, callbacks) {
+    if (!callbacks.enabled) return;
+    const observers=this._observers();
+    if (observers.some(o=>policeDistance(o,bike)<=260 &&
+        this.world.hasLineOfSight(o.x,o.y,bike.x,bike.y) &&
+        this.world.hasLineOfSight(o.x,o.y,victim.x,victim.y))) {
+      this.reportCrime('PHONE SNATCH SPOTTED!',2,true,bike,callbacks);
+      return;
+    }
+    // An unseen offence must not give a live pursuit a fresh position.
+    if (this.heat) return;
+    const scene={x:victim.x,y:victim.y};
+    const heard=observers
+      .some(o=>policeDistance(o,scene)<170);
+    const count=civilians.filter(c=>c!==victim && policeDistance(c,scene)<150 &&
+      this.world.hasLineOfSight(c.x,c.y,scene.x,scene.y)).length;
+    const delay=heard ? 0 : count>=3 ? 2+Math.random()*3 : count ? 5+Math.random()*3 : 8+Math.random()*4;
+    const speed=Math.hypot(bike.vx,bike.vy)||1;
+    this.report={...scene,delay,age:0,dx:bike.vx/speed,dy:bike.vy/speed};
+  }
+
+  _investigate(dt,bike,callbacks) {
+    const r=this.report;
+    if (!r) return;
+    r.delay-=dt;
+    if (r.delay>0) return;
+    if (!r.unit) {
+      const scene=policeTarget(r.x,r.y);
+      const cost=u=>{
+        if ([scene.i,scene.j].includes(u.fromNode) && [scene.i,scene.j].includes(u.toNode))
+          return policeDistance(u,r);
+        return Math.min(...[u.fromNode,u.toNode].map(i=>scene.distance(i)+policeDistance(u,roads[i])));
+      };
+      r.unit=this.units.filter(u=>u.active && u.role!=='tsg' && u.role!=='backup')
+        .sort((a,b)=>cost(a)-cost(b))[0];
+      if (!r.unit) { this.report=null; return; }
+      r.goal=scene;
+      this._say(r.unit,["Control, we're checking it out.","Apparently he's on an electric bike."]);
+    }
+    r.age+=dt;
+    if (r.age>=15) {
+      this.speechTime=0;
+      this._say(r.unit,["Nothing here, control.","No sign of him."]);
+      this.report=null;
+      return;
+    }
+    // Sweep along the reported heading only. No tracking beyond the scene.
+    if (!r.arrived && Math.hypot(r.unit.x-r.goal.px,r.unit.y-r.goal.py)<65) {
+      r.arrived=true;
+      r.goal=policeTarget(r.x+150*r.dx,r.y+150*r.dy);
+      this._say(r.unit,["Which way did he go?","Check round the corner."]);
+    }
+    if (policeDistance(bike,r)<235) {
+      const witness=this._observers()
+        .find(o=>policeDistance(o,bike)<=175 && this.world.hasLineOfSight(o.x,o.y,bike.x,bike.y));
+      if (!witness) return;
+      this.reportCrime('RIDER IDENTIFIED!',1,true,bike,callbacks);
+      this.speechTime=0;
+      this._say(witness,["That's him! Light him up!","We've got a match!","There! On the bike!"]);
+    }
+  }
+
   hasWitness(x, y, maxDist = 260) {
-    for (const u of this.units) {
-      if (!u.active) continue;
-      if (Math.hypot(x - (u.runner||u).x, y - (u.runner||u).y) <= maxDist && this.world.hasLineOfSight((u.runner||u).x, (u.runner||u).y, x, y)) {
-        return true;
-      }
-    }
-    const o = this.officer;
-    if (Math.hypot(x - o.x, y - o.y) <= maxDist && this.world.hasLineOfSight(o.x, o.y, x, y)) {
-      return true;
-    }
-    return false;
+    return this._observers().some(o=>Math.hypot(x-o.x,y-o.y)<=maxDist &&
+      this.world.hasLineOfSight(o.x,o.y,x,y));
   }
 
   reportCrime(reason, minHeat = 1, requireWitness = false, bike = null, callbacks = {}) {
@@ -6791,6 +6867,7 @@ class PoliceManager {
   }
 
   _forgetSearch() {
+    this.report=null;
     this.checked=new Set();
     this.lastVX=this.lastVY=0;
     for (const u of this.units||[]) {
@@ -6969,10 +7046,11 @@ class PoliceManager {
 
     if (!u.turn && u.nextNode === null) {
       const node = roads[u.toNode];
-      if (u.pursuing && this.heat > 0) {
+      const inquiry=this.report?.unit===u;
+      if (inquiry || (u.pursuing && this.heat > 0)) {
         const lead=this.spotted ? (u.interceptor ? 1.65 : .32) : u.responding ? 0 : 1.1;
         const dest=u.entry || u.assignment;
-        const goal=dest ? policeTarget(dest.x,dest.y) :
+        const goal=inquiry ? this.report.goal : dest ? policeTarget(dest.x,dest.y) :
           policeTarget(this.lastKnownX+this.lastVX*lead,this.lastKnownY+this.lastVY*lead);
         const sameStreet = (goal.i === u.fromNode && goal.j === u.toNode) ||
                            (goal.j === u.fromNode && goal.i === u.toNode);
@@ -7052,6 +7130,7 @@ class PoliceManager {
     o.heading = o.dir > 0 ? 0 : Math.PI;
 
     this.speechTime-=dt;
+    if (enabled && playerActive && !this.heat) this._investigate(dt,bike,callbacks);
     if (this.heat>0) {
       this._assignPursuers(this.lastKnownX,this.lastKnownY);
       const response=this.units.filter(u=>u.pursuing);
@@ -7084,7 +7163,7 @@ class PoliceManager {
       u.boardDelay=Math.max(0,(u.boardDelay||0)-dt);
       if (u.runner && this._footStep(u,bike,dt,callbacks)) anySpotted=true;
       let targetSpeed=u.runner ? 0 : u.pursuing ? this._approach(u,bike,dt,callbacks) :
-        yieldSpeed(u,callbacks.vehicles||[],52);
+        yieldSpeed(u,callbacks.vehicles||[],this.report?.unit===u ? 83 : 52);
       if (playerActive && !u.pursuing) {
         const rx=bike.x-u.x,ry=bike.y-u.y;
         const forward=rx*Math.cos(u.angle)+ry*Math.sin(u.angle);
@@ -9326,6 +9405,7 @@ const STASH_SPOTS = [
 ];
 
 const SNATCH_SHOUTS = [
+  'OI! HE’S NICKED MY PHONE!', 'STOP THAT LITTLE PRICK!', 'HELP! POLICE!', 'YOU FUCKING THIEF!', 'HE’S ON THE BIKE!',
   'OI! MY PHONE!',
   'STOP HIM!!',
   'THIEF!! GET BACK HERE!',
@@ -9583,7 +9663,7 @@ class LeroyHustleManager {
       j.lastSeenY = bike.y;
       this.audio.playSnatch();
       this.audio.setChaseMode(true);
-      if (callbacks.onCrime) callbacks.onCrime('phone_snatch');
+      if (callbacks.onCrime) callbacks.onCrime('phone_snatch', j.target);
       callbacks.onShake(5.5);
       callbacks.onObjective(this.getObjectiveText());
       callbacks.onToast('Phone snatched! Break line of sight through the park or alleys!', 3.2);
@@ -11061,7 +11141,6 @@ class SalboMission {
     this.delay = 0;
     this.headStart = 0;
     this.car = {...parked};
-    this.sighting = 0;
     this.speech = '';
     this.time = 0;
     this.taunt = Math.floor(Math.random()*taunts.length);
@@ -11166,7 +11245,7 @@ class SalboMission {
       const p = this.target();
       ctx.drawImage(tex.pedestrians,400,400,400,400,p.x-10,p.y-10,20,20);
     }
-    if (!this.chasing && this.stage!=='approach' && this.stage!=='meet' && !this.sighting) return;
+    if (!this.chasing && this.stage!=='approach' && this.stage!=='meet') return;
     const c = this.car;
     ctx.save();
     ctx.translate(c.x,c.y);
@@ -11208,7 +11287,7 @@ const STREET_LINES = {
   food: ["Last time I ate there I was off work for three days.", "Boss, extra garlic mayo!", "They've put the wings up again.", "These chips are still frozen.", "You reckon that's chicken?", "My order's been ready since Tuesday.", "Who's got my Tango?", "Smells decent from out here."],
   fuel: ["How much for a fucking Red Bull?", "Pump three's playing up again.", "Just a tenner on four.", "That air machine owes me a quid.", "They're out of screenwash.", "Cashpoint's charging two quid!", "Leave the engine off, mate.", "You got a Clubcard?"],
   salbo: ["Wouldn't hang about here if I was you.", "That's Salbo's motor.", "Don't stare, you muppet.", "White SUV. Time to go.", "He's in a mood again.", "He's blocking two bays!", "Tell Leroy he's here.", "Just keep walking."],
-  rumours: ["Ain’t that the lad Salbo was chasing?", "Someone’s pissed off the wrong bloke.", "That white motor’s been circling the estate all night.", "He lost him on a pushbike. A pushbike!", "Salbo’s still looking for that lad.", "That motor’s too wide for the alleys, mate.", "Ask him what happened at the pumps.", "I’d keep me head down if I was him."],
+  rumours: ["Apparently Salbo’s looking for some Scouse lad.", "That bloke in the white motor’s been asking about you.", "I’d watch yourself round Moorfields if I were you.", "Ain’t that the lad Salbo was chasing?", "Someone’s pissed off the wrong bloke.", "That white motor’s been circling the estate all night.", "He lost him on a pushbike. A pushbike!", "Salbo’s still looking for that lad.", "That motor’s too wide for the alleys, mate.", "Ask him what happened at the pumps.", "I’d keep me head down if I was him."],
   general: ["Rain's coming in sideways.", "You seen the price of rent?", "Last bus just went.", "I left the washing out.", "I'll ring you back.", "No, the OTHER bridge.", "Fancy a pint?", "I swear it was sunny earlier.", "You got the time?", "They've dug that road up again.", "I've lost me keys.", "Same time tomorrow?"],
 };
 class StreetLife {
@@ -11260,8 +11339,8 @@ class StreetLife {
     let kind = 'general';
     if (this.crash>this.clock) kind='crash';
     else if (sirens) kind='police';
-    else if ((salbo.chasing || salbo.sighting) && near(salbo.car)<145) kind='salbo';
-    else if (['return','done'].includes(salbo.stage) && Math.random()<.3) kind='rumours';
+    else if (salbo.chasing && near(salbo.car)<145) kind='salbo';
+    else if (salbo.stage==='done' && Math.random()<.18) kind='rumours';
     else if (bike.boosting) kind='boost';
     else if (bike.speed>40 && world.isPavement(bike.x,bike.y)) kind='pavement';
     else if (near({x:168,y:74})<115) kind='food';
@@ -11326,9 +11405,10 @@ class StreetLife {
 const guideTopics = [
   ['Riding', 'Take to the streets',
     'Push the left stick towards your destination. Prefer separate gas and steering? Switch controls in Settings.',
-    'Hold Boost for a burst of speed. Release it to recharge the battery. Save some for the exit of a tight turn.',
+    'Hold Boost for a burst of speed. Release it to recharge the battery. If empty, release and recharge to 20% before boosting again.',
     'Tune the motor for speed, torque for acceleration, tyres for grip and battery for longer boosts.'],
   ['Police', 'Lose the heat',
+    'Amber means a patrol is investigating a theft. Clear the area before they identify you. Crowds report thefts faster.',
     'Break sight for 20, 30 or 40 seconds at one, two or three stars. If they see you again, the search starts over.',
     'Slip into the lock-up unseen. Your heat pauses indoors. Change into a different outfit to clear it.',
     'Officers can jump out and follow you through alleys. Keep moving. Switching bikes won’t clear your heat.'],
@@ -11848,10 +11928,6 @@ async function boot() {
     if (ready && bannerTimer<=0 && !delivery.entering && toastTimer<=0) {
       triggerIncomingCall({caller:'LEROY',lines:SALBO_CALL,finalLabel:'ON MY WAY',
         onComplete:()=>{ touchLayer.hidden=false; rivalStage('collect'); }});
-    }
-    if (rival.stage==='done') {
-      if (rival.sighting>0) rival.sighting=Math.max(0,rival.sighting-dt);
-      else if (Math.hypot(bike.x-276,bike.y-1170)>350 && Math.random()<dt/45) rival.sighting=55;
     }
     if (rival.stage==='approach') {
       rival.delay-=dt;
@@ -12500,7 +12576,7 @@ async function boot() {
     saveData.activeOutfit = outfit.id;
     refreshRiderAppearance();
     persistProgress();
-    if (locationMode === 'lockup' && police.heat > 0) {
+    if (locationMode === 'lockup' && (police.heat || police.report)) {
       police.clearHeat(true);
       garageHeat.hidden = true;
       audio.playHeatClear();
@@ -13909,7 +13985,7 @@ async function boot() {
   function handlePoliceCrime(kind, drop) {
     if (mission.state !== 'complete') return;
     if (kind === 'phone_snatch') {
-      police.reportCrime('PHONE SNATCH REPORTED!', 1, false, bike, policeCallbacks());
+      police.phoneTheft(bike, drop, [...traffic.peds, ...streets.people], policeCallbacks());
     } else if (kind === 'bag_drop') {
       const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
       if (witnessed) fleeFromDrop(drop);
@@ -13920,7 +13996,8 @@ async function boot() {
   }
 
   function updatePoliceHUD() {
-    const show = screen === 'play' && locationMode === 'street' && police.heat > 0;
+    const show = screen === 'play' && locationMode === 'street' && (police.heat > 0 || police.investigating);
+    policeHud.classList.toggle('investigating', police.investigating);
     policeHud.hidden = !show;
     stage.classList.toggle('has-police-hud', show);
     if (!show) return;
@@ -13934,7 +14011,10 @@ async function boot() {
     policeHud.classList.toggle('boxed', isBoxed);
     policeHud.classList.toggle('evading', isEvading);
 
-    if (isBoxed) {
+    if (police.investigating) {
+      policeStatusEl.textContent = 'INVESTIGATING';
+      policeFill.style.width = '100%';
+    } else if (isBoxed) {
       policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
       policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
     } else if (isEvading) {
@@ -14002,6 +14082,7 @@ async function boot() {
     hudSpeed.textContent = String(bike.getMph());
     hudZone.textContent = world.getZoneName(bike.x, bike.y);
     hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
+    hudBoostBar.parentElement.classList.toggle('depleted', bike.boostLocked);
     hudBoostBar.classList.toggle('boosting', bike.boosting);
     updatePoliceHUD();
 
@@ -14488,7 +14569,7 @@ async function boot() {
     world.drawAtmosphere(ctx, view, dt, bike);
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
-      police.heat && police.speechTime>1.7 && police.speaker ?
+      police.speechTime>1.7 && police.speaker ?
         {line:police.line,x:police.speaker.x,startY:police.speaker.y} :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
       streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&

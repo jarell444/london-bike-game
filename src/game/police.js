@@ -249,18 +249,79 @@ export class PoliceManager {
     }
   }
 
+  get investigating() {
+    return !!this.report && this.report.delay<=0;
+  }
+
+  _observers() {
+    return [this.officer,...this.units.filter(u=>u.active).map(u=>u.runner||u)];
+  }
+
+  phoneTheft(bike, victim, civilians, callbacks) {
+    if (!callbacks.enabled) return;
+    const observers=this._observers();
+    if (observers.some(o=>policeDistance(o,bike)<=260 &&
+        this.world.hasLineOfSight(o.x,o.y,bike.x,bike.y) &&
+        this.world.hasLineOfSight(o.x,o.y,victim.x,victim.y))) {
+      this.reportCrime('PHONE SNATCH SPOTTED!',2,true,bike,callbacks);
+      return;
+    }
+    // An unseen offence must not give a live pursuit a fresh position.
+    if (this.heat) return;
+    const scene={x:victim.x,y:victim.y};
+    const heard=observers
+      .some(o=>policeDistance(o,scene)<170);
+    const count=civilians.filter(c=>c!==victim && policeDistance(c,scene)<150 &&
+      this.world.hasLineOfSight(c.x,c.y,scene.x,scene.y)).length;
+    const delay=heard ? 0 : count>=3 ? 2+Math.random()*3 : count ? 5+Math.random()*3 : 8+Math.random()*4;
+    const speed=Math.hypot(bike.vx,bike.vy)||1;
+    this.report={...scene,delay,age:0,dx:bike.vx/speed,dy:bike.vy/speed};
+  }
+
+  _investigate(dt,bike,callbacks) {
+    const r=this.report;
+    if (!r) return;
+    r.delay-=dt;
+    if (r.delay>0) return;
+    if (!r.unit) {
+      const scene=policeTarget(r.x,r.y);
+      const cost=u=>{
+        if ([scene.i,scene.j].includes(u.fromNode) && [scene.i,scene.j].includes(u.toNode))
+          return policeDistance(u,r);
+        return Math.min(...[u.fromNode,u.toNode].map(i=>scene.distance(i)+policeDistance(u,roads[i])));
+      };
+      r.unit=this.units.filter(u=>u.active && u.role!=='tsg' && u.role!=='backup')
+        .sort((a,b)=>cost(a)-cost(b))[0];
+      if (!r.unit) { this.report=null; return; }
+      r.goal=scene;
+      this._say(r.unit,["Control, we're checking it out.","Apparently he's on an electric bike."]);
+    }
+    r.age+=dt;
+    if (r.age>=15) {
+      this.speechTime=0;
+      this._say(r.unit,["Nothing here, control.","No sign of him."]);
+      this.report=null;
+      return;
+    }
+    // Sweep along the reported heading only. No tracking beyond the scene.
+    if (!r.arrived && Math.hypot(r.unit.x-r.goal.px,r.unit.y-r.goal.py)<65) {
+      r.arrived=true;
+      r.goal=policeTarget(r.x+150*r.dx,r.y+150*r.dy);
+      this._say(r.unit,["Which way did he go?","Check round the corner."]);
+    }
+    if (policeDistance(bike,r)<235) {
+      const witness=this._observers()
+        .find(o=>policeDistance(o,bike)<=175 && this.world.hasLineOfSight(o.x,o.y,bike.x,bike.y));
+      if (!witness) return;
+      this.reportCrime('RIDER IDENTIFIED!',1,true,bike,callbacks);
+      this.speechTime=0;
+      this._say(witness,["That's him! Light him up!","We've got a match!","There! On the bike!"]);
+    }
+  }
+
   hasWitness(x, y, maxDist = 260) {
-    for (const u of this.units) {
-      if (!u.active) continue;
-      if (Math.hypot(x - (u.runner||u).x, y - (u.runner||u).y) <= maxDist && this.world.hasLineOfSight((u.runner||u).x, (u.runner||u).y, x, y)) {
-        return true;
-      }
-    }
-    const o = this.officer;
-    if (Math.hypot(x - o.x, y - o.y) <= maxDist && this.world.hasLineOfSight(o.x, o.y, x, y)) {
-      return true;
-    }
-    return false;
+    return this._observers().some(o=>Math.hypot(x-o.x,y-o.y)<=maxDist &&
+      this.world.hasLineOfSight(o.x,o.y,x,y));
   }
 
   reportCrime(reason, minHeat = 1, requireWitness = false, bike = null, callbacks = {}) {
@@ -305,6 +366,7 @@ export class PoliceManager {
   }
 
   _forgetSearch() {
+    this.report=null;
     this.checked=new Set();
     this.lastVX=this.lastVY=0;
     for (const u of this.units||[]) {
@@ -483,10 +545,11 @@ export class PoliceManager {
 
     if (!u.turn && u.nextNode === null) {
       const node = roads[u.toNode];
-      if (u.pursuing && this.heat > 0) {
+      const inquiry=this.report?.unit===u;
+      if (inquiry || (u.pursuing && this.heat > 0)) {
         const lead=this.spotted ? (u.interceptor ? 1.65 : .32) : u.responding ? 0 : 1.1;
         const dest=u.entry || u.assignment;
-        const goal=dest ? policeTarget(dest.x,dest.y) :
+        const goal=inquiry ? this.report.goal : dest ? policeTarget(dest.x,dest.y) :
           policeTarget(this.lastKnownX+this.lastVX*lead,this.lastKnownY+this.lastVY*lead);
         const sameStreet = (goal.i === u.fromNode && goal.j === u.toNode) ||
                            (goal.j === u.fromNode && goal.i === u.toNode);
@@ -566,6 +629,7 @@ export class PoliceManager {
     o.heading = o.dir > 0 ? 0 : Math.PI;
 
     this.speechTime-=dt;
+    if (enabled && playerActive && !this.heat) this._investigate(dt,bike,callbacks);
     if (this.heat>0) {
       this._assignPursuers(this.lastKnownX,this.lastKnownY);
       const response=this.units.filter(u=>u.pursuing);
@@ -598,7 +662,7 @@ export class PoliceManager {
       u.boardDelay=Math.max(0,(u.boardDelay||0)-dt);
       if (u.runner && this._footStep(u,bike,dt,callbacks)) anySpotted=true;
       let targetSpeed=u.runner ? 0 : u.pursuing ? this._approach(u,bike,dt,callbacks) :
-        yieldSpeed(u,callbacks.vehicles||[],52);
+        yieldSpeed(u,callbacks.vehicles||[],this.report?.unit===u ? 83 : 52);
       if (playerActive && !u.pursuing) {
         const rx=bike.x-u.x,ry=bike.y-u.y;
         const forward=rx*Math.cos(u.angle)+ry*Math.sin(u.angle);

@@ -1,9 +1,10 @@
 const guideTopics = [
   ['Riding', 'Take to the streets',
     'Push the left stick towards your destination. Prefer separate gas and steering? Switch controls in Settings.',
-    'Hold Boost for a burst of speed. Release it to recharge the battery. Save some for the exit of a tight turn.',
+    'Hold Boost for a burst of speed. Release it to recharge the battery. If empty, release and recharge to 20% before boosting again.',
     'Tune the motor for speed, torque for acceleration, tyres for grip and battery for longer boosts.'],
   ['Police', 'Lose the heat',
+    'Amber means a patrol is investigating a theft. Clear the area before they identify you. Crowds report thefts faster.',
     'Break sight for 20, 30 or 40 seconds at one, two or three stars. If they see you again, the search starts over.',
     'Slip into the lock-up unseen. Your heat pauses indoors. Change into a different outfit to clear it.',
     'Officers can jump out and follow you through alleys. Keep moving. Switching bikes won’t clear your heat.'],

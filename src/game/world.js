@@ -459,6 +459,7 @@ export class World {
   hasLineOfSight(x1, y1, x2, y2) {
     const blocks = this.colliders.filter(
       (c) =>
+        ['north-row','north-west-row','spur-west','spur-east'].includes(c.kind) ||
         c.kind === 'block-west' ||
         c.kind === 'block-east' ||
         c.kind === 'bateson-mid-block' ||
