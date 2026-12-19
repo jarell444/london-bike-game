@@ -1,0 +1,41 @@
+name: Retire verified APK publishing branches
+on:
+  workflow_run:
+    workflows: ['Build Sodden Green']
+    types: [completed]
+    branches: ['publish-beta*-*']
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # Run only the default branch's code. Never execute the publishing branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify the public APK and remove only the published revision
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" =~ ^publish-beta([0-9]+)-[0-9]+$ ]] || exit 0
+          tag="v2.0-beta.${BASH_REMATCH[1]}"
+          apk="sodden-green-$tag.apk"
+          ref="refs/heads/$BRANCH"
+          git merge-base --is-ancestor "$tag" HEAD
+          git merge-base --is-ancestor "$tag" "$REVISION"
+          git diff --exit-code --quiet "$tag" "$REVISION" -- . ':(exclude).github/workflows/android.yml' ":(exclude)$apk"
+          git show "$REVISION:$apk" > "$RUNNER_TEMP/expected.apk"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$apk"
+          curl -fsSL --retry 3 "$url" | cmp - "$RUNNER_TEMP/expected.apk"
+          git push --force-with-lease="$ref:$REVISION" origin ":$ref"

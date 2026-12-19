@@ -46,3 +46,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 - progress.js owns chapter descriptions, replay checkpoint creation, stats defaults and map listings. Only offer playable work. The map tutorial on leaving Leroy after Mission 3 (or resuming a completed save) gates the pins. Sprite order follows pinTypes and places. Use the availability and completion filters for future jobs.
 - Replays use a deep copy and suppress saves, including background and periodic writes. Restore the real checkpoint on exit or completion. Verify the balance, inventory and stats after reload. Legacy stats start at zero apart from completed chapters.
 - Police front contact has a separate short cooldown for knockback. Preserve physical separation during that cooldown.
+
+### Publishing branch cleanup
+
+- For locally signed betas, base publish-betaN-CODE on the tagged main commit. Only add the signed APK and change .github/workflows/android.yml. Keep the workflow name Build Sodden Green. The cleanup workflow verifies the public APK against the publishing commit and retires the unchanged branch after a successful push run. Check that it succeeded. Never merge publishing branches or remove release tags.
