@@ -180,7 +180,7 @@ public final class Updates {
                 if ("INSTALL".equals(todo)) app.runOnUiThread(this::install);
                 else status("Verified v"+version+" · Ready to update","INSTALL");
             } catch (Exception e) {
-                status("CHECK".equals(todo) ? "Cannot reach releases. Check your connection and try again." :
+                status("CHECK".equals(todo) ? "Cannot reach GitHub. Check your internet connection or try again later. You can keep playing offline." :
                     "Download or verification failed. Nothing installed.","CHECK");
             }
         }).start();

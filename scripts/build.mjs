@@ -135,6 +135,7 @@ const JS_MODULES = [
   'src/game/train.js',
   'src/game/salbo.js',
   'src/game/streets.js',
+  'src/game/guide.js',
   'src/game/main.js',
 ];
 

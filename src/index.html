@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.3</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.4</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -30,11 +30,23 @@
         </div>
         <div class="title-buttons">
           <button id="btn-start" class="btn btn-menu-start" type="button">START</button>
+          <button id="how-to" class="btn btn-menu-settings">HOW TO PLAY</button>
           <button id="btn-open-settings" class="btn btn-menu-settings" type="button">SETTINGS</button>
+          <button id="news" class="btn btn-menu-settings">WHAT’S NEW</button>
         </div>
       </div>
     </div>
 
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="modal-head">
+        <h2 id="guide-title">HOW TO PLAY</h2>
+        <button id="close-guide" class="hud-btn">DONE</button>
+      </div>
+      <div class="guide-layout">
+        <nav aria-label="Guide topics"></nav>
+        <article tabindex="0" aria-live="polite"></article>
+      </div>
+    </dialog>
     <dialog id="restore-dialog">
       <strong>IMPORT SAVE?</strong>
       <p></p>
@@ -100,8 +112,9 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.3</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.4</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
+        <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
           <button id="btn-reset-save" class="btn btn-secondary btn-small" type="button">RESET SAVE</button>
           <button id="btn-replay-intro" class="btn btn-secondary btn-small" type="button">REPLAY INTRO</button>
@@ -268,7 +281,7 @@
     </div>
 
     <!-- Retro Dialogue Box -->
-    <div id="forecourt" hidden></div>
+    <div id="forecourt" hidden><canvas width="960" height="540"></canvas><span>He drops his coffee and jumps in the SUV.</span></div>
     <div id="dialogue-box" class="dialogue-box" hidden>
       <div class="dlg-header">
         <span id="dlg-speaker" class="dlg-speaker">COUNTER BLOKE</span>

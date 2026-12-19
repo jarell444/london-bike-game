@@ -1,6 +1,7 @@
-import { SalboMission, SALBO_CALL, SALBO_MEET, SALBO_RETURN } from './salbo.js';
+import { setupGuide } from './guide.js';
+import { recordActivity, invitationReady, SalboMission, SALBO_CALL, SALBO_MEET, SALBO_RETURN } from './salbo.js';
 import { StreetLife } from './streets.js';
-import { playTrain } from './train.js';
+import { playTrain, forecourtWeather } from './train.js';
 // Main Game Loop, Camera, Settings, Cutscene, Mission 1, One Plop Interior, and HUD
 
 import { SoundEngine } from '../engine/audio.js';
@@ -65,7 +66,7 @@ function loadImages(assetMap) {
 }
 
 function loadSettings() {
-  const defaults = { minimapZoom: 'Wide', steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
+  const defaults = { minimapZoom: 'Wide', steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false, autoCheck: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -129,6 +130,8 @@ function loadSave(raw) {
     leroyCalled: false,
     mission2Done: false,
     salboStage: "waiting",
+    rivalActivity: false,
+    roamingSeconds: 0,
   };
   try {
     if (raw === undefined) raw = localStorage.getItem(SAVE_KEY);
@@ -165,6 +168,9 @@ function loadSave(raw) {
       visitedLockup: Boolean(parsed.visitedLockup),
       leroyCalled: Boolean(parsed.leroyCalled),
       mission2Done: Boolean(parsed.mission2Done),
+      rivalActivity: !!parsed.mission2Done && parsed.rivalActivity === true,
+      roamingSeconds: parsed.mission2Done && Number.isFinite(parsed.roamingSeconds)
+        ? Math.max(0, Math.min(300, parsed.roamingSeconds)) : 0,
       salboStage: parsed.mission2Done && ['collect','drop','meet','return','done'].includes(parsed.salboStage)
         ? parsed.salboStage : 'waiting',
     };
@@ -184,6 +190,7 @@ function writeSave(data) {
 async function boot() {
   const textures = await loadImages(EMBEDDED_ASSETS);
   const settings = loadSettings();
+  setupGuide();
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -316,6 +323,7 @@ async function boot() {
   const rival = new SalboMission(world);
   rival.stage = saveData.salboStage;
   const art = document.getElementById('forecourt');
+  const drawForecourtRain = forecourtWeather(art.querySelector('canvas'));
   art.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.forecourt + ')';
 
   function rivalStage(stage) {
@@ -335,11 +343,55 @@ async function boot() {
     }, finalLabel);
   }
 
+  let fading = false;
+  async function fadeScene(swap) {
+    fading = true;
+    input.reset();
+    const cover = document.getElementById('blackout');
+    cover.hidden = false;
+    await cover.animate([{opacity:0}, {opacity:1}], 360).finished;
+    swap();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await cover.animate([{opacity:1}, {opacity:0}], 420).finished;
+    cover.hidden = true;
+    fading = false;
+  }
+
+  function launchPursuit(retry=false) {
+    rival.startChase();
+    hudObjective.textContent = rival.objective;
+    streets.timer = 0;
+    touchLayer.hidden = false;
+    showBanner('SALBO IS AFTER YOU!', retry ? 'PACKAGE LOST · RETRY' : 'RIDE! · LOSE THE WHITE SUV',2,{sfx:'none'});
+    missionBanner.classList.add('danger');
+  }
+
+  async function playConfrontation() {
+    rival.stage='talk';
+    touchLayer.hidden=true;
+    streets.timer=0;
+    await fadeScene(()=>{ art.hidden=false; });
+    const lines=SALBO_MEET.map(line=>({...line,text:line.text.replace('bright blue tracksuit',
+      saveData.activeOutfit==='royal_blue'?'bright blue tracksuit':'black balaclava')}));
+    rivalTalk(lines, async ()=>{
+      touchLayer.hidden=true;
+      art.classList.add('discard');
+      fading=true;
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      audio.playSUV('door');
+      await fadeScene(()=>{ art.hidden=true; art.classList.remove('discard'); });
+      launchPursuit();
+    },'GET MOVING');
+  }
+
   function updateRival(dt) {
     if (mission.state !== 'complete' || !saveData.mission2Done) return;
-    if (rival.stage==='waiting' && !delivery.active && !hustle.active && !incomingCall &&
-        !police.heat && (rival.delay-=dt)<=0) {
-      rival.delay=10;
+    const previous = saveData.roamingSeconds;
+    const free = rival.stage==='waiting' && !delivery.active && !hustle.active && !incomingCall &&
+      !police.heat && !dialogue.active && !document.hidden;
+    const ready = invitationReady(saveData, dt, free);
+    if (Math.floor(previous/10) !== Math.floor(saveData.roamingSeconds/10)) persistProgress();
+    if (ready && bannerTimer<=0 && !delivery.entering && toastTimer<=0) {
       triggerIncomingCall({caller:'LEROY',lines:SALBO_CALL,finalLabel:'ON MY WAY',
         onComplete:()=>{ touchLayer.hidden=false; rivalStage('collect'); }});
     }
@@ -349,21 +401,11 @@ async function boot() {
     }
     if (rival.stage==='approach') {
       rival.delay-=dt;
-      if (rival.delay<=0) {
-        rival.stage='talk';
-        art.hidden=false;
-        const lines=SALBO_MEET.map(line=>({...line,text:line.text.replace('bright blue tracksuit',
-          saveData.activeOutfit==='royal_blue'?'bright blue tracksuit':'fucking balaclava')}));
-        rivalTalk(lines,()=>{
-          art.hidden=true;
-          rival.startChase();
-          hudObjective.textContent=rival.objective;
-          showToast("Lose the white SUV! Break sight for eight seconds.",2.6);
-        },'RIDE!');
-      }
+      if (rival.delay<=0) playConfrontation();
       return;
     }
     const event=rival.tick(dt,bike);
+    if (event==='rev') audio.playSUV('rev');
     if (event==='escaped') {
       rivalStage('return');
       showBanner('LOST SALBO', 'RETURN TO LEROY', 2.5, {slim:true});
@@ -373,8 +415,7 @@ async function boot() {
       view.x=bike.x;
       view.y=bike.y;
       input.reset();
-      rival.startChase();
-      showBanner('CAUGHT · PACKAGE LOST','RETRY · ESCAPE SALBO',2.4,{slim:true});
+      launchPursuit(true);
     } else if (event==='hit') {
       shake=9;
       audio.playWallBump(1);
@@ -439,6 +480,7 @@ async function boot() {
   function showBanner(title, sub, seconds = 3.2, opts = {}) {
     const slim = Boolean(opts.slim);
     const sfx = opts.sfx || 'mission';
+    missionBanner.classList.remove('danger');
     missionBannerTitle.textContent = title;
     missionBannerSub.textContent = sub;
     missionBanner.classList.toggle('slim', slim);
@@ -516,6 +558,7 @@ async function boot() {
   function triggerIncomingCall(opts = {}) {
     if (fullMapOpen) closeFullMap();
     if (bagOpen) closeBag();
+    streets.timer = 0;
     incomingCall = {
       caller: (opts.caller || 'LEROY').toUpperCase(),
       lines: opts.lines || [],
@@ -844,6 +887,7 @@ async function boot() {
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
+          recordActivity(saveData, 'purchase');
           bike.upgrades[item.id] = lvl + 1;
           showToast(`${item.name} upgraded to Lvl ${lvl + 1}/${maxLvl} (+${(lvl + 1) * item.stepPct}%)!`, 2.8);
           audio.playCash();
@@ -914,6 +958,7 @@ async function boot() {
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice || getBagCount(item.id) >= BAG_MAX_PER_ITEM) return;
           mission.wallet -= effectivePrice;
+          recordActivity(saveData, 'purchase');
           saveData.bag[item.id] = getBagCount(item.id) + 1;
           selectedBagItemId = item.id;
           audio.playCash();
@@ -992,6 +1037,7 @@ async function boot() {
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
+          recordActivity(saveData, 'purchase');
           saveData.ownedOutfits.push(outfit.id);
           audio.playCash();
           syncWalletUI();
@@ -1061,6 +1107,7 @@ async function boot() {
         btn.addEventListener('click', () => {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
+          recordActivity(saveData, 'purchase');
           saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
           saveData.ownedBikes.push(model.id);
           saveData.activeBike = model.id;
@@ -1358,6 +1405,11 @@ async function boot() {
   const updater = document.getElementById('update-check');
   const updateResult = document.getElementById('update-result');
   window.updateStatus = (message, action) => {
+    if (action) {
+      for (const btn of [btnOpenSettings,btnHudSettings]) {
+        btn.classList.toggle('has-update', action==='DOWNLOAD' || action==='INSTALL');
+      }
+    }
     updater.disabled = !action;
     updater.textContent = action || 'WAIT…';
     updateResult.hidden = false;
@@ -1375,6 +1427,20 @@ async function boot() {
     window.updateStatus('Please wait…', '');
     window.GameUpdates.runAction();
   };
+  const autoCheck = document.getElementById('auto-check');
+  function syncAutoCheck() {
+    autoCheck.textContent = settings.autoCheck ? 'ON' : 'OFF';
+    autoCheck.classList.toggle('on', !!settings.autoCheck);
+    autoCheck.setAttribute('aria-pressed',String(!!settings.autoCheck));
+  }
+  autoCheck.onclick = () => {
+    settings.autoCheck = !settings.autoCheck;
+    saveSettings(settings);
+    syncAutoCheck();
+  };
+  syncAutoCheck();
+  if (settings.autoCheck && window.GameUpdates) updater.click();
+
   window.backupMessage = message => {
     backupStatus.textContent = message;
     backupStatus.hidden = false;
@@ -1491,6 +1557,8 @@ async function boot() {
     saveData.mission2Done = false;
     rival.reset();
     saveData.salboStage = 'waiting';
+    saveData.rivalActivity = false;
+    saveData.roamingSeconds = 0;
     greenRun.syncFromSave(saveData);
     hustle.cancel();
     police.reset();
@@ -1648,7 +1716,7 @@ async function boot() {
   }
 
   function handleContextAction() {
-    if (rival.stage==='approach') return false;
+    if (fading || rival.stage==='approach') return false;
     if (incomingCall) {
       return answerIncomingCall();
     }
@@ -1807,6 +1875,7 @@ async function boot() {
               dialogue.start(
                 res.script,
                 () => {
+                  recordActivity(saveData, 'hustle');
                   mission.wallet += res.total;
                   syncWalletUI();
                   persistProgress();
@@ -1939,6 +2008,7 @@ async function boot() {
     if (delivery.isNearCustomer(bike) && bike.speed < 48) {
       const res = delivery.completeDelivery(police.heat);
       if (res) {
+        recordActivity(saveData, 'delivery');
         mission.wallet += res.total;
         syncWalletUI();
         persistProgress();
@@ -1984,6 +2054,7 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (fading) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (bagOpen) { closeBag(); return; }
@@ -2319,6 +2390,12 @@ async function boot() {
       chaseStatus.textContent = losingHim
         ? 'OUT OF SIGHT — LOSING HIM!'
         : 'SPOTTED! BREAK LINE OF SIGHT';
+    } else if (rival.chasing && rival.headStart>0) {
+      chaseHud.hidden=rival.headStart>1.5;
+      chaseHud.classList.remove('escaping');
+      chaseStatus.textContent='SUV STARTING · RIDE!';
+      chasePct.textContent=rival.headStart.toFixed(1)+'s';
+      chaseFill.style.width=(100*rival.headStart/1.5)+'%';
     } else if (rival.chasing) {
       chaseHud.hidden=false;
       chaseStatus.textContent=rival.visible ? 'SALBO · BREAK SIGHT' : 'LOSING SALBO';
@@ -2418,7 +2495,8 @@ async function boot() {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     const t = now / 1000;
-    if (screen === 'train') {
+    if (!art.hidden) drawForecourtRain(t);
+    if (screen === 'train' || (fading && !art.hidden)) {
       requestAnimationFrame(frame);
       return;
     }
@@ -2428,7 +2506,7 @@ async function boot() {
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
     }
 
-    if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
+    if (!fading && screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       if (incomingCall) {
         incomingCall.timer -= dt;
         incomingCall.ringTick -= dt;
@@ -2489,6 +2567,11 @@ async function boot() {
         }
         mission.update(dt);
         updateRival(dt);
+        if (mission.state!=='complete' || incomingCall || dialogue.active || bannerTimer ||
+            rival.chasing || rival.stage==='approach' || rival.near(bike)) {
+          streets.timer=0;
+          streets.cooldown=3;
+        }
         streets.update(dt,bike,traffic,world,police,rival,audio);
         if (rival.objective && mission.state==='complete') hudObjective.textContent=rival.objective;
         delivery.update(dt);
@@ -2754,7 +2837,8 @@ async function boot() {
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
-      streets.timer>0 ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);
+      streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&
+      !mission.isPlayerControlLocked() && !rival.near(bike) ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);
     customerLine.hidden = screen !== 'play' || !comment;
     if (!customerLine.hidden) {
       const transform = ctx.getTransform();

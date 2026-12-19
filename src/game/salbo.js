@@ -1,5 +1,17 @@
 import { LEROY_DOOR_OUTSIDE } from './leroy.js';
 
+// Only activity after the Green Run payout counts. The lock-up isn't an event.
+export function recordActivity(save, event) {
+  if (save.mission2Done && save.salboStage === 'waiting' &&
+      ['purchase', 'delivery', 'hustle'].includes(event)) save.rivalActivity = true;
+}
+
+export function invitationReady(save, dt, free) {
+  if (!free || !save.mission2Done || save.salboStage !== 'waiting') return false;
+  save.roamingSeconds = Math.min(300, (save.roamingSeconds || 0) + dt);
+  return save.roamingSeconds >= (save.rivalActivity ? 60 : 300);
+}
+
 function rivalLines(rows) {
   return rows.map(([speaker, text]) => ({
     speaker, text, tag: 'WRONG END OF TOWN',
@@ -30,7 +42,11 @@ export const SALBO_MEET = rivalLines([
   ['YOU', 'Nothing, mate. Enjoy your coffee.'],
   ['SALBO', "I'll grab your fucking bussy if you don't clear out from here!"],
   ['YOU', "...You'll what?!"],
-]);
+  ['SALBO', 'Go on then. Get on your fucking bike.'],
+  ['YOU', 'Whatever you say, mate.'],
+  ['SALBO', "Let's see how quick that thing actually is."],
+]).map((line, i, lines) => line.speaker === 'SALBO' &&
+  i <= lines.findIndex(l => l.text.startsWith('Salbo.')) ? {...line, speaker:'???'} : line);
 export const SALBO_RETURN = rivalLines([
   ['YOU', 'You forgot to mention the fucking lunatic in the white Range Rover.'],
   ['LEROY', "Ah. You've met Salbo then."],
@@ -100,7 +116,8 @@ export class SalboMission {
   }
   reset() {
     this.stage = "waiting";
-    this.delay = 6;
+    this.delay = 0;
+    this.headStart = 0;
     this.car = {...parked};
     this.sighting = 0;
     this.speech = '';
@@ -114,7 +131,7 @@ export class SalboMission {
       collect: "Wrong End of Town · Collect the package at Leroy’s desk",
       drop: 'Hand over the first bag at Moorfields Block A',
       meet: 'Meet the second buyer at Bossman Fuels',
-      chase: 'Lose Salbo · Stay out of sight for 8 seconds',
+      chase: 'Escape Salbo · Break his line of sight for 8 seconds',
       return: 'Report back to Leroy at his desk',
     }[this.stage];
   }
@@ -128,6 +145,7 @@ export class SalboMission {
   startChase() {
     this.grid ||= roadGrid(this.world);
     this.stage = 'chase';
+    this.headStart = 3.5;
     this.goal = null;
     this.car = {...parked, speed:0};
     this.lost = this.age = this.repath = this.bump = this.hits = 0;
@@ -138,6 +156,12 @@ export class SalboMission {
   tick(dt,bike) {
     this.time += dt;
     if (!this.chasing) return;
+    if (this.headStart > 0) {
+      const previous = this.headStart;
+      this.headStart = Math.max(0, previous - dt);
+      if (previous > 1.5 && this.headStart <= 1.5) return 'rev';
+      return;
+    }
     const c = this.car;
     this.age += dt;
     this.bump -= dt;
@@ -199,6 +223,7 @@ export class SalboMission {
     for (const y of [-7,7]) {
       ctx.fillStyle = c.braking ? '#ff3725' : '#ad1a12';
       ctx.fillRect(-23,y-2,2,4);
+      if (!this.chasing || this.headStart>1.5) continue;
       const beam = ctx.createLinearGradient(21,0,84,0);
       beam.addColorStop(0,'#ffefba66');
       beam.addColorStop(1,'#ffefba00');

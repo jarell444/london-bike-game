@@ -54,7 +54,7 @@ export class StreetLife {
     let kind = 'general';
     if (this.crash>this.clock) kind='crash';
     else if (sirens) kind='police';
-    else if ((salbo.chasing || salbo.sighting || salbo.stage==='meet') && near(salbo.car)<145) kind='salbo';
+    else if ((salbo.chasing || salbo.sighting) && near(salbo.car)<145) kind='salbo';
     else if (bike.boosting) kind='boost';
     else if (bike.speed>40 && world.isPavement(bike.x,bike.y)) kind='pavement';
     else if (near({x:168,y:74})<115) kind='food';

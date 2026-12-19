@@ -29,4 +29,9 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 3
 
 - salbo.js handles Wrong End of Town, rival lines, sight and pursuit. Street updates in main.js connect Leroy’s desk, Block A, Bossman Fuels and the payout. Old Green Run saves default to waiting. Persist collect/drop/meet/return/done checkpoints, with a live pursuit resuming at meet after restart. Avoid duplicating £450. streets.js manages neighbourhood groups, speech and positional audio.
-- Update checks are manual and Android-only. Updates.java reads public GitHub releases including prereleases from jarell444/london-bike-game. UpdateProvider grants a read-only URI for a single cached APK. Keep the browser offline. Require the published digest, same package and signer, higher version code and Android approval. Use v2.0-beta.N tags and sodden-green-v2.0-beta.N.apk assets. Keep the Settings version in sync. Private releases cannot be fetched anonymously. Never embed GitHub credentials.
+- Android update checks are manual by default. Beta 4 adds optional startup checks. Keep downloads user-initiated. Updates.java reads public GitHub releases including prereleases from jarell444/london-bike-game. UpdateProvider grants a read-only URI for a single cached APK. Keep the browser offline. Require the published digest, same package and signer, higher version code and Android approval. Use v2.0-beta.N tags and sodden-green-v2.0-beta.N.apk assets. Keep the Settings version in sync. Private releases cannot be fetched anonymously. Never embed GitHub credentials.
+
+### Beta 4
+
+- After Green Run, Mission 3 requires 60 seconds of free roaming plus a new purchase or paid job. After 300 seconds of free roaming the call can arrive without an activity. Visiting the lock-up alone never counts. Preserve roamingSeconds and rivalActivity across saves.
+- Keep the forecourt name hidden until the introduction. The 3.5-second head start applies on retries too. Update guide.js when adding gameplay tips or changing release notes.

@@ -203,6 +203,32 @@ export class SoundEngine {
     this.rainGain.gain.setTargetAtTime(indoor ? 0.014 : 0.055, this.ctx.currentTime, 0.12);
   }
 
+  playSUV(cue) {
+    if (!this.ctx || !this.sfxEnabled) return;
+    const ctx=this.ctx;
+    const note=(start,end,delay,duration,volume,type)=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      const at=ctx.currentTime+delay;
+      osc.type=type;
+      osc.frequency.setValueAtTime(start,at);
+      osc.frequency.exponentialRampToValueAtTime(end,at+duration);
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(volume,at+.025);
+      gain.gain.exponentialRampToValueAtTime(.001,at+duration);
+      osc.connect(gain).connect(this.sfxBus);
+      osc.start(at);
+      osc.stop(at+duration);
+    };
+    if (cue==='door') {
+      note(270,45,.24,.23,.45,'triangle');
+      note(800,130,.26,.09,.09,'square');
+      note(36,83,.53,.78,.22,'sawtooth');
+    } else {
+      note(58,185,0,1.55,.24,'sawtooth');
+      note(111,361,.08,1.4,.17,'triangle');
+    }
+  }
+
   playShopBell() {
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;

@@ -19,6 +19,6 @@ For local signing, set SG_STORE to the private PKCS12 path and SG_PASSWORD_FILE 
 
 For automatic prereleases, set repository Actions secrets SG_KEYSTORE_BASE64 (base64 contents of the existing PKCS12) and SG_KEYSTORE_PASSWORD (password alone). Push a matching v-prefixed tag. Without both secrets Actions builds only. In that case publish the locally verified APK with gh release create using --verify-tag and --prerelease. Verify the uploaded asset before distributing.
 
-## Beta 3 updates
+## Android updates
 
-Settings → Game updates → Check looks for published Android builds on GitHub, including betas. This needs internet access and a publicly accessible release feed. Play and save backups work offline. After downloading a verified APK, tap Install and approve Android’s installer. If Android asks for permission to install from this source, return and tap Install again. You can revoke that permission afterwards.
+Settings → Game updates → Check looks for published Android builds on GitHub, including betas. Beta 4 also offers optional startup checks. A green dot flags an available update and downloads require a tap. Checking needs internet access and a publicly accessible release feed. Play and save backups work offline. After downloading a verified APK, tap Install and approve Android’s installer. If Android asks for permission to install from this source, return and tap Install again. You can revoke that permission afterwards.
