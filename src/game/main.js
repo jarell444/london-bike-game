@@ -1,3 +1,5 @@
+import { SalboMission, SALBO_CALL, SALBO_MEET, SALBO_RETURN } from './salbo.js';
+import { StreetLife } from './streets.js';
 import { playTrain } from './train.js';
 // Main Game Loop, Camera, Settings, Cutscene, Mission 1, One Plop Interior, and HUD
 
@@ -126,6 +128,7 @@ function loadSave(raw) {
     visitedLockup: false,
     leroyCalled: false,
     mission2Done: false,
+    salboStage: "waiting",
   };
   try {
     if (raw === undefined) raw = localStorage.getItem(SAVE_KEY);
@@ -162,6 +165,8 @@ function loadSave(raw) {
       visitedLockup: Boolean(parsed.visitedLockup),
       leroyCalled: Boolean(parsed.leroyCalled),
       mission2Done: Boolean(parsed.mission2Done),
+      salboStage: parsed.mission2Done && ['collect','drop','meet','return','done'].includes(parsed.salboStage)
+        ? parsed.salboStage : 'waiting',
     };
   } catch {
     return defaults;
@@ -307,6 +312,76 @@ async function boot() {
   const input = new InputManager();
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
+  const streets = new StreetLife();
+  const rival = new SalboMission(world);
+  rival.stage = saveData.salboStage;
+  const art = document.getElementById('forecourt');
+  art.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.forecourt + ')';
+
+  function rivalStage(stage) {
+    rival.stage = stage;
+    saveData.salboStage = stage;
+    hudObjective.textContent = rival.objective || 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
+    persistProgress();
+  }
+
+  function rivalTalk(lines, done, finalLabel) {
+    input.reset();
+    touchLayer.hidden = true;
+    setInteractPrompt(null);
+    dialogue.start(lines, () => {
+      touchLayer.hidden = false;
+      done();
+    }, finalLabel);
+  }
+
+  function updateRival(dt) {
+    if (mission.state !== 'complete' || !saveData.mission2Done) return;
+    if (rival.stage==='waiting' && !delivery.active && !hustle.active && !incomingCall &&
+        !police.heat && (rival.delay-=dt)<=0) {
+      rival.delay=10;
+      triggerIncomingCall({caller:'LEROY',lines:SALBO_CALL,finalLabel:'ON MY WAY',
+        onComplete:()=>{ touchLayer.hidden=false; rivalStage('collect'); }});
+    }
+    if (rival.stage==='done') {
+      if (rival.sighting>0) rival.sighting=Math.max(0,rival.sighting-dt);
+      else if (Math.hypot(bike.x-276,bike.y-1170)>350 && Math.random()<dt/45) rival.sighting=55;
+    }
+    if (rival.stage==='approach') {
+      rival.delay-=dt;
+      if (rival.delay<=0) {
+        rival.stage='talk';
+        art.hidden=false;
+        const lines=SALBO_MEET.map(line=>({...line,text:line.text.replace('bright blue tracksuit',
+          saveData.activeOutfit==='royal_blue'?'bright blue tracksuit':'fucking balaclava')}));
+        rivalTalk(lines,()=>{
+          art.hidden=true;
+          rival.startChase();
+          hudObjective.textContent=rival.objective;
+          showToast("Lose the white SUV! Break sight for eight seconds.",2.6);
+        },'RIDE!');
+      }
+      return;
+    }
+    const event=rival.tick(dt,bike);
+    if (event==='escaped') {
+      rivalStage('return');
+      showBanner('LOST SALBO', 'RETURN TO LEROY', 2.5, {slim:true});
+    } else if (event==='caught') {
+      bike.reset(182,1168);
+      bike.angle=Math.PI;
+      view.x=bike.x;
+      view.y=bike.y;
+      input.reset();
+      rival.startChase();
+      showBanner('CAUGHT · PACKAGE LOST','RETRY · ESCAPE SALBO',2.4,{slim:true});
+    } else if (event==='hit') {
+      shake=9;
+      audio.playWallBump(1);
+      showToast('One more hit and he’s got you!',1.6);
+    }
+  }
+
   const police = new PoliceManager(world, textures);
   const shops = CORNER_SHOPS.map(shop => new CornerShopInterior(textures, shop));
   let interior = shops[0];
@@ -683,7 +758,9 @@ async function boot() {
     leroyHouse.enter();
     audio.playShopBell();
     audio.setIndoorMode(true);
-    if (greenRun.status === 'invite_open') {
+    if (rival.active) {
+      showToast(rival.objective, 3);
+    } else if (greenRun.status === 'invite_open') {
       showToast("Walk up to Leroy's CCTV desk to hear the job!", 3.2);
     } else if (greenRun.status === 'return_cash') {
       showToast("Walk up to Leroy's desk to hand in the £550 cash!", 3.2);
@@ -1255,6 +1332,9 @@ async function boot() {
   });
 
   async function beginStory() {
+    rival.reset();
+    rival.stage=saveData.salboStage;
+    art.hidden=true;
     screen = 'train';
     hud.hidden = true;
     const blackout = document.getElementById('blackout');
@@ -1275,6 +1355,26 @@ async function boot() {
   }
 
   const backupStatus = document.getElementById('backup-status');
+  const updater = document.getElementById('update-check');
+  const updateResult = document.getElementById('update-result');
+  window.updateStatus = (message, action) => {
+    updater.disabled = !action;
+    updater.textContent = action || 'WAIT…';
+    updateResult.hidden = false;
+    updateResult.textContent = message;
+    const progress = message.match(/Downloading · (\d+)%/);
+    if (progress) {
+      const bar = document.createElement('progress');
+      bar.max = 100;
+      bar.value = Number(progress[1]);
+      updateResult.append(bar);
+    }
+  };
+  updater.onclick = () => {
+    if (!window.GameUpdates) return window.updateStatus('Updates are available in the Android app.', 'CHECK');
+    window.updateStatus('Please wait…', '');
+    window.GameUpdates.runAction();
+  };
   window.backupMessage = message => {
     backupStatus.textContent = message;
     backupStatus.hidden = false;
@@ -1315,6 +1415,8 @@ async function boot() {
     police.reset();
     fleeingBuyers.length = 0;
     Object.assign(saveData, restored);
+    rival.reset();
+    rival.stage = saveData.salboStage;
     mission.state = 'idle';
     mission.wallet = saveData.wallet;
     greenRun.syncFromSave(saveData);
@@ -1351,7 +1453,7 @@ async function boot() {
           !['mission1Done','visitedLockup','leroyCalled','mission2Done'].every(k => typeof p[k] === 'boolean')) {
         throw new Error('Invalid backup');
       }
-      const checkpoint = p.mission2Done ? 'Green Run complete' :
+      const checkpoint = p.salboStage==='done' ? 'Wrong End of Town complete' : p.mission2Done ? 'Green Run complete' :
         p.mission1Done ? 'Phone sold to Leroy' : 'Before the phone sale';
       pendingSave = loadSave(JSON.stringify(p));
       restoreDialog.querySelector('p').textContent =
@@ -1387,6 +1489,8 @@ async function boot() {
     saveData.visitedLockup = false;
     saveData.leroyCalled = false;
     saveData.mission2Done = false;
+    rival.reset();
+    saveData.salboStage = 'waiting';
     greenRun.syncFromSave(saveData);
     hustle.cancel();
     police.reset();
@@ -1481,6 +1585,7 @@ async function boot() {
           : !saveData.visitedLockup
             ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
             : 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
+      if (rival.active) hudObjective.textContent = rival.objective;
       showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
     } else if (!mission.isPlayerControlLocked() && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
@@ -1489,6 +1594,9 @@ async function boot() {
 
   btnMenu.addEventListener('click', returnToTitle);
   function returnToTitle() {
+    if (rival.stage==='talk' || rival.stage==='approach') rival.stage='meet';
+    art.hidden=true;
+    streets.timer=0;
     audio.unlock();
     audio.playClick();
     audio.setChaseMode(false);
@@ -1518,28 +1626,29 @@ async function boot() {
   }
 
   function nearbyShop() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return null;
+    if (locationMode !== 'street' || mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return null;
     return shops.find(({ shop }) => Math.hypot(bike.x - shop.x, bike.y - shop.y) < 34);
   }
 
   function isNearLockupDoor() {
     // You can duck into Bateson Lock-Up even while wanted, as long as no cop currently has line-of-sight!
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.spotted || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.spotted || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - LOCKUP_DOOR_OUTSIDE.x, bike.y - LOCKUP_DOOR_OUTSIDE.y) < 38;
   }
 
   function isNearCluckOffDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - CLUCK_OFF_DOOR_OUTSIDE.x, bike.y - CLUCK_OFF_DOOR_OUTSIDE.y) < 36;
   }
 
   function isNearLeroyDoor() {
-    if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
+    if (locationMode !== 'street' || mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return false;
     if (!greenRun.isHouseUnlocked()) return false;
     return Math.hypot(bike.x - LEROY_DOOR_OUTSIDE.x, bike.y - LEROY_DOOR_OUTSIDE.y) < 36;
   }
 
   function handleContextAction() {
+    if (rival.stage==='approach') return false;
     if (incomingCall) {
       return answerIncomingCall();
     }
@@ -1584,7 +1693,7 @@ async function boot() {
           return true;
         }
         if (mission.state === 'complete') {
-          if (greenRun.isActiveJob() || hustle.active) {
+          if (rival.active || greenRun.isActiveJob() || hustle.active) {
             audio.playClick();
             showToast("Finish Leroy's job first, then pop back for chicken shifts!", 3.0);
             return true;
@@ -1615,6 +1724,23 @@ async function boot() {
         return true;
       }
       if (p.id === 'desk') {
+        if (rival.stage === 'collect') {
+          rivalTalk([{speaker:'LEROY',tag:'WRONG END OF TOWN',accent:'#4de0b8',pitch:185,
+            text:"Block A first. Second lad’s by the pumps at Bossman Fuels. In and out, yeah?"}],
+            ()=>rivalStage('drop'),'TAKE PACKAGE');
+          return true;
+        }
+        if (rival.stage === 'return') {
+          rivalTalk(SALBO_RETURN,()=>{
+            mission.wallet+=450;
+            rivalStage('done');
+            syncWalletUI();
+            audio.playCash();
+            showBanner('WRONG END OF TOWN', 'MISSION PASSED · +£450',4,{slim:false,sfx:'mission'});
+          },'TAKE £450');
+          return true;
+        }
+        if (rival.active) { showToast(rival.objective,3); return true; }
         if (greenRun.status === 'invite_open') {
           input.reset();
           touchLayer.hidden = true;
@@ -1736,6 +1862,30 @@ async function boot() {
       return false;
     }
 
+    if (rival.near(bike)) {
+      if (police.spotted && police.heat) {
+        showToast('Lose the Feds before meeting the buyer.',2.4);
+        return true;
+      }
+      const p = {...rival.target(),variant:1};
+      if (rival.stage==='drop') {
+        rivalTalk([{speaker:'BUYER',tag:'BLOCK A',pitch:160,accent:'#ff9066',
+          text:"You’re Leroy’s new lad? Watch yourself over by the petrol station."}],()=>{
+            rivalStage('meet');
+            handlePoliceCrime('bag_drop',p);
+          },'HAND OVER');
+      } else if (police.heat) {
+        showToast('Lose the Feds before meeting the buyer.',2);
+      } else {
+        fleeFromDrop(p);
+        input.reset();
+        bike.speed=bike.vx=bike.vy=0;
+        rival.stage='approach';
+        rival.delay=1.3;
+        showToast('The buyer’s legged it…',1.2);
+      }
+      return true;
+    }
     const nearM2Drop = greenRun.getNearbyDrop(bike);
     if (police.heat && police.spotted &&
         (hustle.getNearbyAction(bike)?.kind === 'bag_drop' || (nearM2Drop && bike.speed < 48))) {
@@ -1924,6 +2074,7 @@ async function boot() {
   }
 
   function damageOrder(impact) {
+    if (impact>.25) streets.crash=streets.clock+1.2;
     const damage = delivery.damageFood(impact);
     if (!damage) return;
     if (!damage.condition) {
@@ -1987,6 +2138,7 @@ async function boot() {
         showBanner('HEAT CLEARED', 'ESCAPED THE FEDS', 2.8, { slim: true, sfx: 'none' });
       },
       onBusted: (fine) => {
+        if (rival.chasing || rival.stage==='approach') rivalStage('meet');
         const actualFine = Math.min(mission.wallet, fine);
         mission.wallet -= actualFine;
         syncWalletUI();
@@ -2136,7 +2288,9 @@ async function boot() {
                 : locationMode === 'leroy_house'
                   ? leroyHouse.getActivePrompt(greenRun.status, hustle)
                   : interior.getActivePrompt();
-          if (p) {
+          if (p?.id==='desk' && rival.active) {
+            setInteractPrompt(rival.stage==='return'?'GET PAID':'TALK','LEROY');
+          } else if (p) {
             setInteractPrompt(p.verb || 'USE', p.sub || '');
           } else {
             setInteractPrompt(null);
@@ -2165,6 +2319,12 @@ async function boot() {
       chaseStatus.textContent = losingHim
         ? 'OUT OF SIGHT — LOSING HIM!'
         : 'SPOTTED! BREAK LINE OF SIGHT';
+    } else if (rival.chasing) {
+      chaseHud.hidden=false;
+      chaseStatus.textContent=rival.visible ? 'SALBO · BREAK SIGHT' : 'LOSING SALBO';
+      chaseHud.classList.toggle('escaping',!rival.visible);
+      chasePct.textContent=(8-rival.lost).toFixed(1)+'s';
+      chaseFill.style.width=(rival.lost/8*100)+'%';
     } else if (hustle.isChasing()) {
       chaseHud.hidden = false;
       const pct = Math.min(100, Math.max(0, Math.round(hustle.active.escapeProgress)));
@@ -2190,7 +2350,9 @@ async function boot() {
       const mPrompt = mission.getActionPrompt();
       const nearM2Drop = greenRun.getNearbyDrop(bike);
       const nearHustle = hustle.getNearbyAction(bike);
-      if (nearHustle) {
+      if (rival.near(bike)) {
+        setInteractPrompt(rival.stage==='drop'?'DROP OFF':'MEET','BUYER');
+      } else if (nearHustle) {
         setInteractPrompt(nearHustle.verb, nearHustle.sub);
       } else if (nearM2Drop && bike.speed < 48) {
         setInteractPrompt('DROP OFF', nearM2Drop.id === 'park' ? 'PARK BUYER' : 'ALLEY BUYER');
@@ -2226,6 +2388,8 @@ async function boot() {
       out.push({ x: del.x, y: del.y, color: '#ff9d3b', dot: true });
       return out;
     }
+    if (rival.target()) return [rival.target()];
+    if (rival.chasing) return [{x:rival.car.x,y:rival.car.y,color:'#ff6655',dot:true}];
     const hTargets = hustle.getActiveTargets();
     if (hTargets.length > 0) {
       return hTargets;
@@ -2312,7 +2476,7 @@ async function boot() {
         audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
       } else {
-        if (!mission.isPlayerControlLocked()) {
+        if (!mission.isPlayerControlLocked() && rival.stage!=='approach') {
           const inp = input.getState();
           bike.update(dt, inp, world, {
             onKerbHop: (intensity) => audio.playKerbHop(intensity),
@@ -2324,6 +2488,9 @@ async function boot() {
           });
         }
         mission.update(dt);
+        updateRival(dt);
+        streets.update(dt,bike,traffic,world,police,rival,audio);
+        if (rival.objective && mission.state==='complete') hudObjective.textContent=rival.objective;
         delivery.update(dt);
         for (let i = fleeingBuyers.length - 1; i >= 0; i--) {
           fleeingBuyers[i].age += dt;
@@ -2378,7 +2545,7 @@ async function boot() {
         });
         police.update(dt, bike, !mission.isPlayerControlLocked(), mission.state === 'complete', policeCallbacks());
         world.update(dt, mission.isPlayerControlLocked() ? { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 } : bike);
-        audio.setChaseMode(mission.state === 'chase' || hustle.isChasing() || police.heat > 0);
+        audio.setChaseMode(mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.heat > 0);
         audio.updatePoliceSiren(police.heat > 0 && !dialogue.active, police.closestPursuerDist, dt);
         audio.updateBike(bike, !mission.isPlayerControlLocked());
         updateHUD();
@@ -2435,7 +2602,7 @@ async function boot() {
           place(lblExit, anchors.exit);
         } else if (isLeroy) {
           lblTill.textContent =
-            greenRun.status === 'return_cash'
+            rival.active ? 'WRONG END OF TOWN' : greenRun.status === 'return_cash'
               ? 'HAND IN £550'
               : hustle.active && hustle.active.stage === 'return'
                 ? 'GET PAID'
@@ -2523,7 +2690,7 @@ async function boot() {
           : null;
       activeMarker =
         mission.getObjectiveMarker() ||
-        delivery.getObjectiveMarker() ||
+        delivery.getObjectiveMarker() || rival.target() ||
         (nearestExtra ? { x: nearestExtra.x, y: nearestExtra.y, color: nearestExtra.color } : null);
       revealObjective();
     }
@@ -2533,6 +2700,8 @@ async function boot() {
     hustle.drawWorld(ctx, t, textures, activeMarker);
     drawFleeingBuyers();
     traffic.drawPedestrians(ctx);
+    streets.draw(ctx,textures,police);
+    rival.draw(ctx,textures,t);
     world.drawSpray(ctx);
     traffic.drawVehicles(ctx);
     police.drawUnits(ctx, t);
@@ -2540,7 +2709,7 @@ async function boot() {
     mission.drawExtras(ctx, textures, t);
     traffic.drawPopups(ctx);
     world.drawOverhangs(ctx, view, bike);
-    if (screen === 'play' && mission.state !== 'chase' && !hustle.isChasing()) {
+    if (screen === 'play' && mission.state !== 'chase' && !rival.chasing && !hustle.isChasing()) {
       if (police.heat === 0) {
         world.drawEntranceBeacon(
           ctx,
@@ -2583,7 +2752,9 @@ async function boot() {
     police.drawSirensAndLights(ctx, t);
     world.drawAtmosphere(ctx, view, dt, bike);
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
-    const comment = delivery.entering;
+    const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
+      rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
+      streets.timer>0 ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);
     customerLine.hidden = screen !== 'play' || !comment;
     if (!customerLine.hidden) {
       const transform = ctx.getTransform();

@@ -2021,3 +2021,18 @@ input[type="range"] {
   font: bold 13px monospace;
   pointer-events: none;
 }
+#forecourt { position:absolute; inset:0; background:#0c1218 center 18% / cover; z-index:24; }
+#forecourt::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(105deg,transparent 0 26px,#bce3ff18 27px,transparent 28px 67px); animation:drizzle .7s linear infinite; }
+@keyframes drizzle { to { background-position:-69.4px 0; } }
+#forecourt:not([hidden]) + .dialogue-box { left:4%; transform:none; width:min(54vw,480px); }
+#update-result { font: 12px/1.5 monospace; white-space:pre-line; color:#a9e4d5; overflow-wrap:anywhere }
+#update-check { min-width:100px }
+/* World-anchored text can be outside the viewport. Keep the camera fixed. */
+#stage { overflow: clip; overflow-anchor: none; }
+#stage .chase-hud { width:min(246px,31vw); }
+@media (max-width:750px) {
+  #stage:not(.has-police-hud) .chase-hud { top:46px; }
+  #stage .chase-hud { min-width:178px; padding:5px 7px; }
+  #stage .chase-status { font-size:9px; }
+}
+#update-result progress { display:block; width:100%; margin-top:5px; accent-color:#56efbd; }

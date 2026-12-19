@@ -18,3 +18,7 @@ bash scripts/sign-release.sh sodden-green-v2.0-beta.1.apk
 For local signing, set SG_STORE to the private PKCS12 path and SG_PASSWORD_FILE to its private password file. Store separate secure backups. The script checks signature, pinned certificate, alignment and embedded game. A debug build cannot update a release.
 
 For automatic prereleases, set repository Actions secrets SG_KEYSTORE_BASE64 (base64 contents of the existing PKCS12) and SG_KEYSTORE_PASSWORD (password alone). Push a matching v-prefixed tag. Without both secrets Actions builds only. In that case publish the locally verified APK with gh release create using --verify-tag and --prerelease. Verify the uploaded asset before distributing.
+
+## Beta 3 updates
+
+Settings → Game updates → Check looks for published Android builds on GitHub, including betas. This needs internet access and a publicly accessible release feed. Play and save backups work offline. After downloading a verified APK, tap Install and approve Android’s installer. If Android asks for permission to install from this source, return and tap Install again. You can revoke that permission afterwards.

@@ -25,3 +25,8 @@ See README.md for release signing. Increment versionCode every release, sync dis
 ### Beta 2 regression checks
 
 Use python tests/restore_browser.py after bundling with Python Playwright and Chromium installed. The test exercises import cancellation, pre-sale and post-sale checkpoints, persistence, skip and replay. Keep the live session in sync with imported storage without depending on WebView navigation. Cover the street with the blackout until the station renders. Test Android document selection and updating over the prior signed APK on a real device.
+
+### Beta 3
+
+- salbo.js handles Wrong End of Town, rival lines, sight and pursuit. Street updates in main.js connect Leroy’s desk, Block A, Bossman Fuels and the payout. Old Green Run saves default to waiting. Persist collect/drop/meet/return/done checkpoints, with a live pursuit resuming at meet after restart. Avoid duplicating £450. streets.js manages neighbourhood groups, speech and positional audio.
+- Update checks are manual and Android-only. Updates.java reads public GitHub releases including prereleases from jarell444/london-bike-game. UpdateProvider grants a read-only URI for a single cached APK. Keep the browser offline. Require the published digest, same package and signer, higher version code and Android approval. Use v2.0-beta.N tags and sodden-green-v2.0-beta.N.apk assets. Keep the Settings version in sync. Private releases cannot be fetched anonymously. Never embed GitHub credentials.

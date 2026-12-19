@@ -89,6 +89,7 @@ public final class RideActivity extends Activity {
         game = new WebView(this);
         game.setWebChromeClient(new android.webkit.WebChromeClient());
         game.addJavascriptInterface(new SaveFiles(), "SaveFiles");
+        game.addJavascriptInterface(new Updates(this, game), "GameUpdates");
         setContentView(game);
         WebView.setWebContentsDebuggingEnabled(false);
 
