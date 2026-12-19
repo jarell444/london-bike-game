@@ -62,7 +62,7 @@ function loadImages(assetMap) {
 }
 
 function loadSettings() {
-  const defaults = { steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
+  const defaults = { minimapZoom: 'Wide', steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -250,6 +250,28 @@ async function boot() {
 
   const hudZone = document.getElementById('hud-zone');
   const hudObjective = document.getElementById('hud-objective');
+  const garageHeat = document.getElementById('garage-heat');
+  const customerLine = document.getElementById('customer-line');
+  const zoomBtn = document.getElementById('set-zoom');
+  const zoomRanges = { Close: 0.75, Normal: 1, Wide: 1.5, 'Extra Wide': 2 };
+  const zoomNames = Object.keys(zoomRanges);
+  let objectiveTimer;
+  let lastObjective = '';
+  function expandObjective(open) {
+    clearTimeout(objectiveTimer);
+    hudObjective.setAttribute('aria-expanded', String(open));
+  }
+  hudObjective.addEventListener('click', () => {
+    expandObjective(hudObjective.getAttribute('aria-expanded') !== 'true');
+  });
+  // Wait until street view is visible so indoor job briefings don't expire unseen.
+  function revealObjective() {
+    if (lastObjective === hudObjective.textContent) return;
+    lastObjective = hudObjective.textContent;
+    expandObjective(true);
+    objectiveTimer = setTimeout(() => expandObjective(false), 3500);
+  }
+
   const hudSpeed = document.getElementById('hud-speed');
   const hudBoostBar = document.getElementById('hud-boost-bar');
   const hudWallet = document.getElementById('hud-wallet');
@@ -583,11 +605,9 @@ async function boot() {
       persistProgress();
     }
     if (police.heat > 0) {
-      police.clearHeat(true);
-      audio.playHeatClear();
       audio.setChaseMode(false);
       audio.updatePoliceSiren(false, 999, 0.016);
-      showToast('Laid low in the Lock-Up — Heat cleared!', 3.2);
+      showToast('Laying low · Change outfit to lose the Feds', 3.2);
     } else {
       showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
     }
@@ -609,7 +629,7 @@ async function boot() {
     input.reset();
     audio.playShopBell();
     audio.setIndoorMode(false);
-    showToast('Back out in Bateson Cul-de-Sac!', 2.0);
+    showToast(police.heat ? 'Still wanted! Lose the Feds.' : 'Back out in Bateson Cul-de-Sac!', 2.0);
   }
 
   function enterCluckOff() {
@@ -831,6 +851,22 @@ async function boot() {
     }
   }
 
+  function equipOutfit(outfit, message) {
+    if (saveData.activeOutfit === outfit.id) return;
+    saveData.activeOutfit = outfit.id;
+    refreshRiderAppearance();
+    persistProgress();
+    if (locationMode === 'lockup' && police.heat > 0) {
+      police.clearHeat(true);
+      garageHeat.hidden = true;
+      audio.playHeatClear();
+      showToast('Disguise changed · The Feds have lost your description!', 3.5);
+    } else {
+      showToast(message, 2.5);
+    }
+    renderWardrobeItems();
+  }
+
   function renderWardrobeItems() {
     syncWalletUI();
     shopTitleEl.textContent = 'BATESON LOCK-UP · WARDROBE';
@@ -867,12 +903,8 @@ async function boot() {
       } else if (owned) {
         btn.textContent = 'WEAR';
         btn.addEventListener('click', () => {
-          saveData.activeOutfit = outfit.id;
-          refreshRiderAppearance();
           audio.playClick();
-          persistProgress();
-          showToast(`Switched into ${outfit.name}!`, 2.4);
-          renderWardrobeItems();
+          equipOutfit(outfit, `Switched into ${outfit.name}!`);
         });
       } else {
         btn.textContent = settings.devMode ? 'FREE' : `£${outfit.price}`;
@@ -881,13 +913,9 @@ async function boot() {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
           saveData.ownedOutfits.push(outfit.id);
-          saveData.activeOutfit = outfit.id;
-          refreshRiderAppearance();
           audio.playCash();
           syncWalletUI();
-          persistProgress();
-          showToast(`Bought & equipped ${outfit.name}!`, 2.8);
-          renderWardrobeItems();
+          equipOutfit(outfit, `Bought & equipped ${outfit.name}!`);
         });
       }
 
@@ -1139,7 +1167,15 @@ async function boot() {
 
   input.onFirstInteraction = () => audio.unlock();
 
+  zoomBtn.addEventListener('click', () => {
+    settings.minimapZoom = zoomNames[(zoomNames.indexOf(settings.minimapZoom) + 1) % zoomNames.length];
+    applySettings();
+    audio.playClick();
+  });
+
   function applySettings() {
+    if (!zoomNames.includes(settings.minimapZoom)) settings.minimapZoom = 'Wide';
+    zoomBtn.textContent = settings.minimapZoom.toUpperCase();
     bike.steeringMode = settings.steeringMode;
     audio.setSfxEnabled(settings.sfx);
     audio.setMusicEnabled(settings.music);
@@ -1632,7 +1668,7 @@ async function boot() {
 
     // Active Cluck Off doorstep delivery drop-off
     if (delivery.isNearCustomer(bike) && bike.speed < 48) {
-      const res = delivery.completeDelivery();
+      const res = delivery.completeDelivery(police.heat);
       if (res) {
         mission.wallet += res.total;
         syncWalletUI();
@@ -1743,17 +1779,6 @@ async function boot() {
     ctx.beginPath();
     ctx.ellipse(bike.x + 2, bike.y + 3, 16, 7.5, bike.angle, 0, Math.PI * 2);
     ctx.fill();
-
-    if (bike.boosting && bike.speed > 20) {
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(bike.angle);
-      ctx.fillStyle = 'rgba(77, 224, 184, 0.82)';
-      ctx.fillRect(-22, -2, 9, 4);
-      ctx.fillStyle = 'rgba(255, 240, 150, 0.9)';
-      ctx.fillRect(-17, -1, 5, 2);
-      ctx.restore();
-    }
 
     const bikeSprite = styledSprites.riderBike || textures.riderBike;
     if (bikeSprite) {
@@ -1962,6 +1987,8 @@ async function boot() {
       locationMode === 'cluck_off' ||
       locationMode === 'leroy_house'
     ) {
+      garageHeat.hidden = locationMode !== 'lockup' || !police.heat;
+      if (!garageHeat.hidden) garageHeat.textContent = `WANTED ${'★'.repeat(police.heat)} · LAYING LOW`;
       hudSpeed.textContent = '0';
       hudZone.textContent =
         locationMode === 'lockup'
@@ -2375,7 +2402,7 @@ async function boot() {
         mission.getObjectiveMarker() ||
         delivery.getObjectiveMarker() ||
         (nearestExtra ? { x: nearestExtra.x, y: nearestExtra.y, color: nearestExtra.color } : null);
-      if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
+      revealObjective();
     }
     world.drawNPCs(ctx);
     delivery.draw(ctx, textures, t, bike, world);
@@ -2432,12 +2459,25 @@ async function boot() {
     traffic.drawHeadlights(ctx);
     police.drawSirensAndLights(ctx, t);
     world.drawAtmosphere(ctx, view, dt, bike);
+    if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
+    const comment = delivery.entering;
+    customerLine.hidden = screen !== 'play' || !comment;
+    if (!customerLine.hidden) {
+      const transform = ctx.getTransform();
+      const x = (comment.x + transform.e) * canvas.clientWidth / canvas.width;
+      const y = (comment.startY + transform.f - 21) * canvas.clientHeight / canvas.height;
+      if (customerLine.textContent !== comment.line) customerLine.textContent = comment.line;
+      const margin = customerLine.offsetWidth / 2 + 6;
+      customerLine.style.left = Math.max(margin, Math.min(canvas.clientWidth - margin, x)) + 'px';
+      customerLine.style.top = Math.max(customerLine.offsetHeight + 6, Math.min(canvas.clientHeight - 20, y)) + 'px';
+    }
 
     ctx.restore();
 
     if (screen === 'play') {
       minimap.render(
         {
+          radarRange: zoomRanges[settings.minimapZoom],
           riderX: bike.x,
           riderY: bike.y,
           riderAngle: bike.angle,

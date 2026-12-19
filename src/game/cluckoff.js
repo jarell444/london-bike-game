@@ -1,4 +1,4 @@
-import { pickDestinations, routeSeconds } from './destinations.js';
+import { pickDestinations } from './destinations.js';
 
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
 
@@ -8,25 +8,23 @@ export const CLUCK_OFF_DOOR_OUTSIDE = { x: 168, y: 74 };
 // Curated delivery drop-offs ONLY at buildings with clearly visible front doors!
 export const DELIVERY_SPOTS = [
   // Sodden Green High Street
-  { id: 'pub', name: 'The Soggy Duck · High St', x: 586, y: 74, doorX: 586, doorY: 62 },
-  { id: 'books', name: 'Books & Curios · High St', x: 664, y: 74, doorX: 664, doorY: 62 },
+  { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 586, y: 74, doorX: 586, doorY: 62 },
+  { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 664, y: 74, doorX: 664, doorY: 62 },
   // Sodden Green Mews Backstreet
-  { id: 'barbers', name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
-  { id: 'launderette', name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
-  { id: 'cafe', name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
+  { id: 'barbers', seconds: 9, name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
+  { id: 'launderette', seconds: 11, name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
+  { id: 'cafe', seconds: 12, name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
   // Bateson Road Semi-Detached Houses (including Western extension)
-  { id: 'bateson_4', name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
-  { id: 'bateson_12', name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
-  { id: 'bateson_20', name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
-  { id: 'bateson_44', name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
-  { id: 'bateson_62', name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
-  // Bateson Park Terrace
-  { id: 'bateson_park', name: 'Bateson Park Terraces', x: -176, y: 334, doorX: -176, doorY: 323 },
+  { id: 'bateson_4', seconds: 10, name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
+  { id: 'bateson_12', seconds: 11, name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
+  { id: 'bateson_20', seconds: 12, name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
+  { id: 'bateson_44', seconds: 15, name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
+  { id: 'bateson_62', seconds: 18, name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
   // Moorfields Estate Council Flats & Slopsburys (visible residential/shop doors only — no car parks!)
-  { id: 'moorfields_a', name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
-  { id: 'moorfields_b', name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
-  { id: 'moorfields_c', name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
-  { id: 'slopsburys', name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
+  { id: 'moorfields_a', seconds: 25, name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
+  { id: 'moorfields_b', seconds: 23, name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
+  { id: 'moorfields_c', seconds: 30, name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
+  { id: 'slopsburys', seconds: 27, name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
 ];
 
 export class CluckOffInterior {
@@ -211,12 +209,71 @@ export class CluckOffInterior {
   }
 }
 
+export const CUSTOMER_LINES = {
+  excellent: [
+    "Fucking hell, you fly here or what?",
+    "Still piping hot! Legend, mate.",
+    "Bruv, I literally just ordered.",
+    "Nah, you're getting five stars for that.",
+    "That's what I'm talking about, my guy!",
+    "You need a job at Royal Mail, sort them out.",
+    "Absolute baller. Keep the change.",
+    "Chicken's hotter than my missus. Cheers!",
+  ],
+  good: [
+    "Nice one, mate.",
+    "Cheers boss, have a good one.",
+    "Little bit squashed but it'll do.",
+    "Sound, been looking forward to this.",
+    "Where's the garlic mayo? Ah, whatever.",
+    "Safe, my guy.",
+    "Not bad for Cluck Off, actually.",
+    "Cheers. Mind yourself on that bike.",
+  ],
+  poor: [
+    "Did you come via fucking Manchester?",
+    "Mate, my drink's wearing my chips.",
+    "You been doing wheelies with my dinner?",
+    "What am I meant to do with this?",
+    "Brilliant. Cold chicken. Lovely.",
+    "I've aged about six years waiting for that.",
+    "Next time I'll just fucking walk there.",
+    "You ain't getting a tip, I'll tell you that.",
+  ],
+  terrible: [
+    "What the fuck is that supposed to be?",
+    "Did you run it over yourself, you prick?",
+    "My burger's flatter than your tyres, mate.",
+    "You taking the absolute piss?",
+    "Fuck off, I'm getting a refund.",
+    "Looks like you've been sat on it, you muppet.",
+    "I've seen better scran in a fucking bin.",
+    "Tell Cluck Off they can actually cluck off.",
+    "Where's the rest of it, you hungry bastard?",
+    "My nan delivers quicker and she's fucking dead.",
+  ],
+  police: [
+    "Why the fuck have you brought the police to my house?",
+    "Mate, I ordered chicken, not a crime scene.",
+    "Is that siren for you?",
+    "Just give me the bag and fuck off, quick!",
+  ],
+};
+
+export function customerMood(job) {
+  if (job.condition <= 40 || job.elapsed >= job.timeLimit * 1.4) return 'terrible';
+  if (job.condition < 80 || job.timeLeft <= 0) return 'poor';
+  if (job.condition === 100 && job.timeLeft >= job.timeLimit * 0.3) return 'excellent';
+  return 'good';
+}
+
 export class DeliveryManager {
   constructor() {
     this.active = null;      // Current hot-food delivery job
     this.entering = null;    // Post-delivery customer walking back into their house
     this.lastSpotId = null;
     this.completedCount = 0;
+    this.recentLines = [];
   }
 
   startRandomOrder() {
@@ -231,7 +288,8 @@ export class DeliveryManager {
     // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.max(Math.round(16 + distNorm * 22), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
+    // Street layout and bridge detours matter more than straight-line distance.
+    const timeLimit = spot.seconds;
 
     this.active = {
       spot,
@@ -281,7 +339,16 @@ export class DeliveryManager {
     return { condition: job.condition, loss };
   }
 
-  completeDelivery() {
+  customerReaction(job, heat) {
+    const mood = heat > 0 && Math.random() < 0.25 ? 'police' : customerMood(job);
+    const choices = CUSTOMER_LINES[mood].filter(line => !this.recentLines.includes(line));
+    const line = choices[Math.floor(Math.random() * choices.length)];
+    this.recentLines.push(line);
+    if (this.recentLines.length > 3) this.recentLines.shift();
+    return line;
+  }
+
+  completeDelivery(heat = 0) {
     if (!this.active) return null;
     const job = this.active;
     const speedRatio = job.timeLimit > 0 ? Math.max(0, Math.min(1, job.timeLeft / job.timeLimit)) : 0;
@@ -299,7 +366,8 @@ export class DeliveryManager {
       doorY: job.spot.doorY,
       customerIdx: job.customerIdx,
       timer: 0,
-      duration: 1.25,
+      duration: 3,
+      line: this.customerReaction(job, heat),
     };
 
     this.active = null;
@@ -358,7 +426,7 @@ export class DeliveryManager {
       ctx.restore();
 
       if (dist < 115 && world) {
-        world.drawSpeechBubble(ctx, s.x, s.y - 14, dist < 44 ? 'CHEERS MATE!' : 'OVER HERE!');
+        world.drawSpeechBubble(ctx, s.x, s.y - 14, dist < 44 ? 'THAT MINE?' : 'OVER HERE!');
       }
     }
 

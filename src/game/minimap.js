@@ -50,8 +50,8 @@ export class MinimapRenderer {
 
   render(state, t, expanded) {
     if (this.rctx) {
-      const halfW = 390;
-      const halfH = 250;
+      const halfW = 390 * (state.radarRange ?? 1.5);
+      const halfH = 250 * (state.radarRange ?? 1.5);
       this._draw(
         this.rctx,
         this.radarCanvas.width,

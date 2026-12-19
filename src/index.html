@@ -10,6 +10,7 @@
 </head>
 <body>
   <main id="stage">
+    <div id="customer-line" hidden></div>
     <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
 
     <!-- Title / Startup Screen -->
@@ -41,6 +42,13 @@
             <div class="setting-desc">Direct Stick points where you go; Steer uses Left/Right + Gas</div>
           </div>
           <button id="set-steering" class="toggle-btn" type="button">DIRECT</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Display · Minimap Zoom</div>
+            <div class="setting-desc">Tap to cycle the area shown on your radar</div>
+          </div>
+          <button id="set-zoom" aria-label="Minimap zoom" class="toggle-btn on" type="button">WIDE</button>
         </div>
         <div class="setting-row">
           <div>
@@ -90,7 +98,8 @@
           <span class="sb-label">BOOST</span>
           <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
         </div>
-        <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
+        <button type="button" id="hud-objective" class="hud-objective" aria-expanded="false">Ride to Cluck Off for your delivery shift</button>
+        <div id="garage-heat" class="hud-pill" hidden></div>
         <div id="hud-buffs" class="hud-buffs" hidden></div>
       </div>
 

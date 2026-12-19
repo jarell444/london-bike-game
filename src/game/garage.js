@@ -310,7 +310,22 @@ export class LockupInterior {
     );
 
     if (p.y < 111 && this.t.lockupInterior) {
+      // Clip to the leather backrest and arms, excluding floor around the cushions.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(61, 111);
+      ctx.lineTo(62, 108);
+      ctx.lineTo(64, 107);
+      ctx.lineTo(65, 102);
+      ctx.lineTo(68, 100);
+      ctx.lineTo(112, 100);
+      ctx.lineTo(115, 103);
+      ctx.lineTo(115, 108);
+      ctx.lineTo(118, 111);
+      ctx.closePath();
+      ctx.clip();
       ctx.drawImage(this.t.lockupInterior, 60, 98, 59, 13, 60, 98, 59, 13);
+      ctx.restore();
     }
     ctx.restore();
 

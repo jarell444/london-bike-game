@@ -440,7 +440,7 @@ export class World {
       if (this.skids.length > 140) this.skids.shift();
     }
 
-    const rate = bike.drifting ? 34 : bike.boosting ? 24 : 10;
+    const rate = bike.drifting ? 34 : 10;
     if (Math.random() < rate * dt) {
       const spread = (Math.random() - 0.5) * (bike.drifting ? 1.5 : 0.8);
       const backAng = bike.angle + Math.PI + spread;
@@ -452,7 +452,6 @@ export class World {
         vy: Math.sin(backAng) * spd + bike.vy * 0.2,
         life: 0.22 + Math.random() * 0.18,
         maxLife: 0.4,
-        bright: bike.boosting && Math.random() > 0.55,
       });
     }
   }
@@ -1518,9 +1517,7 @@ export class World {
   drawSpray(ctx) {
     for (const p of this.spray) {
       const a = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.bright
-        ? `rgba(110, 240, 210, ${(a * 0.85).toFixed(2)})`
-        : `rgba(195, 218, 238, ${(a * 0.72).toFixed(2)})`;
+      ctx.fillStyle = `rgba(195, 218, 238, ${(a * 0.72).toFixed(2)})`;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
     }
   }
@@ -2152,7 +2149,7 @@ export class World {
     ctx.save();
     ctx.translate(bike.x, bike.y);
     ctx.rotate(bike.angle);
-    const beamLen = bike.boosting ? 78 : 58;
+    const beamLen = 58;
     const beam = ctx.createRadialGradient(8, 0, 2, 26, 0, beamLen);
     beam.addColorStop(0, 'rgba(255, 245, 205, 0.34)');
     beam.addColorStop(0.5, 'rgba(230, 240, 255, 0.12)');

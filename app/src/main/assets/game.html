@@ -1881,10 +1881,73 @@ input[type="range"] {
 
 
 
+#settings-modal .modal-card {
+  max-height: 94vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+@media (max-height: 440px) {
+  #settings-modal .modal-card { gap: 6px; padding: 10px 14px; }
+}
+#set-zoom { flex-shrink: 0; }
+.hud-objective {
+  pointer-events: auto;
+  text-align: left;
+  font-family: inherit;
+  position: relative;
+  cursor: pointer;
+  line-height: 1.4;
+  padding: 6px 23px 6px 8px;
+}
+.hud-objective::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.hud-objective[aria-expanded="true"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: rgba(26,22,12,.96);
+}
+.hud-objective[aria-expanded="true"]::after { transform: rotate(225deg); }
+#garage-heat { color: #ffbe70; }
+#garage-heat[hidden], #stage:not(.indoor-mode) #garage-heat { display: none; }
+#customer-line {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(230px, 42vw);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff4d8;
+  color: #201f25;
+  font: 800 12px/1.3 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 5px #0009;
+  pointer-events: none;
+}
+#customer-line::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #fff4d8;
+}
+.indoor-mode #customer-line { display: none; }
+
   </style>
 </head>
 <body>
   <main id="stage">
+    <div id="customer-line" hidden></div>
     <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
 
     <!-- Title / Startup Screen -->
@@ -1916,6 +1979,13 @@ input[type="range"] {
             <div class="setting-desc">Direct Stick points where you go; Steer uses Left/Right + Gas</div>
           </div>
           <button id="set-steering" class="toggle-btn" type="button">DIRECT</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Display · Minimap Zoom</div>
+            <div class="setting-desc">Tap to cycle the area shown on your radar</div>
+          </div>
+          <button id="set-zoom" aria-label="Minimap zoom" class="toggle-btn on" type="button">WIDE</button>
         </div>
         <div class="setting-row">
           <div>
@@ -1965,7 +2035,8 @@ input[type="range"] {
           <span class="sb-label">BOOST</span>
           <div class="bar-track"><div id="hud-boost-bar" class="bar-fill"></div></div>
         </div>
-        <div id="hud-objective" class="hud-objective">Ride to Cluck Off for your delivery shift</div>
+        <button type="button" id="hud-objective" class="hud-objective" aria-expanded="false">Ride to Cluck Off for your delivery shift</button>
+        <div id="garage-heat" class="hud-pill" hidden></div>
         <div id="hud-buffs" class="hud-buffs" hidden></div>
       </div>
 
@@ -3520,7 +3591,7 @@ class World {
       if (this.skids.length > 140) this.skids.shift();
     }
 
-    const rate = bike.drifting ? 34 : bike.boosting ? 24 : 10;
+    const rate = bike.drifting ? 34 : 10;
     if (Math.random() < rate * dt) {
       const spread = (Math.random() - 0.5) * (bike.drifting ? 1.5 : 0.8);
       const backAng = bike.angle + Math.PI + spread;
@@ -3532,7 +3603,6 @@ class World {
         vy: Math.sin(backAng) * spd + bike.vy * 0.2,
         life: 0.22 + Math.random() * 0.18,
         maxLife: 0.4,
-        bright: bike.boosting && Math.random() > 0.55,
       });
     }
   }
@@ -4598,9 +4668,7 @@ class World {
   drawSpray(ctx) {
     for (const p of this.spray) {
       const a = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.bright
-        ? `rgba(110, 240, 210, ${(a * 0.85).toFixed(2)})`
-        : `rgba(195, 218, 238, ${(a * 0.72).toFixed(2)})`;
+      ctx.fillStyle = `rgba(195, 218, 238, ${(a * 0.72).toFixed(2)})`;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
     }
   }
@@ -5232,7 +5300,7 @@ class World {
     ctx.save();
     ctx.translate(bike.x, bike.y);
     ctx.rotate(bike.angle);
-    const beamLen = bike.boosting ? 78 : 58;
+    const beamLen = 58;
     const beam = ctx.createRadialGradient(8, 0, 2, 26, 0, beamLen);
     beam.addColorStop(0, 'rgba(255, 245, 205, 0.34)');
     beam.addColorStop(0.5, 'rgba(230, 240, 255, 0.12)');
@@ -7636,7 +7704,22 @@ class LockupInterior {
     );
 
     if (p.y < 111 && this.t.lockupInterior) {
+      // Clip to the leather backrest and arms, excluding floor around the cushions.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(61, 111);
+      ctx.lineTo(62, 108);
+      ctx.lineTo(64, 107);
+      ctx.lineTo(65, 102);
+      ctx.lineTo(68, 100);
+      ctx.lineTo(112, 100);
+      ctx.lineTo(115, 103);
+      ctx.lineTo(115, 108);
+      ctx.lineTo(118, 111);
+      ctx.closePath();
+      ctx.clip();
       ctx.drawImage(this.t.lockupInterior, 60, 98, 59, 13, 60, 98, 59, 13);
+      ctx.restore();
     }
     ctx.restore();
 
@@ -7725,25 +7808,23 @@ const CLUCK_OFF_DOOR_OUTSIDE = { x: 168, y: 74 };
 // Curated delivery drop-offs ONLY at buildings with clearly visible front doors!
 const DELIVERY_SPOTS = [
   // Sodden Green High Street
-  { id: 'pub', name: 'The Soggy Duck · High St', x: 586, y: 74, doorX: 586, doorY: 62 },
-  { id: 'books', name: 'Books & Curios · High St', x: 664, y: 74, doorX: 664, doorY: 62 },
+  { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 586, y: 74, doorX: 586, doorY: 62 },
+  { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 664, y: 74, doorX: 664, doorY: 62 },
   // Sodden Green Mews Backstreet
-  { id: 'barbers', name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
-  { id: 'launderette', name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
-  { id: 'cafe', name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
+  { id: 'barbers', seconds: 9, name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
+  { id: 'launderette', seconds: 11, name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
+  { id: 'cafe', seconds: 12, name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
   // Bateson Road Semi-Detached Houses (including Western extension)
-  { id: 'bateson_4', name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
-  { id: 'bateson_12', name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
-  { id: 'bateson_20', name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
-  { id: 'bateson_44', name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
-  { id: 'bateson_62', name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
-  // Bateson Park Terrace
-  { id: 'bateson_park', name: 'Bateson Park Terraces', x: -176, y: 334, doorX: -176, doorY: 323 },
+  { id: 'bateson_4', seconds: 10, name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
+  { id: 'bateson_12', seconds: 11, name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
+  { id: 'bateson_20', seconds: 12, name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
+  { id: 'bateson_44', seconds: 15, name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
+  { id: 'bateson_62', seconds: 18, name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
   // Moorfields Estate Council Flats & Slopsburys (visible residential/shop doors only — no car parks!)
-  { id: 'moorfields_a', name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
-  { id: 'moorfields_b', name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
-  { id: 'moorfields_c', name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
-  { id: 'slopsburys', name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
+  { id: 'moorfields_a', seconds: 25, name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
+  { id: 'moorfields_b', seconds: 23, name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
+  { id: 'moorfields_c', seconds: 30, name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
+  { id: 'slopsburys', seconds: 27, name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
 ];
 class CluckOffInterior {
   constructor(textures) {
@@ -7926,12 +8007,69 @@ class CluckOffInterior {
     ctx.restore();
   }
 }
+const CUSTOMER_LINES = {
+  excellent: [
+    "Fucking hell, you fly here or what?",
+    "Still piping hot! Legend, mate.",
+    "Bruv, I literally just ordered.",
+    "Nah, you're getting five stars for that.",
+    "That's what I'm talking about, my guy!",
+    "You need a job at Royal Mail, sort them out.",
+    "Absolute baller. Keep the change.",
+    "Chicken's hotter than my missus. Cheers!",
+  ],
+  good: [
+    "Nice one, mate.",
+    "Cheers boss, have a good one.",
+    "Little bit squashed but it'll do.",
+    "Sound, been looking forward to this.",
+    "Where's the garlic mayo? Ah, whatever.",
+    "Safe, my guy.",
+    "Not bad for Cluck Off, actually.",
+    "Cheers. Mind yourself on that bike.",
+  ],
+  poor: [
+    "Did you come via fucking Manchester?",
+    "Mate, my drink's wearing my chips.",
+    "You been doing wheelies with my dinner?",
+    "What am I meant to do with this?",
+    "Brilliant. Cold chicken. Lovely.",
+    "I've aged about six years waiting for that.",
+    "Next time I'll just fucking walk there.",
+    "You ain't getting a tip, I'll tell you that.",
+  ],
+  terrible: [
+    "What the fuck is that supposed to be?",
+    "Did you run it over yourself, you prick?",
+    "My burger's flatter than your tyres, mate.",
+    "You taking the absolute piss?",
+    "Fuck off, I'm getting a refund.",
+    "Looks like you've been sat on it, you muppet.",
+    "I've seen better scran in a fucking bin.",
+    "Tell Cluck Off they can actually cluck off.",
+    "Where's the rest of it, you hungry bastard?",
+    "My nan delivers quicker and she's fucking dead.",
+  ],
+  police: [
+    "Why the fuck have you brought the police to my house?",
+    "Mate, I ordered chicken, not a crime scene.",
+    "Is that siren for you?",
+    "Just give me the bag and fuck off, quick!",
+  ],
+};
+function customerMood(job) {
+  if (job.condition <= 40 || job.elapsed >= job.timeLimit * 1.4) return 'terrible';
+  if (job.condition < 80 || job.timeLeft <= 0) return 'poor';
+  if (job.condition === 100 && job.timeLeft >= job.timeLimit * 0.3) return 'excellent';
+  return 'good';
+}
 class DeliveryManager {
   constructor() {
     this.active = null;      // Current hot-food delivery job
     this.entering = null;    // Post-delivery customer walking back into their house
     this.lastSpotId = null;
     this.completedCount = 0;
+    this.recentLines = [];
   }
 
   startRandomOrder() {
@@ -7946,7 +8084,8 @@ class DeliveryManager {
     // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
     const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
-    const timeLimit = Math.max(Math.round(16 + distNorm * 22), routeSeconds(CLUCK_OFF_DOOR_OUTSIDE, [spot]));
+    // Street layout and bridge detours matter more than straight-line distance.
+    const timeLimit = spot.seconds;
 
     this.active = {
       spot,
@@ -7996,7 +8135,16 @@ class DeliveryManager {
     return { condition: job.condition, loss };
   }
 
-  completeDelivery() {
+  customerReaction(job, heat) {
+    const mood = heat > 0 && Math.random() < 0.25 ? 'police' : customerMood(job);
+    const choices = CUSTOMER_LINES[mood].filter(line => !this.recentLines.includes(line));
+    const line = choices[Math.floor(Math.random() * choices.length)];
+    this.recentLines.push(line);
+    if (this.recentLines.length > 3) this.recentLines.shift();
+    return line;
+  }
+
+  completeDelivery(heat = 0) {
     if (!this.active) return null;
     const job = this.active;
     const speedRatio = job.timeLimit > 0 ? Math.max(0, Math.min(1, job.timeLeft / job.timeLimit)) : 0;
@@ -8014,7 +8162,8 @@ class DeliveryManager {
       doorY: job.spot.doorY,
       customerIdx: job.customerIdx,
       timer: 0,
-      duration: 1.25,
+      duration: 3,
+      line: this.customerReaction(job, heat),
     };
 
     this.active = null;
@@ -8073,7 +8222,7 @@ class DeliveryManager {
       ctx.restore();
 
       if (dist < 115 && world) {
-        world.drawSpeechBubble(ctx, s.x, s.y - 14, dist < 44 ? 'CHEERS MATE!' : 'OVER HERE!');
+        world.drawSpeechBubble(ctx, s.x, s.y - 14, dist < 44 ? 'THAT MINE?' : 'OVER HERE!');
       }
     }
 
@@ -9231,8 +9380,8 @@ class MinimapRenderer {
 
   render(state, t, expanded) {
     if (this.rctx) {
-      const halfW = 390;
-      const halfH = 250;
+      const halfW = 390 * (state.radarRange ?? 1.5);
+      const halfH = 250 * (state.radarRange ?? 1.5);
       this._draw(
         this.rctx,
         this.radarCanvas.width,
@@ -10063,7 +10212,7 @@ function loadImages(assetMap) {
 }
 
 function loadSettings() {
-  const defaults = { steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
+  const defaults = { minimapZoom: 'Wide', steeringMode: 'direct', sfx: true, music: true, touchOpacity: 85, devMode: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -10251,6 +10400,28 @@ async function boot() {
 
   const hudZone = document.getElementById('hud-zone');
   const hudObjective = document.getElementById('hud-objective');
+  const garageHeat = document.getElementById('garage-heat');
+  const customerLine = document.getElementById('customer-line');
+  const zoomBtn = document.getElementById('set-zoom');
+  const zoomRanges = { Close: 0.75, Normal: 1, Wide: 1.5, 'Extra Wide': 2 };
+  const zoomNames = Object.keys(zoomRanges);
+  let objectiveTimer;
+  let lastObjective = '';
+  function expandObjective(open) {
+    clearTimeout(objectiveTimer);
+    hudObjective.setAttribute('aria-expanded', String(open));
+  }
+  hudObjective.addEventListener('click', () => {
+    expandObjective(hudObjective.getAttribute('aria-expanded') !== 'true');
+  });
+  // Wait until street view is visible so indoor job briefings don't expire unseen.
+  function revealObjective() {
+    if (lastObjective === hudObjective.textContent) return;
+    lastObjective = hudObjective.textContent;
+    expandObjective(true);
+    objectiveTimer = setTimeout(() => expandObjective(false), 3500);
+  }
+
   const hudSpeed = document.getElementById('hud-speed');
   const hudBoostBar = document.getElementById('hud-boost-bar');
   const hudWallet = document.getElementById('hud-wallet');
@@ -10584,11 +10755,9 @@ async function boot() {
       persistProgress();
     }
     if (police.heat > 0) {
-      police.clearHeat(true);
-      audio.playHeatClear();
       audio.setChaseMode(false);
       audio.updatePoliceSiren(false, 999, 0.016);
-      showToast('Laid low in the Lock-Up — Heat cleared!', 3.2);
+      showToast('Laying low · Change outfit to lose the Feds', 3.2);
     } else {
       showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
     }
@@ -10610,7 +10779,7 @@ async function boot() {
     input.reset();
     audio.playShopBell();
     audio.setIndoorMode(false);
-    showToast('Back out in Bateson Cul-de-Sac!', 2.0);
+    showToast(police.heat ? 'Still wanted! Lose the Feds.' : 'Back out in Bateson Cul-de-Sac!', 2.0);
   }
 
   function enterCluckOff() {
@@ -10832,6 +11001,22 @@ async function boot() {
     }
   }
 
+  function equipOutfit(outfit, message) {
+    if (saveData.activeOutfit === outfit.id) return;
+    saveData.activeOutfit = outfit.id;
+    refreshRiderAppearance();
+    persistProgress();
+    if (locationMode === 'lockup' && police.heat > 0) {
+      police.clearHeat(true);
+      garageHeat.hidden = true;
+      audio.playHeatClear();
+      showToast('Disguise changed · The Feds have lost your description!', 3.5);
+    } else {
+      showToast(message, 2.5);
+    }
+    renderWardrobeItems();
+  }
+
   function renderWardrobeItems() {
     syncWalletUI();
     shopTitleEl.textContent = 'BATESON LOCK-UP · WARDROBE';
@@ -10868,12 +11053,8 @@ async function boot() {
       } else if (owned) {
         btn.textContent = 'WEAR';
         btn.addEventListener('click', () => {
-          saveData.activeOutfit = outfit.id;
-          refreshRiderAppearance();
           audio.playClick();
-          persistProgress();
-          showToast(`Switched into ${outfit.name}!`, 2.4);
-          renderWardrobeItems();
+          equipOutfit(outfit, `Switched into ${outfit.name}!`);
         });
       } else {
         btn.textContent = settings.devMode ? 'FREE' : `£${outfit.price}`;
@@ -10882,13 +11063,9 @@ async function boot() {
           if (mission.wallet < effectivePrice) return;
           mission.wallet -= effectivePrice;
           saveData.ownedOutfits.push(outfit.id);
-          saveData.activeOutfit = outfit.id;
-          refreshRiderAppearance();
           audio.playCash();
           syncWalletUI();
-          persistProgress();
-          showToast(`Bought & equipped ${outfit.name}!`, 2.8);
-          renderWardrobeItems();
+          equipOutfit(outfit, `Bought & equipped ${outfit.name}!`);
         });
       }
 
@@ -11140,7 +11317,15 @@ async function boot() {
 
   input.onFirstInteraction = () => audio.unlock();
 
+  zoomBtn.addEventListener('click', () => {
+    settings.minimapZoom = zoomNames[(zoomNames.indexOf(settings.minimapZoom) + 1) % zoomNames.length];
+    applySettings();
+    audio.playClick();
+  });
+
   function applySettings() {
+    if (!zoomNames.includes(settings.minimapZoom)) settings.minimapZoom = 'Wide';
+    zoomBtn.textContent = settings.minimapZoom.toUpperCase();
     bike.steeringMode = settings.steeringMode;
     audio.setSfxEnabled(settings.sfx);
     audio.setMusicEnabled(settings.music);
@@ -11633,7 +11818,7 @@ async function boot() {
 
     // Active Cluck Off doorstep delivery drop-off
     if (delivery.isNearCustomer(bike) && bike.speed < 48) {
-      const res = delivery.completeDelivery();
+      const res = delivery.completeDelivery(police.heat);
       if (res) {
         mission.wallet += res.total;
         syncWalletUI();
@@ -11744,17 +11929,6 @@ async function boot() {
     ctx.beginPath();
     ctx.ellipse(bike.x + 2, bike.y + 3, 16, 7.5, bike.angle, 0, Math.PI * 2);
     ctx.fill();
-
-    if (bike.boosting && bike.speed > 20) {
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(bike.angle);
-      ctx.fillStyle = 'rgba(77, 224, 184, 0.82)';
-      ctx.fillRect(-22, -2, 9, 4);
-      ctx.fillStyle = 'rgba(255, 240, 150, 0.9)';
-      ctx.fillRect(-17, -1, 5, 2);
-      ctx.restore();
-    }
 
     const bikeSprite = styledSprites.riderBike || textures.riderBike;
     if (bikeSprite) {
@@ -11963,6 +12137,8 @@ async function boot() {
       locationMode === 'cluck_off' ||
       locationMode === 'leroy_house'
     ) {
+      garageHeat.hidden = locationMode !== 'lockup' || !police.heat;
+      if (!garageHeat.hidden) garageHeat.textContent = `WANTED ${'★'.repeat(police.heat)} · LAYING LOW`;
       hudSpeed.textContent = '0';
       hudZone.textContent =
         locationMode === 'lockup'
@@ -12376,7 +12552,7 @@ async function boot() {
         mission.getObjectiveMarker() ||
         delivery.getObjectiveMarker() ||
         (nearestExtra ? { x: nearestExtra.x, y: nearestExtra.y, color: nearestExtra.color } : null);
-      if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
+      revealObjective();
     }
     world.drawNPCs(ctx);
     delivery.draw(ctx, textures, t, bike, world);
@@ -12433,12 +12609,25 @@ async function boot() {
     traffic.drawHeadlights(ctx);
     police.drawSirensAndLights(ctx, t);
     world.drawAtmosphere(ctx, view, dt, bike);
+    if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
+    const comment = delivery.entering;
+    customerLine.hidden = screen !== 'play' || !comment;
+    if (!customerLine.hidden) {
+      const transform = ctx.getTransform();
+      const x = (comment.x + transform.e) * canvas.clientWidth / canvas.width;
+      const y = (comment.startY + transform.f - 21) * canvas.clientHeight / canvas.height;
+      if (customerLine.textContent !== comment.line) customerLine.textContent = comment.line;
+      const margin = customerLine.offsetWidth / 2 + 6;
+      customerLine.style.left = Math.max(margin, Math.min(canvas.clientWidth - margin, x)) + 'px';
+      customerLine.style.top = Math.max(customerLine.offsetHeight + 6, Math.min(canvas.clientHeight - 20, y)) + 'px';
+    }
 
     ctx.restore();
 
     if (screen === 'play') {
       minimap.render(
         {
+          radarRange: zoomRanges[settings.minimapZoom],
           riderX: bike.x,
           riderY: bike.y,
           riderAngle: bike.angle,
