@@ -1,27 +1,21 @@
 // Retro Typewriter Dialogue System & Mission Scripts
 
 export const STATION_CALL_SCRIPT = [
-  {
-    speaker: 'LEROY',
-    tag: 'INCOMING CALL',
-    accent: '#4de0b8',
-    pitch: 185,
-    text: 'Yo, you just rolled into Sodden Green? Welcome to the smoke, lad. Even the rain costs extra down here.',
-  },
-  {
-    speaker: 'YOU',
-    tag: 'NEW RIDER',
-    accent: '#7cd2ff',
-    pitch: 240,
-    text: "Just got off the train from Liverpool. Bike's charged — where's the work?",
-  },
-  {
-    speaker: 'LEROY',
-    tag: 'ON THE PHONE',
-    accent: '#4de0b8',
-    pitch: 185,
-    text: "Head west down the High Street to Cluck Off. Tell the bloke at the counter I sent you — he's got a shift lined up.",
-  },
+  ...[
+    ['LEROY', "There he is! You made it down in one piece then, lad?"],
+    ['YOU', "Just got off the train now. Fucking pissing it down here."],
+    ['LEROY', "Welcome to London, mate. Even the rain costs extra down here."],
+    ['YOU', "So what about that work you were on about?"],
+    ['LEROY', "Already sorted it. Head west down the High Street, there's a chicken shop called Cluck Off."],
+    ['LEROY', "Tell the bloke behind the counter you're my lad from Liverpool. He's expecting you."],
+    ['YOU', "Sound. What about that other thing you mentioned?"],
+    ['LEROY', "Get a few quid in your pocket first. We'll talk."],
+  ].map(([speaker, text], i) => ({
+    speaker, text,
+    tag: i === 0 ? 'INCOMING CALL' : speaker === 'YOU' ? 'NEW RIDER' : 'ON THE PHONE',
+    accent: speaker === 'YOU' ? '#7cd2ff' : '#4de0b8',
+    pitch: speaker === 'YOU' ? 240 : 185,
+  })),
 ];
 
 export const CLUCK_OFF_INTRO = [

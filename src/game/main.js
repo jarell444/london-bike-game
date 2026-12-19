@@ -1,3 +1,4 @@
+import { playTrain } from './train.js';
 // Main Game Loop, Camera, Settings, Cutscene, Mission 1, One Plop Interior, and HUD
 
 import { SoundEngine } from '../engine/audio.js';
@@ -47,7 +48,7 @@ const STORAGE_KEY = 'soddenGreen.v2.settings';
 const SAVE_KEY = 'soddenGreen.v2.save';
 
 function loadImages(assetMap) {
-  const entries = Object.entries(assetMap);
+  const entries = Object.entries(assetMap).filter(([key]) => key !== 'arrival');
   return Promise.all(
     entries.map(
       ([key, src]) =>
@@ -291,6 +292,8 @@ async function boot() {
   const setOpacityVal = document.getElementById('set-opacity-val');
   const setDevModeBtn = document.getElementById('set-devmode');
 
+  const tips = ['Change outfits at the lock-up to lose the Feds.', 'Tap your objective to read it in full.', 'Crashes cost you money on food deliveries.'];
+  document.querySelector('#splash small').textContent = tips[Math.floor(Math.random() * tips.length)];
   if (EMBEDDED_ASSETS.menuBg) {
     titleScreen.style.backgroundImage = `url("${EMBEDDED_ASSETS.menuBg}")`;
   }
@@ -1251,6 +1254,63 @@ async function boot() {
     );
   });
 
+  function beginStory() {
+    screen = 'train';
+    hud.hidden = true;
+    playTrain(audio, () => {
+      screen = 'play';
+      hud.hidden = false;
+      mission.startFreshStory();
+      stage.animate([{ opacity: 0 }, { opacity: 1 }], 500);
+    });
+  }
+
+  const backupStatus = document.getElementById('backup-status');
+  window.backupMessage = message => {
+    backupStatus.textContent = message;
+    backupStatus.hidden = false;
+  };
+  document.getElementById('export-save').onclick = () => {
+    persistProgress();
+    const data = JSON.stringify({ format: 'sodden-green-1', progress: saveData });
+    if (window.SaveFiles) return window.SaveFiles.exportSave(data);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+    link.download = 'sodden-green.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+  };
+  window.restoreProgress = raw => {
+    try {
+      const {format, progress: p} = JSON.parse(raw);
+      const validList = (ids, catalog) => Array.isArray(ids) &&
+        ids.every(id => catalog.some(item => item.id === id));
+      if (raw.length > 65536 || format !== 'sodden-green-1' ||
+          !Number.isSafeInteger(p.wallet) || p.wallet < 0 ||
+          !validList(p.ownedBikes, BIKE_CATALOG) || !p.ownedBikes.includes(p.activeBike) ||
+          !validList(p.ownedOutfits, OUTFIT_CATALOG) || !p.ownedOutfits.includes(p.activeOutfit) ||
+          !p.bikes || !p.bag || !Object.keys(p.bikes).every(id => p.ownedBikes.includes(id)) ||
+          !['mission1Done','visitedLockup','leroyCalled','mission2Done'].every(k => typeof p[k] === 'boolean')) {
+        throw new Error('Invalid backup');
+      }
+      if (!confirm('Replace current progress with this £' + p.wallet + ' save? Active jobs will end.')) return;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(p));
+      location.reload();
+    } catch {
+      window.backupMessage('Cannot restore this file. Choose a Sodden Green JSON backup.');
+    }
+  };
+  const fileInput = document.getElementById('save-file');
+  document.getElementById('import-save').onclick = () => {
+    if (window.SaveFiles) return window.SaveFiles.importSave();
+    fileInput.value = '';
+    fileInput.click();
+  };
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    if (file) window.restoreProgress(file.size <= 65536 ? await file.text() : '');
+  };
+
   btnResetSave.addEventListener('click', () => {
     audio.playClick();
     cancelIncomingCall();
@@ -1297,7 +1357,7 @@ async function boot() {
     titleScreen.hidden = true;
     hud.hidden = false;
     touchLayer.hidden = true;
-    mission.startFreshStory();
+    beginStory();
     syncLeroyWorldPresence();
     view.x = 364;
     view.y = 92;
@@ -1328,7 +1388,7 @@ async function boot() {
     titleScreen.hidden = true;
     hud.hidden = false;
     touchLayer.hidden = true;
-    mission.startFreshStory();
+    beginStory();
     syncLeroyWorldPresence();
     view.x = 364;
     view.y = 92;
@@ -1359,7 +1419,7 @@ async function boot() {
         showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
       } else {
         touchLayer.hidden = true;
-        mission.startFreshStory();
+        beginStory();
         syncLeroyWorldPresence();
         view.x = 364;
         view.y = 92;
@@ -2135,6 +2195,10 @@ async function boot() {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     const t = now / 1000;
+    if (screen === 'train') {
+      requestAnimationFrame(frame);
+      return;
+    }
 
     if (bannerTimer > 0 && !bagOpen && !settingsOpen) {
       bannerTimer -= dt;
@@ -2467,9 +2531,8 @@ async function boot() {
       const x = (comment.x + transform.e) * canvas.clientWidth / canvas.width;
       const y = (comment.startY + transform.f - 21) * canvas.clientHeight / canvas.height;
       if (customerLine.textContent !== comment.line) customerLine.textContent = comment.line;
-      const margin = customerLine.offsetWidth / 2 + 6;
-      customerLine.style.left = Math.max(margin, Math.min(canvas.clientWidth - margin, x)) + 'px';
-      customerLine.style.top = Math.max(customerLine.offsetHeight + 6, Math.min(canvas.clientHeight - 20, y)) + 'px';
+      customerLine.style.left = (canvas.offsetLeft + x) + 'px';
+      customerLine.style.top = (canvas.offsetTop + y) + 'px';
     }
 
     ctx.restore();

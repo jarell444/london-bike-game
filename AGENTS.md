@@ -1,0 +1,23 @@
+# Sodden Green
+
+Offline landscape Android game set around rainy Sodden Green and Bateson in London. Beta 1 starts on the train from Liverpool. Leroy has already lined up the rider’s first Cluck Off shift. Keep the dry humour, regional British dialogue, occasional profanity and gradual reveal of Leroy’s other work.
+
+## Working with the owner
+
+- Inspect the current branch, tags and uncommitted work first. Check for newer instructions.
+- For new ideas, interpret the request, draft gameplay and dialogue, generate required art previews and wait for approval before implementing. Respect subsequent amendments. Do not ask twice for approved work.
+- Preserve unrelated features and saves. After approval, test and publish the requested GitHub prerelease APK. Return the verified download link, device checklist, assumptions and any untested areas. Update this guide as systems change.
+
+## Source map
+
+- Edit src, game-source and scripts. Never hand-edit app/src/main/assets/game.html. The bundler strips imports and concatenates modules into one scope. Add new files to JS_MODULES in scripts/build.mjs in dependency order. Avoid duplicate top-level names.
+- src/game/main.js handles screen transitions, HUD, world camera, inventory, save data, interactions and rendering. src/index.html and src/styles.css are the touch UI. src/engine handles controls and procedural audio.
+- train.js runs the single skippable opening, then mission.js handles the station walk, phone and first job. dialogue.js contains scripts. cluckoff.js handles timed food jobs, damage and customer reactions. leroy.js handles later drops. destinations.js weights longer trips. Keep delivery targets accessible from a visible door.
+- world.js owns streets, bridges, collision, shadows and building depth. traffic.js and police.js handle vehicles and pursuits. Match UK lanes and test chase reversals. Garage entry pauses heat, a different outfit clears it. interior.js, garage.js and minimap.js handle shops, lock-up and navigation.
+- Match game-source/art/menu.webp for the rider, blue striped tracksuit, black balaclava, beige pack and black e-bike. Preserve pixel edges, occlusion and roof perspective. World-space speech should leave the viewport with its doorway. Draw navigation above scenery.
+- Keep game.londonbike.ridetest, file:///android_asset/game.html and soddenGreen.v2.save stable. Migrate older data in loadSave. Export covers persisted progress, excludes settings and live jobs. Validate imports before replacement. Keep Android file selection user-initiated and WebView offline.
+
+## Verification and publication
+
+Run node --test, npm run build:android and git diff --check. Commit the regenerated Android asset. Check landscape touch UI at 800×360, new game, skip, replay, calls, missions, save restore and changed systems. Verify actual Android installs separately. Keep dev mode available for beta.
+See README.md for release signing. Increment versionCode every release, sync display version, package metadata and tag. Never commit keys, passwords or tokens, print them in logs or replace the signing identity. If GitHub secrets are missing, sign locally with the existing key. Never publish a debug build as a beta.

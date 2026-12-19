@@ -105,6 +105,8 @@ function buildAssetMap() {
       assets[key] = toDataUri(full, 'image/png');
     }
   }
+  assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
+  assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");
   const menuWebp = path.join(artDir, 'menu.webp');
   if (fs.existsSync(menuWebp)) {
     assets.menuBg = toDataUri(menuWebp, 'image/webp');
@@ -129,6 +131,7 @@ const JS_MODULES = [
   'src/game/leroy.js',
   'src/game/minimap.js',
   'src/game/mission.js',
+  'src/game/train.js',
   'src/game/main.js',
 ];
 

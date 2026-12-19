@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="London Bike Ride Test" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+    <application android:label="Sodden Green" android:icon="@drawable/rider" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".RideActivity" android:exported="true"
             android:screenOrientation="sensorLandscape"

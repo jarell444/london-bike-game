@@ -1,4 +1,4 @@
-name: Build test APK
+name: Build Sodden Green
 on:
   push:
     branches: ['**']
@@ -24,21 +24,31 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-34 build-tools;34.0.0'
-      - run: gradle --no-daemon :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: sodden-green-v2-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
-      - name: Publish GitHub Pre-release on version tag
+          node-version: 22
+      - run: node --test && npm run build:android && git diff --exit-code --quiet app/src/main/assets/game.html
+      - run: gradle --no-daemon :app:assembleRelease
+      - name: Sign tagged release
+        id: sign
         if: startsWith(github.ref, 'refs/tags/v')
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STORE: ${{ secrets.SG_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.SG_KEYSTORE_PASSWORD }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          APK_NAME="sodden-green-${TAG}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
-          gh release create "$TAG" "$APK_NAME" \
-            --prerelease \
-            --title "Sodden Green ${TAG}" \
-            --generate-notes
+          if [[ -z "$STORE" || -z "$PASSWORD" ]]; then
+            echo "::warning::Signing secrets unavailable. Publish locally with scripts/sign-release.sh."
+            exit 0
+          fi
+          umask 077
+          export SG_STORE="$RUNNER_TEMP/release.p12" SG_PASSWORD_FILE="$RUNNER_TEMP/pass"
+          trap 'rm -f "$SG_STORE" "$SG_PASSWORD_FILE"' EXIT
+          printf %s "$STORE" | base64 -d > "$SG_STORE"
+          printf %s "$PASSWORD" > "$SG_PASSWORD_FILE"
+          bash scripts/sign-release.sh "sodden-green-$GITHUB_REF_NAME.apk"
+          echo 'verified=true' >> "$GITHUB_OUTPUT"
+      - name: Publish verified APK
+        if: steps.sign.outputs.verified == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" "sodden-green-$GITHUB_REF_NAME.apk" --verify-tag --prerelease --title "Sodden Green $GITHUB_REF_NAME" --generate-notes

@@ -13,9 +13,14 @@
     <div id="customer-line" hidden></div>
     <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
 
-    <!-- Title / Startup Screen -->
+    <div id="splash"><strong>SODDEN <b>GREEN</b></strong><small></small></div>
+    <section id="train" hidden>
+      <canvas width="1672" height="941"></canvas>
+      <p id="train-text"></p>
+      <button id="skip-train" class="hud-btn">SKIP ›</button>
+    </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.1</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -78,6 +83,13 @@
           </div>
           <button id="set-devmode" class="toggle-btn" type="button">OFF</button>
         </div>
+        <div class="setting-row">
+          <div class="setting-title">Save backup</div>
+          <button id="export-save" class="toggle-btn">EXPORT</button>
+          <button id="import-save" class="toggle-btn">IMPORT</button>
+          <input type="file" accept=".json" id="save-file" hidden>
+        </div>
+        <div id="backup-status" role="status" hidden></div>
         <div class="modal-footer">
           <button id="btn-reset-save" class="btn btn-secondary btn-small" type="button">RESET SAVE</button>
           <button id="btn-replay-intro" class="btn btn-secondary btn-small" type="button">REPLAY INTRO</button>
