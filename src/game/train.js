@@ -29,7 +29,7 @@ export function playTrain(audio, done) {
     rumble.connect(volume).connect(audio.sfxBus);
     rumble.start();
   }
-  let elapsed = 0, previous = performance.now(), index = -1, beat = 0, frame;
+  let elapsed = 0, previous = null, index = -1, beat = 0, frame;
   function finish() {
     cancelAnimationFrame(frame);
     skip.onclick = null;
@@ -40,7 +40,7 @@ export function playTrain(audio, done) {
   }
   skip.onclick = finish;
   function animate(now) {
-    const dt = Math.min(.2, (now - previous) / 1000);
+    const dt = previous === null ? 0 : Math.max(0, Math.min(.2, (now - previous) / 1000));
     previous = now;
     if (!document.hidden) elapsed += dt;
     if (elapsed >= 25) return finish();
