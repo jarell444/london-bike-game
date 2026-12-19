@@ -1726,153 +1726,38 @@ input[type="range"] {
 
 /* Top-Center Met Police Heat / Wanted HUD */
 .police-hud {
-  position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  width: min(236px, 44vw);
-  padding: 6px 10px 7px;
-  border-radius: 9px;
-  overflow: hidden;
-  background: rgba(14, 20, 30, 0.92);
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.56);
-  pointer-events: none;
+  position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); z-index:12; pointer-events:none; min-width:66px;
 }
-
-.police-hud[hidden] {
-  display: none;
+.indoor-mode .police-hud, .police-hud[hidden], .heat-badge[hidden],
+.inquiry-lens, .police-track { display:none; }
+.badge-row { display:flex; justify-content:center; gap:4px; }
+.badge-row svg {
+  display:block; width:clamp(27px,5.6vh,40px); height:auto; shape-rendering:crispEdges;
+  filter:drop-shadow(0 2px 1px #030914);
 }
-
-.indoor-mode .police-hud {
-  display: none !important;
-}
-
-.police-siren-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%);
-  animation: policeStrobe 0.55s steps(1) infinite;
-}
-
-.police-hud.evading .police-siren-bar {
-  background: linear-gradient(90deg, #4de0b8, #2dd4bf);
-  animation: none;
-}
-
-.police-hud.evading {
-  border-color: rgba(77, 224, 184, 0.65);
-}
-
-.police-hud.boxed {
-  border-color: rgba(255, 78, 84, 0.95);
-  background: rgba(34, 14, 18, 0.94);
-  animation: boxedPulse 0.45s ease-in-out infinite alternate;
-}
-
-.police-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 2px;
-  margin-bottom: 5px;
-}
-
-.police-label {
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: rgba(224, 234, 244, 0.85);
-}
-
-.police-stars {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.p-star {
-  color: rgba(110, 124, 142, 0.42);
-  text-shadow: none;
-}
-
-.p-star.lit {
-  color: var(--gold);
-  text-shadow: 0 0 8px rgba(246, 196, 69, 0.72);
-}
-
-.police-hud:not(.evading) .p-star.lit:nth-child(2) {
-  color: #4db8ff;
-  text-shadow: 0 0 8px rgba(56, 164, 255, 0.85);
-}
-
-.police-hud:not(.evading) .p-star.lit:nth-child(3) {
-  color: #ff5a64;
-  text-shadow: 0 0 8px rgba(255, 62, 74, 0.85);
-}
-
-.police-status {
-  margin-left: auto;
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: #ff8088;
-  white-space: nowrap;
-}
-
-.police-hud.evading .police-status {
-  color: var(--mint);
-}
-
-.police-track {
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.police-fill {
-  height: 100%;
-  width: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%);
-  transition: width 0.1s linear;
-}
-
-.police-hud.evading .police-fill {
-  background: linear-gradient(90deg, #2dd4bf, var(--mint));
-}
-
-.police-hud.boxed .police-fill {
-  background: linear-gradient(90deg, #ff3e4a, #ff7847);
-}
+.badge-row .inquiry-lens { display:none; }
+[data-state="investigating"] .inquiry-lens { display:block; animation:lens-pulse 1s ease-in-out infinite alternate; }
+.heat-badge { animation:badge-arrive .32s ease-out; }
+[data-state="pursuit"] .heat-badge svg { animation:badge-lights 1s steps(1) infinite; }
+[data-state="pursuit"] .heat-badge:nth-of-type(2) svg { animation-delay:-.5s; }
+[data-state="search"] .heat-badge svg { color:#edf5ff; animation:badge-dim .85s ease-in-out infinite alternate; }
+[data-state="arrest"] .heat-badge { color:#ff454d; }
+[data-state="escaped"] .heat-badge { color:#55ff98; animation:badge-clear .65s ease-out both; }
+.police-track { height:4px; margin-top:4px; background:#09101ddd; border:1px solid #09101d; }
+[data-state="search"] .police-track, [data-state="arrest"] .police-track { display:block; }
+#police-fill { height:100%; background:#52e0be; }
+[data-state="arrest"] #police-fill { background:#ff454d; }
+@keyframes badge-arrive { 40% { transform:scale(1.28); } }
+@keyframes badge-lights { 0% { color:#ff535c; } 50% { color:#58bcff; } }
+@keyframes badge-dim { to { color:#516782; opacity:.52; } }
+@keyframes lens-pulse { to { opacity:.6; transform:scale(.9); } }
+@keyframes badge-clear { 50% { opacity:1; } to { opacity:0; } }
 
 #stage.has-police-hud .chase-hud,
 #stage.has-police-hud .delivery-hud {
   top: calc(max(10px, env(safe-area-inset-top)) + 52px);
 }
-
-@keyframes policeStrobe {
-  0%   { background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%); }
-  50%  { background: linear-gradient(90deg, #ff3e4a 0%, #ff3e4a 50%, #38a4ff 50%, #38a4ff 100%); }
-}
-
-@keyframes boxedPulse {
-  from { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.56); }
-  to   { box-shadow: 0 0 22px rgba(255, 62, 74, 0.72), 0 6px 20px rgba(0, 0, 0, 0.6); }
-}
-
-
-
-
-
 
 #settings-modal .modal-card {
   max-height: 94vh;
@@ -2129,7 +2014,3 @@ input[type="range"] {
 
 .bar-track.depleted { animation: empty-battery .28s ease-in-out 3; }
 @keyframes empty-battery { 50% { background: #ff4857; box-shadow: 0 0 6px #ff4857; } }
-.police-hud.investigating { border-color: #ffc64c; }
-.police-hud.investigating .police-status { color: #ffc64c; }
-.police-hud.investigating .police-siren-bar,
-.police-hud.investigating .police-fill { animation: none; background: #ffc64c; }

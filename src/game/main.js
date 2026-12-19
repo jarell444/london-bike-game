@@ -282,10 +282,8 @@ async function boot() {
   const phoneTimerFill = document.getElementById('phone-timer-fill');
 
   const policeHud = document.getElementById('police-hud');
-  const policeStar1 = document.getElementById('police-star-1');
-  const policeStar2 = document.getElementById('police-star-2');
-  const policeStar3 = document.getElementById('police-star-3');
-  const policeStatusEl = document.getElementById('police-status');
+  const badges = [...policeHud.querySelectorAll('.heat-badge')];
+  let escapeUntil = 0, escapedLevel = 0;
   const policeFill = document.getElementById('police-fill');
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
@@ -370,6 +368,13 @@ async function boot() {
   leroyScene.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.leroyDesk + ')';
 
   const audio = new SoundEngine();
+  let androidPaused = false, pageHidden = false;
+  const syncAudio = () => audio.setBackground(androidPaused || pageHidden || document.hidden);
+  window.setRidePaused = paused => { androidPaused = paused; syncAudio(); };
+  window.addEventListener('pagehide', () => { pageHidden = true; syncAudio(); });
+  window.addEventListener('pageshow', () => { pageHidden = false; syncAudio(); });
+  document.addEventListener('visibilitychange', syncAudio);
+  syncAudio();
   const input = new InputManager();
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
@@ -1719,6 +1724,7 @@ async function boot() {
     stage.classList.remove('indoor-mode');
     delivery.cancel();
     hustle.cancel();
+    escapeUntil = 0;
     police.reset();
     fleeingBuyers.length = 0;
     Object.assign(saveData, restored);
@@ -1792,6 +1798,7 @@ async function boot() {
     saveData.roamingSeconds = 0;
     greenRun.syncFromSave(saveData);
     hustle.cancel();
+    escapeUntil = 0;
     police.reset();
     fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
@@ -2428,11 +2435,12 @@ async function boot() {
         showToast(`HEAT ${'★'.repeat(level)} — ${reason}`, 3.0);
         shake = Math.max(shake, 3.8);
       },
-      onEscaped: () => {
+      onEscaped: level => {
+        escapedLevel = level;
+        escapeUntil = performance.now() + 650;
         saveData.stats.escapes++;
         persistProgress();
         audio.playHeatClear();
-        showBanner('HEAT CLEARED', 'ESCAPED THE FEDS', 2.8, { slim: true, sfx: 'none' });
       },
       onBusted: (fine) => {
         saveData.stats.arrests++;
@@ -2522,35 +2530,24 @@ async function boot() {
   }
 
   function updatePoliceHUD() {
-    const show = screen === 'play' && locationMode === 'street' && (police.heat > 0 || police.investigating);
-    policeHud.classList.toggle('investigating', police.investigating);
+    if (police.heat || police.investigating) escapeUntil = 0;
+    const cleared = performance.now() < escapeUntil;
+    const level = cleared ? escapedLevel : police.heat;
+    const show = screen === 'play' && locationMode === 'street' && (level > 0 || police.investigating);
     policeHud.hidden = !show;
     stage.classList.toggle('has-police-hud', show);
     if (!show) return;
 
-    policeStar1.classList.toggle('lit', police.heat >= 1);
-    policeStar2.classList.toggle('lit', police.heat >= 2);
-    policeStar3.classList.toggle('lit', police.heat >= 3);
-
-    const isBoxed = police.bustProgress > 0.04;
-    const isEvading = !police.spotted && !isBoxed;
-    policeHud.classList.toggle('boxed', isBoxed);
-    policeHud.classList.toggle('evading', isEvading);
-
-    if (police.investigating) {
-      policeStatusEl.textContent = 'INVESTIGATING';
-      policeFill.style.width = '100%';
-    } else if (isBoxed) {
-      policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
-      policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
-    } else if (isEvading) {
-      const pct = Math.min(100, Math.max(0, Math.round(police.evadeProgress)));
-      policeStatusEl.textContent = `SEARCHING ${pct}%`;
-      policeFill.style.width = `${pct}%`;
-    } else {
-      policeStatusEl.textContent = police.onFoot ? 'ON FOOT' : police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
-      policeFill.style.width = '100%';
+    const state = cleared ? 'escaped' : police.investigating ? 'investigating' :
+      police.bustProgress > .04 ? 'arrest' : police.spotted ? 'pursuit' : 'search';
+    if (policeHud.dataset.state !== state || policeHud.dataset.level !== String(level)) {
+      policeHud.dataset.state = state;
+      policeHud.dataset.level = level;
+      policeHud.setAttribute('aria-label', 'Police ' + state + (level ? ', level ' + level : ''));
+      badges.forEach((badge,i) => { badge.hidden = i >= level; });
     }
+    const progress = state === 'arrest' ? police.bustProgress * 100 : police.evadeProgress;
+    policeFill.style.width = Math.round(progress) + '%';
   }
 
   function updateHUD() {

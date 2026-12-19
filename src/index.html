@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.9</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.10</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -134,7 +134,7 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.9</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.10</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -198,18 +198,26 @@
     </div>
 
     <!-- Live Police Heat / Wanted HUD -->
-    <div id="police-hud" class="police-hud" hidden>
-      <div class="police-siren-bar" aria-hidden="true"></div>
-      <div class="police-head">
-        <span class="police-label">HEAT</span>
-        <span class="police-stars" aria-label="Wanted level">
-          <span id="police-star-1" class="p-star">★</span>
-          <span id="police-star-2" class="p-star">★</span>
-          <span id="police-star-3" class="p-star">★</span>
-        </span>
-        <span id="police-status" class="police-status">PURSUED</span>
+    <div id="police-hud" class="police-hud" role="img" aria-label="Police" hidden>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><g id="met-badge">
+          <path fill="#070e18" d="M0 2H22V13H20V16H17V19H14V21H8V19H5V16H2V13H0Z"/>
+          <path fill="currentColor" d="M1 3H21V12H19V15H16V18H13V20H9V18H6V15H3V12H1Z"/>
+          <path fill="#142339" d="M3 5H19V11H17V14H14V16H12V18H10V16H8V14H5V11H3Z"/>
+          <path fill="white" d="M4 6H7V9H4ZM10 6H13V9H10ZM16 6H18V9H16Z"/>
+          <path fill="currentColor" d="M7 9H10V12H7ZM13 9H16V12H13ZM10 13H13V15H10Z"/>
+        </g></defs>
+      </svg>
+      <div class="badge-row" aria-hidden="true">
+        <svg class="inquiry-lens" viewBox="0 0 22 22" fill="#ffcb51">
+          <path fill-rule="evenodd" d="M5 1H14V3H17V6H19V13H16V16H13V18H6V16H3V13H1V6H3V3H5ZM6 5V7H5V12H7V14H12V12H15V7H13V5Z"/>
+          <path d="M14 14H18V16H20V18H22V22H18V20H16V18H14Z"/>
+        </svg>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
       </div>
-      <div class="police-track"><div id="police-fill" class="police-fill"></div></div>
+      <div class="police-track"><div id="police-fill"></div></div>
     </div>
 
     <!-- Live Escape / Chase Bar -->

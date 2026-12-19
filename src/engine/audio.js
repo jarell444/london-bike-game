@@ -6,6 +6,8 @@ export class SoundEngine {
     this.sfxEnabled = true;
     this.musicEnabled = true;
     this.started = false;
+    this.background = false;
+    this.announcement = null;
     this.sfxBus = null;
     this.musicBus = null;
     this.motorOsc = null;
@@ -22,7 +24,21 @@ export class SoundEngine {
     this._sirenPhase = 0;
   }
 
+  setBackground(hidden) {
+    if (this.background === hidden) return;
+    this.background = hidden;
+    if (this.announcement) {
+      if (hidden) this.announcement.pause();
+      else if (this.sfxEnabled && !this.announcement.ended) this.announcement.play().catch(() => {});
+    }
+    if (!this.ctx || this.ctx.state === 'closed') return;
+    // Mute immediately even if Android delays the asynchronous context transition.
+    this.output.gain.value = hidden ? 0 : 1;
+    (hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
   unlock() {
+    if (this.background) return;
     if (this.started) {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       return;
@@ -33,13 +49,15 @@ export class SoundEngine {
     this.ctx = new AC();
     this.started = true;
 
+    this.output = this.ctx.createGain();
+    this.output.connect(this.ctx.destination);
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = this.sfxEnabled ? 0.72 : 0;
-    this.sfxBus.connect(this.ctx.destination);
+    this.sfxBus.connect(this.output);
 
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = this.musicEnabled ? 0.24 : 0;
-    this.musicBus.connect(this.ctx.destination);
+    this.musicBus.connect(this.output);
 
     // Reusable pink-ish noise buffer for rain and wet tyre drift hiss
     const bufLen = this.ctx.sampleRate * 2;
@@ -131,7 +149,7 @@ export class SoundEngine {
 
     const stepMs = 240;
     this._musicTimer = window.setInterval(() => {
-      if (!this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+      if (this.background || !this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const step = this._musicStep % 32;
       this._musicStep += 1;

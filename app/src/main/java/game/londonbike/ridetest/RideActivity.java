@@ -149,7 +149,15 @@ public final class RideActivity extends Activity {
         if (focused) applyImmersiveMode();
     }
 
-    @Override protected void onPause() { game.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); game.onResume(); }
+    @Override protected void onPause() {
+        game.evaluateJavascript("window.setRidePaused?.(true)", null);
+        game.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        game.onResume();
+        game.evaluateJavascript("window.setRidePaused?.(false)", null);
+    }
     @Override protected void onDestroy() { game.destroy(); super.onDestroy(); }
 }

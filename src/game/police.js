@@ -735,6 +735,7 @@ export class PoliceManager {
             bike.vy = wy / len * kick + rc * slip;
             if (front) {
               // A small initial offset keeps tyre grip from cancelling the entire slide.
+              bike.reboundTime = this.contactDelay;
               const nudge = side * (5 + 6 * strength);
               bike.x -= rs * nudge;
               bike.y += rc * nudge;

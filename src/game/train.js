@@ -34,6 +34,7 @@ export function playTrain(audio, done) {
   function finish() {
     cancelAnimationFrame(frame);
     skip.onclick = null;
+    audio.announcement = null;
     pa.pause();
     rumble?.stop();
     scene.hidden = true;
@@ -68,7 +69,10 @@ export function playTrain(audio, done) {
     }
     if (index + 1 < panels.length && elapsed >= panels[index + 1][0]) {
       caption.textContent = panels[++index][1];
-      if (index === 5 && audio.sfxEnabled) pa.play().catch(() => {});
+      if (index === 5 && audio.sfxEnabled) {
+        audio.announcement = pa;
+        if (!audio.background) pa.play().catch(() => {});
+      }
     }
     const end = panels[index + 1]?.[0] ?? 25;
     caption.style.opacity = Math.min(1, (elapsed - panels[index][0]) * 3, (end - elapsed) * 3);

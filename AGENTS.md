@@ -64,3 +64,8 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 - Repeatable Leroy phone jobs call police.phoneTheft. Seeing both parties gives two stars. Hearing a shout or receiving a delayed civilian report sends a patrol to the reported scene. Identification there gives one star. Reports are temporary and cleared on outfit changes. The scripted intro and witnessed handovers retain their own rules.
 - BikePhysics locks boost at empty until release and 20% charge. Salbo and the SUV appear only in the mission and replays. Keep the post-mission rumours in StreetLife.
+
+### Beta 10
+
+- updatePoliceHUD renders one chequered badge per level, a lens during investigation and bars for escape and arrest. Foot pursuit has no extra HUD icon. Check the escape flash is clear of banners.
+- RideActivity and page visibility both gate SoundEngine playback. Check the train announcement separately. Preserve bumper deflection when tuning grip. Police sightlines remain as in Beta 9.

@@ -42,6 +42,7 @@ export class BikePhysics {
     this.boosting = false;
     this.drifting = false;
     this.slipRatio = 0; // 0..1 lateral slide intensity
+    this.reboundTime = 0;
     this.hopZ = 0;
     this.hopVz = 0;
     this.onPavement = false;
@@ -192,7 +193,9 @@ export class BikePhysics {
     // Wet London tarmac lateral grip (+5% per tyres upgrade level + bike model grip + Cool Head)
     const tyreLvl = Number(this.upgrades.tyres) || 0;
     const tyreBonus = modelBonus.grip * (1 + tyreLvl * 0.05) * (this.cigsTimer > 0 ? 1.15 : 1.0);
-    const lateralGrip = (handbrake ? 2.4 : 8.5) * tyreBonus;
+    // Preserve the original sideways clearance after a bumper impact.
+    this.reboundTime = Math.max(0, this.reboundTime - dt);
+    const lateralGrip = (handbrake ? 2.4 : this.reboundTime > 0 ? 8.5 : 10.2) * tyreBonus;
     latVel *= Math.exp(-lateralGrip * dt);
 
     // Reconstruct world velocity
@@ -203,7 +206,8 @@ export class BikePhysics {
     // Track drift / slip intensity for tyres, spray, and audio
     const slip = Math.min(1, Math.abs(latVel) / 48);
     this.slipRatio = slip;
-    this.drifting = (handbrake && this.speed > 36 && steerStrength > 0.08) || slip > 0.32;
+    this.drifting = (handbrake && this.speed > 36 && steerStrength > 0.08) ||
+      (this.speed >= 60 && slip > 0.55 && Math.abs(latVel) > this.speed * 0.26);
 
     // Move and resolve collisions smoothly
     const nextX = this.x + this.vx * dt;

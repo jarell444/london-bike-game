@@ -429,12 +429,12 @@ export class World {
     const rearX = bike.x - Math.cos(bike.angle) * 10;
     const rearY = bike.y - Math.sin(bike.angle) * 10;
 
-    if (bike.drifting || bike.boosting) {
+    if (bike.drifting) {
       this.skids.push({
         x: rearX,
         y: rearY,
         angle: bike.angle,
-        alpha: bike.drifting ? 0.42 : 0.24,
+        alpha: 0.42,
         life: 2.2,
       });
       if (this.skids.length > 140) this.skids.shift();

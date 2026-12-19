@@ -1733,153 +1733,38 @@ input[type="range"] {
 
 /* Top-Center Met Police Heat / Wanted HUD */
 .police-hud {
-  position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  width: min(236px, 44vw);
-  padding: 6px 10px 7px;
-  border-radius: 9px;
-  overflow: hidden;
-  background: rgba(14, 20, 30, 0.92);
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.56);
-  pointer-events: none;
+  position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); z-index:12; pointer-events:none; min-width:66px;
 }
-
-.police-hud[hidden] {
-  display: none;
+.indoor-mode .police-hud, .police-hud[hidden], .heat-badge[hidden],
+.inquiry-lens, .police-track { display:none; }
+.badge-row { display:flex; justify-content:center; gap:4px; }
+.badge-row svg {
+  display:block; width:clamp(27px,5.6vh,40px); height:auto; shape-rendering:crispEdges;
+  filter:drop-shadow(0 2px 1px #030914);
 }
-
-.indoor-mode .police-hud {
-  display: none !important;
-}
-
-.police-siren-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%);
-  animation: policeStrobe 0.55s steps(1) infinite;
-}
-
-.police-hud.evading .police-siren-bar {
-  background: linear-gradient(90deg, #4de0b8, #2dd4bf);
-  animation: none;
-}
-
-.police-hud.evading {
-  border-color: rgba(77, 224, 184, 0.65);
-}
-
-.police-hud.boxed {
-  border-color: rgba(255, 78, 84, 0.95);
-  background: rgba(34, 14, 18, 0.94);
-  animation: boxedPulse 0.45s ease-in-out infinite alternate;
-}
-
-.police-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 2px;
-  margin-bottom: 5px;
-}
-
-.police-label {
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: rgba(224, 234, 244, 0.85);
-}
-
-.police-stars {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.p-star {
-  color: rgba(110, 124, 142, 0.42);
-  text-shadow: none;
-}
-
-.p-star.lit {
-  color: var(--gold);
-  text-shadow: 0 0 8px rgba(246, 196, 69, 0.72);
-}
-
-.police-hud:not(.evading) .p-star.lit:nth-child(2) {
-  color: #4db8ff;
-  text-shadow: 0 0 8px rgba(56, 164, 255, 0.85);
-}
-
-.police-hud:not(.evading) .p-star.lit:nth-child(3) {
-  color: #ff5a64;
-  text-shadow: 0 0 8px rgba(255, 62, 74, 0.85);
-}
-
-.police-status {
-  margin-left: auto;
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: #ff8088;
-  white-space: nowrap;
-}
-
-.police-hud.evading .police-status {
-  color: var(--mint);
-}
-
-.police-track {
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.police-fill {
-  height: 100%;
-  width: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%);
-  transition: width 0.1s linear;
-}
-
-.police-hud.evading .police-fill {
-  background: linear-gradient(90deg, #2dd4bf, var(--mint));
-}
-
-.police-hud.boxed .police-fill {
-  background: linear-gradient(90deg, #ff3e4a, #ff7847);
-}
+.badge-row .inquiry-lens { display:none; }
+[data-state="investigating"] .inquiry-lens { display:block; animation:lens-pulse 1s ease-in-out infinite alternate; }
+.heat-badge { animation:badge-arrive .32s ease-out; }
+[data-state="pursuit"] .heat-badge svg { animation:badge-lights 1s steps(1) infinite; }
+[data-state="pursuit"] .heat-badge:nth-of-type(2) svg { animation-delay:-.5s; }
+[data-state="search"] .heat-badge svg { color:#edf5ff; animation:badge-dim .85s ease-in-out infinite alternate; }
+[data-state="arrest"] .heat-badge { color:#ff454d; }
+[data-state="escaped"] .heat-badge { color:#55ff98; animation:badge-clear .65s ease-out both; }
+.police-track { height:4px; margin-top:4px; background:#09101ddd; border:1px solid #09101d; }
+[data-state="search"] .police-track, [data-state="arrest"] .police-track { display:block; }
+#police-fill { height:100%; background:#52e0be; }
+[data-state="arrest"] #police-fill { background:#ff454d; }
+@keyframes badge-arrive { 40% { transform:scale(1.28); } }
+@keyframes badge-lights { 0% { color:#ff535c; } 50% { color:#58bcff; } }
+@keyframes badge-dim { to { color:#516782; opacity:.52; } }
+@keyframes lens-pulse { to { opacity:.6; transform:scale(.9); } }
+@keyframes badge-clear { 50% { opacity:1; } to { opacity:0; } }
 
 #stage.has-police-hud .chase-hud,
 #stage.has-police-hud .delivery-hud {
   top: calc(max(10px, env(safe-area-inset-top)) + 52px);
 }
-
-@keyframes policeStrobe {
-  0%   { background: linear-gradient(90deg, #38a4ff 0%, #38a4ff 50%, #ff3e4a 50%, #ff3e4a 100%); }
-  50%  { background: linear-gradient(90deg, #ff3e4a 0%, #ff3e4a 50%, #38a4ff 50%, #38a4ff 100%); }
-}
-
-@keyframes boxedPulse {
-  from { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.56); }
-  to   { box-shadow: 0 0 22px rgba(255, 62, 74, 0.72), 0 6px 20px rgba(0, 0, 0, 0.6); }
-}
-
-
-
-
-
 
 #settings-modal .modal-card {
   max-height: 94vh;
@@ -2136,10 +2021,6 @@ input[type="range"] {
 
 .bar-track.depleted { animation: empty-battery .28s ease-in-out 3; }
 @keyframes empty-battery { 50% { background: #ff4857; box-shadow: 0 0 6px #ff4857; } }
-.police-hud.investigating { border-color: #ffc64c; }
-.police-hud.investigating .police-status { color: #ffc64c; }
-.police-hud.investigating .police-siren-bar,
-.police-hud.investigating .police-fill { animation: none; background: #ffc64c; }
 
   </style>
 </head>
@@ -2156,7 +2037,7 @@ input[type="range"] {
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.9</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.10</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -2269,7 +2150,7 @@ input[type="range"] {
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.9</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.10</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -2333,18 +2214,26 @@ input[type="range"] {
     </div>
 
     <!-- Live Police Heat / Wanted HUD -->
-    <div id="police-hud" class="police-hud" hidden>
-      <div class="police-siren-bar" aria-hidden="true"></div>
-      <div class="police-head">
-        <span class="police-label">HEAT</span>
-        <span class="police-stars" aria-label="Wanted level">
-          <span id="police-star-1" class="p-star">★</span>
-          <span id="police-star-2" class="p-star">★</span>
-          <span id="police-star-3" class="p-star">★</span>
-        </span>
-        <span id="police-status" class="police-status">PURSUED</span>
+    <div id="police-hud" class="police-hud" role="img" aria-label="Police" hidden>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><g id="met-badge">
+          <path fill="#070e18" d="M0 2H22V13H20V16H17V19H14V21H8V19H5V16H2V13H0Z"/>
+          <path fill="currentColor" d="M1 3H21V12H19V15H16V18H13V20H9V18H6V15H3V12H1Z"/>
+          <path fill="#142339" d="M3 5H19V11H17V14H14V16H12V18H10V16H8V14H5V11H3Z"/>
+          <path fill="white" d="M4 6H7V9H4ZM10 6H13V9H10ZM16 6H18V9H16Z"/>
+          <path fill="currentColor" d="M7 9H10V12H7ZM13 9H16V12H13ZM10 13H13V15H10Z"/>
+        </g></defs>
+      </svg>
+      <div class="badge-row" aria-hidden="true">
+        <svg class="inquiry-lens" viewBox="0 0 22 22" fill="#ffcb51">
+          <path fill-rule="evenodd" d="M5 1H14V3H17V6H19V13H16V16H13V18H6V16H3V13H1V6H3V3H5ZM6 5V7H5V12H7V14H12V12H15V7H13V5Z"/>
+          <path d="M14 14H18V16H20V18H22V22H18V20H16V18H14Z"/>
+        </svg>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
+        <span class="heat-badge"><svg viewBox="0 0 22 22"><use href="#met-badge"/></svg></span>
       </div>
-      <div class="police-track"><div id="police-fill" class="police-fill"></div></div>
+      <div class="police-track"><div id="police-fill"></div></div>
     </div>
 
     <!-- Live Escape / Chase Bar -->
@@ -2492,6 +2381,8 @@ class SoundEngine {
     this.sfxEnabled = true;
     this.musicEnabled = true;
     this.started = false;
+    this.background = false;
+    this.announcement = null;
     this.sfxBus = null;
     this.musicBus = null;
     this.motorOsc = null;
@@ -2508,7 +2399,21 @@ class SoundEngine {
     this._sirenPhase = 0;
   }
 
+  setBackground(hidden) {
+    if (this.background === hidden) return;
+    this.background = hidden;
+    if (this.announcement) {
+      if (hidden) this.announcement.pause();
+      else if (this.sfxEnabled && !this.announcement.ended) this.announcement.play().catch(() => {});
+    }
+    if (!this.ctx || this.ctx.state === 'closed') return;
+    // Mute immediately even if Android delays the asynchronous context transition.
+    this.output.gain.value = hidden ? 0 : 1;
+    (hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
   unlock() {
+    if (this.background) return;
     if (this.started) {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       return;
@@ -2519,13 +2424,15 @@ class SoundEngine {
     this.ctx = new AC();
     this.started = true;
 
+    this.output = this.ctx.createGain();
+    this.output.connect(this.ctx.destination);
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = this.sfxEnabled ? 0.72 : 0;
-    this.sfxBus.connect(this.ctx.destination);
+    this.sfxBus.connect(this.output);
 
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = this.musicEnabled ? 0.24 : 0;
-    this.musicBus.connect(this.ctx.destination);
+    this.musicBus.connect(this.output);
 
     // Reusable pink-ish noise buffer for rain and wet tyre drift hiss
     const bufLen = this.ctx.sampleRate * 2;
@@ -2617,7 +2524,7 @@ class SoundEngine {
 
     const stepMs = 240;
     this._musicTimer = window.setInterval(() => {
-      if (!this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+      if (this.background || !this.started || !this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const step = this._musicStep % 32;
       this._musicStep += 1;
@@ -3236,6 +3143,7 @@ class BikePhysics {
     this.boosting = false;
     this.drifting = false;
     this.slipRatio = 0; // 0..1 lateral slide intensity
+    this.reboundTime = 0;
     this.hopZ = 0;
     this.hopVz = 0;
     this.onPavement = false;
@@ -3386,7 +3294,9 @@ class BikePhysics {
     // Wet London tarmac lateral grip (+5% per tyres upgrade level + bike model grip + Cool Head)
     const tyreLvl = Number(this.upgrades.tyres) || 0;
     const tyreBonus = modelBonus.grip * (1 + tyreLvl * 0.05) * (this.cigsTimer > 0 ? 1.15 : 1.0);
-    const lateralGrip = (handbrake ? 2.4 : 8.5) * tyreBonus;
+    // Preserve the original sideways clearance after a bumper impact.
+    this.reboundTime = Math.max(0, this.reboundTime - dt);
+    const lateralGrip = (handbrake ? 2.4 : this.reboundTime > 0 ? 8.5 : 10.2) * tyreBonus;
     latVel *= Math.exp(-lateralGrip * dt);
 
     // Reconstruct world velocity
@@ -3397,7 +3307,8 @@ class BikePhysics {
     // Track drift / slip intensity for tyres, spray, and audio
     const slip = Math.min(1, Math.abs(latVel) / 48);
     this.slipRatio = slip;
-    this.drifting = (handbrake && this.speed > 36 && steerStrength > 0.08) || slip > 0.32;
+    this.drifting = (handbrake && this.speed > 36 && steerStrength > 0.08) ||
+      (this.speed >= 60 && slip > 0.55 && Math.abs(latVel) > this.speed * 0.26);
 
     // Move and resolve collisions smoothly
     const nextX = this.x + this.vx * dt;
@@ -3878,12 +3789,12 @@ class World {
     const rearX = bike.x - Math.cos(bike.angle) * 10;
     const rearY = bike.y - Math.sin(bike.angle) * 10;
 
-    if (bike.drifting || bike.boosting) {
+    if (bike.drifting) {
       this.skids.push({
         x: rearX,
         y: rearY,
         angle: bike.angle,
-        alpha: bike.drifting ? 0.42 : 0.24,
+        alpha: 0.42,
         life: 2.2,
       });
       if (this.skids.length > 140) this.skids.shift();
@@ -7236,6 +7147,7 @@ class PoliceManager {
             bike.vy = wy / len * kick + rc * slip;
             if (front) {
               // A small initial offset keeps tyre grip from cancelling the entire slide.
+              bike.reboundTime = this.contactDelay;
               const nudge = side * (5 + 6 * strength);
               bike.x -= rs * nudge;
               bike.y += rc * nudge;
@@ -10898,6 +10810,7 @@ function playTrain(audio, done) {
   function finish() {
     cancelAnimationFrame(frame);
     skip.onclick = null;
+    audio.announcement = null;
     pa.pause();
     rumble?.stop();
     scene.hidden = true;
@@ -10932,7 +10845,10 @@ function playTrain(audio, done) {
     }
     if (index + 1 < panels.length && elapsed >= panels[index + 1][0]) {
       caption.textContent = panels[++index][1];
-      if (index === 5 && audio.sfxEnabled) pa.play().catch(() => {});
+      if (index === 5 && audio.sfxEnabled) {
+        audio.announcement = pa;
+        if (!audio.background) pa.play().catch(() => {});
+      }
     }
     const end = panels[index + 1]?.[0] ?? 25;
     caption.style.opacity = Math.min(1, (elapsed - panels[index][0]) * 3, (end - elapsed) * 3);
@@ -11408,8 +11324,8 @@ const guideTopics = [
     'Hold Boost for a burst of speed. Release it to recharge the battery. If empty, release and recharge to 20% before boosting again.',
     'Tune the motor for speed, torque for acceleration, tyres for grip and battery for longer boosts.'],
   ['Police', 'Lose the heat',
-    'Amber means a patrol is investigating a theft. Clear the area before they identify you. Crowds report thefts faster.',
-    'Break sight for 20, 30 or 40 seconds at one, two or three stars. If they see you again, the search starts over.',
+    'An amber magnifier means police are investigating. Red and blue badges mean pursuit. Each badge is one wanted level.',
+    'Fading badges mean police lost sight. Fill the turquoise bar to escape in 20, 30 or 40 seconds. A red bar means arrest is close.',
     'Slip into the lock-up unseen. Your heat pauses indoors. Change into a different outfit to clear it.',
     'Officers can jump out and follow you through alleys. Keep moving. Switching bikes won’t clear your heat.'],
   ['Work', 'Earn a few quid',
@@ -11756,10 +11672,8 @@ async function boot() {
   const phoneTimerFill = document.getElementById('phone-timer-fill');
 
   const policeHud = document.getElementById('police-hud');
-  const policeStar1 = document.getElementById('police-star-1');
-  const policeStar2 = document.getElementById('police-star-2');
-  const policeStar3 = document.getElementById('police-star-3');
-  const policeStatusEl = document.getElementById('police-status');
+  const badges = [...policeHud.querySelectorAll('.heat-badge')];
+  let escapeUntil = 0, escapedLevel = 0;
   const policeFill = document.getElementById('police-fill');
   const chaseHud = document.getElementById('chase-hud');
   const chaseStatus = document.getElementById('chase-status');
@@ -11844,6 +11758,13 @@ async function boot() {
   leroyScene.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.leroyDesk + ')';
 
   const audio = new SoundEngine();
+  let androidPaused = false, pageHidden = false;
+  const syncAudio = () => audio.setBackground(androidPaused || pageHidden || document.hidden);
+  window.setRidePaused = paused => { androidPaused = paused; syncAudio(); };
+  window.addEventListener('pagehide', () => { pageHidden = true; syncAudio(); });
+  window.addEventListener('pageshow', () => { pageHidden = false; syncAudio(); });
+  document.addEventListener('visibilitychange', syncAudio);
+  syncAudio();
   const input = new InputManager();
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
@@ -13193,6 +13114,7 @@ async function boot() {
     stage.classList.remove('indoor-mode');
     delivery.cancel();
     hustle.cancel();
+    escapeUntil = 0;
     police.reset();
     fleeingBuyers.length = 0;
     Object.assign(saveData, restored);
@@ -13266,6 +13188,7 @@ async function boot() {
     saveData.roamingSeconds = 0;
     greenRun.syncFromSave(saveData);
     hustle.cancel();
+    escapeUntil = 0;
     police.reset();
     fleeingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
@@ -13902,11 +13825,12 @@ async function boot() {
         showToast(`HEAT ${'★'.repeat(level)} — ${reason}`, 3.0);
         shake = Math.max(shake, 3.8);
       },
-      onEscaped: () => {
+      onEscaped: level => {
+        escapedLevel = level;
+        escapeUntil = performance.now() + 650;
         saveData.stats.escapes++;
         persistProgress();
         audio.playHeatClear();
-        showBanner('HEAT CLEARED', 'ESCAPED THE FEDS', 2.8, { slim: true, sfx: 'none' });
       },
       onBusted: (fine) => {
         saveData.stats.arrests++;
@@ -13996,35 +13920,24 @@ async function boot() {
   }
 
   function updatePoliceHUD() {
-    const show = screen === 'play' && locationMode === 'street' && (police.heat > 0 || police.investigating);
-    policeHud.classList.toggle('investigating', police.investigating);
+    if (police.heat || police.investigating) escapeUntil = 0;
+    const cleared = performance.now() < escapeUntil;
+    const level = cleared ? escapedLevel : police.heat;
+    const show = screen === 'play' && locationMode === 'street' && (level > 0 || police.investigating);
     policeHud.hidden = !show;
     stage.classList.toggle('has-police-hud', show);
     if (!show) return;
 
-    policeStar1.classList.toggle('lit', police.heat >= 1);
-    policeStar2.classList.toggle('lit', police.heat >= 2);
-    policeStar3.classList.toggle('lit', police.heat >= 3);
-
-    const isBoxed = police.bustProgress > 0.04;
-    const isEvading = !police.spotted && !isBoxed;
-    policeHud.classList.toggle('boxed', isBoxed);
-    policeHud.classList.toggle('evading', isEvading);
-
-    if (police.investigating) {
-      policeStatusEl.textContent = 'INVESTIGATING';
-      policeFill.style.width = '100%';
-    } else if (isBoxed) {
-      policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
-      policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
-    } else if (isEvading) {
-      const pct = Math.min(100, Math.max(0, Math.round(police.evadeProgress)));
-      policeStatusEl.textContent = `SEARCHING ${pct}%`;
-      policeFill.style.width = `${pct}%`;
-    } else {
-      policeStatusEl.textContent = police.onFoot ? 'ON FOOT' : police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
-      policeFill.style.width = '100%';
+    const state = cleared ? 'escaped' : police.investigating ? 'investigating' :
+      police.bustProgress > .04 ? 'arrest' : police.spotted ? 'pursuit' : 'search';
+    if (policeHud.dataset.state !== state || policeHud.dataset.level !== String(level)) {
+      policeHud.dataset.state = state;
+      policeHud.dataset.level = level;
+      policeHud.setAttribute('aria-label', 'Police ' + state + (level ? ', level ' + level : ''));
+      badges.forEach((badge,i) => { badge.hidden = i >= level; });
     }
+    const progress = state === 'arrest' ? police.bustProgress * 100 : police.evadeProgress;
+    policeFill.style.width = Math.round(progress) + '%';
   }
 
   function updateHUD() {
