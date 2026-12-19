@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CITY, createCity, mapProjection, clampCamera } from '../src/game/city.js';
+import { World } from '../src/game/world.js';
+import { MinimapRenderer } from '../src/game/minimap.js';
+
+// Synthetic fixture only. No future district geometry is shipped with the game.
+const north={
+  name:'Test district', bounds:{minX:-964,maxX:876,minY:-1090,maxY:-88},
+  connectBatesonSpur:true,
+  roads:[{x:-560,y:-900,w:84,h:822}],
+  buildings:[{x:-450,y:-680,w:110,h:100,height:30}],
+  labels:[['TEST',-518,-540,'white']]
+};
+
+test('existing bounds, surface types and camera framing stay unchanged',()=>{
+  const w=new World({});
+  assert.deepEqual([w.width,w.height],[1840,1520]);
+  assert.deepEqual(CITY.mapBounds,{minX:-990,maxX:920,minY:-125,maxY:1450});
+  assert.ok(w.colliders.some(b=>b.kind==='barrier-north'));
+  for(const [x,y] of [[-518,-60],[-120,445],[112,144],[260,1200],[-890,697],[500,1360]])
+    assert.equal(w.isPavement(x,y),false);
+  for(const [x,y] of [[380,245],[-425,350],[120,205]]) assert.ok(w.isPavement(x,y));
+  const camera={x:-1200,y:-1200};
+  clampCamera(camera,{width:800,height:360},CITY.bounds);
+  assert.deepEqual(camera,{x:-596,y:64});
+  clampCamera(camera,{width:2200,height:1800},CITY.bounds);
+  assert.deepEqual(camera,{x:-44,y:672});
+});
+
+test('a northern district updates collision, road surface, sightlines, camera and names together',()=>{
+  const city=createCity([north]),w=new World({},city);
+  assert.equal(w.getZoneName(-518,-640),'TEST DISTRICT');
+  assert.equal(w.getZoneName(380,275),'STATION CUT-THROUGH');
+  assert.ok(!city.northClosed && !w.colliders.some(b=>b.kind==='barrier-north'));
+  for(let y=0;y>=-810;y-=5){
+    assert.equal(w.isPavement(-518,y),false);
+    assert.equal(w.resolveCircle(-518,y,9).y,y);
+  }
+  assert.ok(w.resolveCircle(-455,-650,9).collided);
+  assert.ok(!w.hasLineOfSight(-518,-650,-320,-650));
+  assert.ok(w.buildings.includes(north.buildings[0]));
+  assert.ok(city.footprints.includes(north.buildings[0]));
+  assert.ok(city.paint.some(([x,y])=>x===-560 && y===-900));
+  const view={x:0,y:-1800};
+  clampCamera(view,{width:800,height:360},city.bounds);
+  assert.equal(view.y,-938);
+  assert.throws(()=>createCity([{...north,roads:[]}]),/connection/);
+  assert.ok(CITY.northClosed);
+});
+
+test('expanded full map projects northern pins and local radar stays centred',()=>{
+  const city=createCity([north]);
+  const calls=[];
+  const ctx=new Proxy({},{get:(_,key)=>(...args)=>calls.push([key,...args])});
+  const canvas={width:440,height:300,getContext:()=>ctx};
+  const renderer=new MinimapRenderer(canvas,canvas,{},city);
+  const pin={x:-518,y:-640,slot:0};
+  renderer.render({riderX:pin.x,riderY:pin.y,riderAngle:0,pins:[pin]},0,true);
+  const {sx,sy,unproject}=mapProjection(440,300,city.mapBounds);
+  const back=unproject(sx(pin.x),sy(pin.y));
+  assert.ok(Math.hypot(back.x-pin.x,back.y-pin.y)<1e-8);
+  assert.deepEqual(renderer.hits,[{x:Math.round(sx(pin.x)),y:Math.round(sy(pin.y))-12,pin}]);
+  assert.ok(calls.some(([op,x,y])=>op==='translate' && Math.hypot(x-220,y-150)<1e-7));
+  assert.ok(calls.some(([op,text])=>op==='fillText' && text==='TEST'));
+});

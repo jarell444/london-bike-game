@@ -122,6 +122,7 @@ const JS_MODULES = [
   'src/engine/audio.js',
   'src/engine/input.js',
   'src/game/physics.js',
+  'src/game/city.js',
   'src/game/world.js',
   'src/game/pursuit.js',
   'src/game/traffic.js',

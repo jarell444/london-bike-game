@@ -1,47 +1,8 @@
-import { EAST_TERRACES, FUEL_CANOPY_Y } from './world.js';
-// Compact Top-Right Minimap Radar & Tap-to-Expand Full Map Overlay
-
-const MAP_ROADS = [
-  { x: -936, y: 92, w: 1672, h: 104 },   // Bateson Rd (extended west) + Sodden Green High St
-  { x: -936, y: 92, w: 92, h: 1312 },    // Western Ring Road + West Link Bridge
-  { x: -560, y: -78, w: 84, h: 170 },    // Bateson North WIP Spur
-  { x: -692, y: 196, w: 84, h: 284 },    // Bateson Park West Rd
-  { x: -332, y: 196, w: 84, h: 284 },    // Bateson Park East Rd
-  { x: -692, y: 408, w: 444, h: 72 },    // Bateson Park South Rd
-  { x: -248, y: 426, w: 230, h: 62 },    // Bateson Cul-de-Sac
-  { x: 24, y: 92, w: 84, h: 1312 },      // West Lane + West Bridge + Estate Spine Rd
-  { x: 652, y: 92, w: 84, h: 1312 },     // East Lane + East Bridge + East Wharf Rd
-  { x: 24, y: 368, w: 712, h: 76 },      // Mews Backstreet
-  { x: 356, y: 196, w: 48, h: 172 },     // Station Cut-Through Alley
-  { x: -936, y: 726, w: 1672, h: 92 },   // South Embankment Rd & Riverside Way
-  { x: -936, y: 1320, w: 1672, h: 84 },  // South Ring Road
-];
-
-const MAP_BUILDINGS = [
-  ...EAST_TERRACES,
-  { x: 68, y: -48, w: 120, h: 112 },
-  { x: 232, y: -48, w: 264, h: 112 },
-  { x: 496, y: -48, w: 260, h: 112 },
-  { x: 122, y: 214, w: 222, h: 136 },
-  { x: 416, y: 214, w: 222, h: 136 },
-  { x: 120, y: 458, w: 520, h: 86 },
-  { x: -948, y: -48, w: 374, h: 112 },
-  { x: -464, y: -48, w: 532, h: 112 },
-  { x: -822, y: 206, w: 94, h: 340 },
-  { x: -234, y: 214, w: 244, h: 112 },
-  { x: -184, y: 344, w: 130, h: 76 },
-  { x: -728, y: 492, w: 730, h: 56 },
-  // Moorfields Estate 4 Council Flat Blocks
-  { x: -796, y: 856, w: 322, h: 136 },
-  { x: -346, y: 856, w: 322, h: 136 },
-  { x: -796, y: 1126, w: 322, h: 136 },
-  { x: -346, y: 1126, w: 322, h: 136 },
-  // Bossman Fuels Kiosk
-  { x: 158, y: 846, w: 178, h: 92 },
-];
+import { CITY, FUEL_CANOPY_Y, mapProjection } from './city.js';
 
 export class MinimapRenderer {
-  constructor(radarCanvas, fullCanvas, textures = {}) {
+  constructor(radarCanvas, fullCanvas, textures = {}, city = CITY) {
+    this.city = city;
     this.textures = textures;
     this.hits = [];
     this.radarCanvas = radarCanvas;
@@ -68,14 +29,12 @@ export class MinimapRenderer {
       );
     }
     if (expanded && this.fctx) {
+      const bounds = this.city.mapBounds;
       this._draw(
         this.fctx,
         this.fullCanvas.width,
         this.fullCanvas.height,
-        -990,
-        920,
-        -125,
-        1450,
+        bounds.minX, bounds.maxX, bounds.minY, bounds.maxY,
         state,
         t,
         true
@@ -87,13 +46,9 @@ export class MinimapRenderer {
     ctx.fillStyle = '#10161f';
     ctx.fillRect(0, 0, cw, ch);
 
-    const spanX = viewMaxX - viewMinX;
-    const spanY = viewMaxY - viewMinY;
-    const scale = Math.min(cw / spanX, ch / spanY);
-    const ox = (cw - spanX * scale) * 0.5 - viewMinX * scale;
-    const oy = (ch - spanY * scale) * 0.5 - viewMinY * scale;
-    const sx = (x) => ox + x * scale;
-    const sy = (y) => oy + y * scale;
+    const {scale,sx,sy}=mapProjection(cw,ch,{
+      minX:viewMinX,maxX:viewMaxX,minY:viewMinY,maxY:viewMaxY
+    });
 
     // South & East River channels
     ctx.fillStyle = '#143854';
@@ -117,7 +72,7 @@ export class MinimapRenderer {
 
     // Building blocks
     ctx.fillStyle = '#1c2532';
-    for (const b of MAP_BUILDINGS) {
+    for (const b of this.city.footprints) {
       ctx.fillRect(sx(b.x), sy(b.y), b.w * scale, b.h * scale);
     }
 
@@ -139,7 +94,7 @@ export class MinimapRenderer {
 
     // Roads
     ctx.fillStyle = '#364152';
-    for (const r of MAP_ROADS) {
+    for (const r of this.city.roads) {
       ctx.fillRect(sx(r.x), sy(r.y), r.w * scale, r.h * scale);
     }
 
@@ -186,7 +141,7 @@ export class MinimapRenderer {
 
     // Remaining North WIP roadworks barrier
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(sx(-562), sy(-86), 86 * scale, Math.max(3, 14 * scale));
+    if (this.city.northClosed) ctx.fillRect(sx(-562), sy(-86), 86 * scale, Math.max(3, 14 * scale));
 
     // District labels in Expanded Full Map view (cleanly positioned with pixel-exact line spacing & dark halo!)
     if (isFull) {
@@ -209,15 +164,7 @@ export class MinimapRenderer {
         }
       };
 
-      drawMapLabel('BATESON RD', -350, 144, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('BATESON PARK', -470, 262, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('SODDEN GREEN', 468, 144, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)');
-      drawMapLabel('MOORFIELDS ESTATE', -410, 1068, 'rgba(245, 236, 215, 0.82)');
-      drawMapLabel(['BOSSMAN', 'FUELS'], 248, FUEL_CANOPY_Y + 68, 'rgba(134, 239, 172, 0.92)');
-      drawMapLabel(['CRYSTAL', 'KEBAB'], 534, 892, 'rgba(253, 224, 71, 0.94)');
-      drawMapLabel('CAR PARK', 524, 1138, 'rgba(245, 236, 215, 0.78)');
+      for (const label of this.city.labels) drawMapLabel(...label);
     }
 
     // Pulsing active objective / delivery / mission drop targets

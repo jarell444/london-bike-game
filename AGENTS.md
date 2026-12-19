@@ -69,3 +69,9 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 - updatePoliceHUD renders one chequered badge per level, a lens during investigation and bars for escape and arrest. Foot pursuit has no extra HUD icon. Check the escape flash is clear of banners.
 - RideActivity and page visibility both gate SoundEngine playback. Check the train announcement separately. Preserve bumper deflection when tuning grip. Police sightlines remain as in Beta 9.
+
+### Beta 11 expansion · Stage 1
+
+- src/game/city.js builds CITY from the original district and an optional extension list. Keep the existing origin. Negative Y is north. Bounds drive collision limits, camera and full map framing. Roads feed street paint, tyres and map rendering. A path appears on the map without road paint. New buildings provide collision, sight blocking, roof rendering and default map footprints. Supply normal world.js building texture keys and height. Labels are [text,x,y,colour]. Use tests/city.test.js as a synthetic example.
+- The Bateson roadworks stay closed unless an extension opts into connectBatesonSpur with a matching road. Art, kerbs, crossings, police routes, traffic loops, jobs and story triggers still require explicit design. Plan the owner's personal references before finalising names and landmarks.
+- Updates.java reads successive release pages. ReleaseCatalog.java chooses the highest valid numeric version before comparing against the installed version. Run the Java checks with a JDK 17 in PATH. The Stage 1 testing release uses v2.0-beta.11, code 59. Never reuse its tag or version code for later expansion builds.

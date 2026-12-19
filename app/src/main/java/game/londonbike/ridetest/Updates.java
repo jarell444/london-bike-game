@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 // Only native code can select a download. The WebView stays offline.
 public final class Updates {
-    private static final String REPO = "jarell444/london-bike-game";
+    private static final int PAGE_SIZE = 50;
     private static final String MIME = "application/vnd.android.package-archive";
     private final Activity app;
     private final WebView game;
@@ -65,8 +65,9 @@ public final class Updates {
         throw new IOException();
     }
 
-    private void check() throws Exception {
-        HttpsURLConnection c = open("https://api.github.com/repos/"+REPO+"/releases?per_page=15");
+    private JSONArray releases(int page) throws Exception {
+        HttpsURLConnection c = open("https://api.github.com/repos/"+ReleaseCatalog.REPO+
+            "/releases?per_page="+PAGE_SIZE+"&page="+page);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (InputStream in = c.getInputStream()) {
             byte[] buf = new byte[8192];
@@ -75,43 +76,44 @@ public final class Updates {
                 bytes.write(buf,0,n);
             }
         } finally { c.disconnect(); }
-        JSONArray list = new JSONArray(bytes.toString("UTF-8"));
-        String current = app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
-        for (int i=0;i<list.length();i++) {
-            JSONObject r = list.getJSONObject(i);
-            String tag = r.getString("tag_name");
-            if (r.optBoolean("draft") || !tag.matches("v[0-9]+[.][0-9]+(-beta[.][0-9]+)?")) continue;
-            JSONArray files = r.getJSONArray("assets");
-            for (int j=0;j<files.length();j++) {
-                JSONObject a = files.getJSONObject(j);
-                String name = "sodden-green-"+tag+".apk";
-                if (!name.equals(a.getString("name")) || !"uploaded".equals(a.getString("state"))) continue;
-                version = tag.substring(1);
-                if (!newer(version,current)) {
-                    status("Up to date · "+current,"CHECK");
-                    return;
-                }
-                if (!a.optString("digest").matches("sha256:[a-f0-9]{64}") ||
-                    !("https://github.com/"+REPO+"/releases/download/"+tag+"/"+name).equals(a.getString("browser_download_url")))
-                    throw new IOException();
-                asset=a;
-                String notes=r.optString("body","");
-                status(tag+" · "+Math.round(a.getLong("size")/100000.0)/10.0+" MB\n"+
-                    notes.substring(0,Math.min(350,notes.length())),"DOWNLOAD");
-                return;
-            }
-        }
-        status("No published beta available yet.","CHECK");
+        return new JSONArray(bytes.toString("UTF-8"));
     }
 
-    static boolean newer(String candidate, String current) {
-        String[] a=candidate.split("-beta[.]|[.]"), b=current.split("-beta[.]|[.]");
-        for (int i=0;i<3;i++) {
-            int x=i<a.length?Integer.parseInt(a[i]):Integer.MAX_VALUE;
-            int y=i<b.length?Integer.parseInt(b[i]):Integer.MAX_VALUE;
-            if (x!=y) return x>y;
+    private void check() throws Exception {
+        asset=null;
+        version=null;
+        ReleaseCatalog catalog=new ReleaseCatalog();
+        String notes="";
+        for (int page=1; ;page++) {
+            JSONArray list=releases(page);
+            for (int i=0;i<list.length();i++) {
+                JSONObject r=list.getJSONObject(i);
+                if (r.optBoolean("draft")) continue;
+                JSONArray files=r.optJSONArray("assets");
+                if (files==null) continue;
+                for (int j=0;j<files.length();j++) {
+                    JSONObject a=files.getJSONObject(j);
+                    if (catalog.consider(r.optString("tag_name"),a.optString("name"),a.optString("state"),
+                            a.optLong("size"),a.optString("digest"),a.optString("browser_download_url"))) {
+                        asset=a;
+                        notes=r.optString("body","");
+                    }
+                }
+            }
+            if (list.length()<PAGE_SIZE) break;
         }
-        return false;
+        version=catalog.version();
+        if (version==null) {
+            status("No published beta available yet.","CHECK");
+            return;
+        }
+        String current=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
+        if (!ReleaseCatalog.newer(version,current)) {
+            status("Up to date · "+current,"CHECK");
+            return;
+        }
+        status("v"+version+" · "+Math.round(asset.getLong("size")/100000.0)/10.0+" MB\n"+
+            notes.substring(0,Math.min(350,notes.length())),"DOWNLOAD");
     }
 
     private void download() throws Exception {

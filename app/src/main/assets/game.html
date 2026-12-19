@@ -2037,7 +2037,7 @@ input[type="range"] {
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.10</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.11</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -2150,7 +2150,7 @@ input[type="range"] {
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.10</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.11</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -3360,15 +3360,181 @@ class BikePhysics {
 }
 
 
-// === src/game/world.js ===
-// Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
-
+// === src/game/city.js ===
 // The eastern branch ends at the south bank of the River Scam.
 const EAST_TERRACES = [
   { x: 748, y: 92, w: 66, h: 456, count: 4 },
   { x: 748, y: 728, w: 136, h: 720, count: 6 },
 ];
 const FUEL_CANOPY_Y = 990;
+const baseRoads = [
+  { x: -936, y: 92, w: 1672, h: 104 },   // Bateson Rd (extended west) + Sodden Green High St
+  { x: -936, y: 92, w: 92, h: 1312, tint: [-936,196,92,1208] },    // Western Ring Road + West Link Bridge
+  { x: -560, y: -78, w: 84, h: 170, paint: [-560,-88,84,180] },    // Bateson North WIP Spur
+  { x: -692, y: 196, w: 84, h: 284 },    // Bateson Park West Rd
+  { x: -332, y: 196, w: 84, h: 284 },    // Bateson Park East Rd
+  { x: -692, y: 408, w: 444, h: 72 },    // Bateson Park South Rd
+  { x: -248, y: 426, w: 230, h: 62, paint: [-256,424,240,64] },    // Bateson Cul-de-Sac
+  { x: 24, y: 92, w: 84, h: 1312, tint: [24,196,84,1208] },      // West Lane + West Bridge + Estate Spine Rd
+  { x: 652, y: 92, w: 84, h: 1312, tint: [652,196,84,1208] },     // East Lane + East Bridge + East Wharf Rd
+  { x: 24, y: 368, w: 712, h: 76 },      // Mews Backstreet
+  { x: 356, y: 196, w: 48, h: 172, path: true },     // Station Cut-Through Alley
+  { x: -936, y: 726, w: 1672, h: 92 },   // South Embankment Rd & Riverside Way
+  { x: -936, y: 1320, w: 1672, h: 84 },  // South Ring Road
+];
+
+const baseFootprints = [
+  ...EAST_TERRACES,
+  { x: 68, y: -48, w: 120, h: 112 },
+  { x: 232, y: -48, w: 264, h: 112 },
+  { x: 496, y: -48, w: 260, h: 112 },
+  { x: 122, y: 214, w: 222, h: 136 },
+  { x: 416, y: 214, w: 222, h: 136 },
+  { x: 120, y: 458, w: 520, h: 86 },
+  { x: -948, y: -48, w: 374, h: 112 },
+  { x: -464, y: -48, w: 532, h: 112 },
+  { x: -822, y: 206, w: 94, h: 340 },
+  { x: -234, y: 214, w: 244, h: 112 },
+  { x: -184, y: 344, w: 130, h: 76 },
+  { x: -728, y: 492, w: 730, h: 56 },
+  // Moorfields Estate 4 Council Flat Blocks
+  { x: -796, y: 856, w: 322, h: 136 },
+  { x: -346, y: 856, w: 322, h: 136 },
+  { x: -796, y: 1126, w: 322, h: 136 },
+  { x: -346, y: 1126, w: 322, h: 136 },
+  // Bossman Fuels Kiosk
+  { x: 158, y: 846, w: 178, h: 92 },
+];
+
+function baseZone(x, y) {
+  // River Bridges (y: 548..726)
+  if (y >= 548 && y <= 726) {
+    if (x < -750) return 'WEST LINK BRIDGE';
+    if (x < 300) return 'WEST BRIDGE';
+    return 'EAST BRIDGE';
+  }
+  // South of the River (Moorfields Estate & South Wharf!)
+  if (y > 726) {
+    if (x < -836) return 'WESTERN RING RD';
+    if (y < 824) return x < 108 ? 'SOUTH EMBANKMENT' : 'RIVERSIDE WAY';
+    if (y > 1314) return 'SOUTH RING RD';
+    if (x < 24) {
+      if (x > -340 && y > 1230) return 'MOORFIELDS · SLOPSBURYS';
+      return 'MOORFIELDS ESTATE';
+    }
+    if (x <= 112) return 'ESTATE SPINE RD';
+    if (x < 378) return 'BOSSMAN FUELS 24H';
+    if (x <= 646) {
+      if (x >= 510 && y <= 968) return 'CRYSTAL KEBAB';
+      return 'SOUTH WHARF CAR PARK';
+    }
+    return 'EAST WHARF RD';
+  }
+  // Western Ring Road north of river
+  if (x < -836) return 'WESTERN RING RD';
+  // Bateson (west of Sodden Green West Lane)
+  if (x < 18) {
+    if (x >= -598 && x <= -342 && y >= 206 && y <= 398) return 'BATESON PARK';
+    if (x >= -246 && x <= -12 && y >= 412) return 'BATESON · LOCK-UP';
+    return 'BATESON';
+  }
+  // Sodden Green
+  if (y < 196 && x > 60 && x < 680) {
+    if (x < 210) return 'CLUCK OFF · HIGH ST';
+    if (x < 480) return 'SODDEN GREEN STATION';
+    return 'SODDEN GREEN HIGH ST';
+  }
+  if (x >= 354 && x <= 406 && y >= 196 && y <= 368) return 'STATION CUT-THROUGH';
+  if (y >= 368 && y <= 460) return 'MEWS BACKSTREET';
+  if (x < 120) return 'WEST LANE';
+  if (x > 640) return 'EAST LANE';
+  return 'SODDEN GREEN';
+}
+
+const baseLabels = [
+  ['BATESON RD', -350, 144, 'rgba(245, 236, 215, 0.78)'],
+  ['BATESON PARK', -470, 262, 'rgba(245, 236, 215, 0.78)'],
+  ['SODDEN GREEN', 468, 144, 'rgba(245, 236, 215, 0.78)'],
+  ['MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)'],
+  ['RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)'],
+  ['MOORFIELDS ESTATE', -410, 1068, 'rgba(245, 236, 215, 0.82)'],
+  [['BOSSMAN', 'FUELS'], 248, FUEL_CANOPY_Y + 68, 'rgba(134, 239, 172, 0.92)'],
+  [['CRYSTAL', 'KEBAB'], 534, 892, 'rgba(253, 224, 71, 0.94)'],
+  ['CAR PARK', 524, 1138, 'rgba(245, 236, 215, 0.78)'],
+];
+
+// All districts share the original world origin. Northern extensions use negative Y.
+// Road rectangles describe the rideable surface and map. The old spur and court
+// extend their artwork under kerbs, and overlapping junctions need only one tint.
+function inRect(r,x,y) {
+  return x>=r.x && y>=r.y && x<=r.x+r.w && y<=r.y+r.h;
+}
+
+const baseDistrict = {
+  name:'Sodden Green & Bateson', bounds:{minX:-964,maxX:876,minY:-88,maxY:1432},
+  roads:baseRoads, footprints:baseFootprints, labels:baseLabels, zoneAt:baseZone,
+  surfaces:[{x:120,y:826,w:524,h:488}], // Forecourt and car park
+};
+function createCity(extensions=[]) {
+  const districts=[baseDistrict,...extensions];
+  const bounds={...baseDistrict.bounds};
+  for (const {bounds:b} of extensions) {
+    if (![b.minX,b.minY,b.maxX,b.maxY].every(Number.isFinite) ||
+        b.minX>=b.maxX || b.minY>=b.maxY) throw new Error('Invalid district bounds');
+    bounds.minX=Math.min(bounds.minX,b.minX);
+    bounds.minY=Math.min(bounds.minY,b.minY);
+    bounds.maxX=Math.max(bounds.maxX,b.maxX);
+    bounds.maxY=Math.max(bounds.maxY,b.maxY);
+  }
+  // Only open the existing roadworks when a district explicitly connects a road.
+  const northClosed=!extensions.some(d=>d.connectBatesonSpur);
+  if (!northClosed && !extensions.some(d=>d.connectBatesonSpur && d.bounds.minY < -120 &&
+      d.roads?.some(r=>!r.path && r.y < -120 && inRect(r,-518,-78)))) {
+    throw new Error('Bateson connection needs a road through the barrier');
+  }
+  const roads=districts.flatMap(d=>d.roads || []);
+  const streets=roads.filter(r=>!r.path);
+  const buildings=extensions.flatMap(d=>d.buildings || []);
+  const paint=streets.map(r=>r.paint || [r.x,r.y,r.w,r.h]);
+  return {
+    northClosed,
+    title:districts.map(d=>d.name).join(' · '), bounds, roads, buildings, paint,
+    tint:streets.map((r,i)=>r.tint || paint[i]),
+    asphalt:streets.concat(districts.flatMap(d=>d.surfaces || [])),
+    footprints:districts.flatMap(d=>d.footprints ?? d.buildings ?? []),
+    labels:districts.flatMap(d=>d.labels || []),
+    colliders:buildings.map(b=>({...b,kind:'district-building'}))
+      .concat(extensions.flatMap(d=>d.colliders || [])),
+    zoneAt(x,y) {
+      const area=extensions.find(({bounds:b})=>x>=b.minX && x<=b.maxX && y>=b.minY && y<=b.maxY);
+      return area ? area.zoneAt?.(x,y) || area.name.toUpperCase() : baseZone(x,y);
+    },
+    mapBounds:{ minX:bounds.minX-26,maxX:bounds.maxX+44,minY:bounds.minY-37,maxY:bounds.maxY+18 }
+  };
+}
+const CITY=createCity();
+function clampCamera(view,canvas,bounds) {
+  function axis(value,size,min,max,pad) {
+    return max-min<=size ? (min+max)/2 :
+      Math.max(min+size/2-pad,Math.min(max-size/2+pad,value));
+  }
+  view.x=axis(view.x,canvas.width,bounds.minX,bounds.maxX,32);
+  view.y=axis(view.y,canvas.height,bounds.minY,bounds.maxY,28);
+}
+function mapProjection(width,height,{minX,maxX,minY,maxY}) {
+  const scale=Math.min(width/(maxX-minX),height/(maxY-minY));
+  const ox=(width-(maxX-minX)*scale)/2-minX*scale;
+  const oy=(height-(maxY-minY)*scale)/2-minY*scale;
+  return {
+    scale, sx:x=>ox+x*scale, sy:y=>oy+y*scale,
+    unproject:(x,y)=>({x:(x-ox)/scale,y:(y-oy)/scale})
+  };
+}
+
+
+// === src/game/world.js ===
+// Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
+
 const fuelPumps = [10, 120].flatMap(offset =>
   [174, 286].map(x => ({ x, y: FUEL_CANOPY_Y + offset, w: 38, h: 14, kind: 'petrol-pump' }))
 );
@@ -3377,14 +3543,12 @@ const forecourtCars = [
   { x: 274, y: 1238, angle: Math.PI / 2, sprite: 'carHatchBlue', paint: 'red', w: 34, h: 17 },
 ];
 class World {
-  constructor(textures) {
+  constructor(textures, city = CITY) {
+    this.city = city;
     this.t = textures;
-    this.minX = -964;
-    this.maxX = 876;
-    this.minY = -88;
-    this.maxY = 1432;
-    this.width = this.maxX;
-    this.height = this.maxY;
+    Object.assign(this,city.bounds);
+    this.width = this.maxX-this.minX;
+    this.height = this.maxY-this.minY;
     this.roadPattern = null;
     this.slabPattern = null;
     this.grassPattern = null;
@@ -3397,6 +3561,7 @@ class World {
 
     // Solid collision rectangles { x, y, w, h, kind }
     this.colliders = [
+      ...city.colliders,
       // === SODDEN GREEN ===
       // North High Street buildings (x: -464..840, y: -60..64)
       { x: -464, y: -60, w: 1304, h: 124, kind: 'north-row' },
@@ -3405,7 +3570,7 @@ class World {
       // Bateson North Spur outer walls & roadworks barrier
       { x: -660, y: -180, w: 86, h: 244, kind: 'spur-west' },
       { x: -464, y: -180, w: 86, h: 244, kind: 'spur-east' },
-      { x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' },
+      ...(city.northClosed ? [{ x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' }] : []),
 
       ...EAST_TERRACES.map(row => ({ ...row, kind: 'east-row' })),
       { x: 748, y: 64, w: 66, h: 28, kind: 'east-row' },
@@ -3507,6 +3672,7 @@ class World {
 
     // Unified 4-sided textured 3D buildings across Sodden Green, Bateson, Moorfields Estate & South Wharf
     this.buildings = [
+      ...city.buildings,
       // === SODDEN GREEN — North High Street ===
       { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 34, facadeLift: 22 },
       { x: 188, y: -48, w: 44, h: 112, roof: 'roofTar', wall: 'side', southWall: 'side', height: 32, facadeLift: 16 },
@@ -3664,76 +3830,11 @@ class World {
   }
 
   getZoneName(x, y) {
-    // River Bridges (y: 548..726)
-    if (y >= 548 && y <= 726) {
-      if (x < -750) return 'WEST LINK BRIDGE';
-      if (x < 300) return 'WEST BRIDGE';
-      return 'EAST BRIDGE';
-    }
-    // South of the River (Moorfields Estate & South Wharf!)
-    if (y > 726) {
-      if (x < -836) return 'WESTERN RING RD';
-      if (y < 824) return x < 108 ? 'SOUTH EMBANKMENT' : 'RIVERSIDE WAY';
-      if (y > 1314) return 'SOUTH RING RD';
-      if (x < 24) {
-        if (x > -340 && y > 1230) return 'MOORFIELDS · SLOPSBURYS';
-        return 'MOORFIELDS ESTATE';
-      }
-      if (x <= 112) return 'ESTATE SPINE RD';
-      if (x < 378) return 'BOSSMAN FUELS 24H';
-      if (x <= 646) {
-        if (x >= 510 && y <= 968) return 'CRYSTAL KEBAB';
-        return 'SOUTH WHARF CAR PARK';
-      }
-      return 'EAST WHARF RD';
-    }
-    // Western Ring Road north of river
-    if (x < -836) return 'WESTERN RING RD';
-    // Bateson (west of Sodden Green West Lane)
-    if (x < 18) {
-      if (x >= -598 && x <= -342 && y >= 206 && y <= 398) return 'BATESON PARK';
-      if (x >= -246 && x <= -12 && y >= 412) return 'BATESON · LOCK-UP';
-      return 'BATESON';
-    }
-    // Sodden Green
-    if (y < 196 && x > 60 && x < 680) {
-      if (x < 210) return 'CLUCK OFF · HIGH ST';
-      if (x < 480) return 'SODDEN GREEN STATION';
-      return 'SODDEN GREEN HIGH ST';
-    }
-    if (x >= 354 && x <= 406 && y >= 196 && y <= 368) return 'STATION CUT-THROUGH';
-    if (y >= 368 && y <= 460) return 'MEWS BACKSTREET';
-    if (x < 120) return 'WEST LANE';
-    if (x > 640) return 'EAST LANE';
-    return 'SODDEN GREEN';
+    return this.city.zoneAt(x,y);
   }
 
   isPavement(x, y) {
-    // Inside Bateson Park
-    if (x >= -596 && x <= -344 && y >= 208 && y <= 396) return true;
-    // Bateson Road (extended west) / High St main carriageway
-    if (x >= -936 && x <= 736 && y >= 92 && y <= 196) return false;
-    // Western Ring Road + West Link Bridge
-    if (x >= -936 && x <= -844 && y >= 92 && y <= 1404) return false;
-    // Bateson North Spur road
-    if (x >= -560 && x <= -476 && y >= -78 && y <= 92) return false;
-    // Bateson Park road loop (West, East, South) & Cul-de-Sac courtyard
-    if (x >= -692 && x <= -608 && y >= 196 && y <= 480) return false;
-    if (x >= -332 && x <= -248 && y >= 196 && y <= 480) return false;
-    if (x >= -692 && x <= -248 && y >= 408 && y <= 480) return false;
-    if (x >= -248 && x <= -18 && y >= 426 && y <= 488) return false;
-    // Sodden Green West Lane + West Bridge + Estate Spine Rd
-    if (x >= 24 && x <= 108 && y >= 92 && y <= 1404) return false;
-    // Sodden Green East Lane + East Bridge + East Wharf Rd
-    if (x >= 652 && x <= 736 && y >= 92 && y <= 1404) return false;
-    // Sodden Green Mews Backstreet
-    if (x >= 24 && x <= 736 && y >= 368 && y <= 444) return false;
-    // South Embankment Rd / Riverside Way & South Ring Rd
-    if (x >= -936 && x <= 736 && y >= 726 && y <= 818) return false;
-    if (x >= -936 && x <= 736 && y >= 1320 && y <= 1404) return false;
-    // Bossman Fuels forecourt & South Wharf Car Park tarmac
-    if (x >= 120 && x <= 644 && y >= 826 && y <= 1314) return false;
-    return true;
+    return !this.city.asphalt.some(r=>inRect(r,x,y));
   }
 
   resolveCircle(cx, cy, r) {
@@ -3820,6 +3921,7 @@ class World {
     const blocks = this.colliders.filter(
       (c) =>
         ['north-row','north-west-row','spur-west','spur-east'].includes(c.kind) ||
+        c.kind === 'district-building' ||
         c.kind === 'block-west' ||
         c.kind === 'block-east' ||
         c.kind === 'bateson-mid-block' ||
@@ -3902,18 +4004,8 @@ class World {
 
     // 2. Wet London asphalt roads (Sodden Green + Bateson + Western Ring Rd + South Embankment + South Ring Rd)
     ctx.fillStyle = this.roadPattern;
-    // Continuous East-West Bateson Road (extended west!) + Sodden Green High Street
-    ctx.fillRect(-936, 92, 1672, 104);
-    // Western Ring Road (links Bateson Rd West straight south over West Link Bridge to South Ring Rd!)
-    ctx.fillRect(-936, 92, 92, 1312);
-    // Bateson North residential spur road
-    ctx.fillRect(-560, -88, 84, 180);
-    // Bateson Park Loop (West, East, South)
-    ctx.fillRect(-692, 196, 84, 284);
-    ctx.fillRect(-332, 196, 84, 284);
-    ctx.fillRect(-692, 408, 444, 72);
-    // Bateson Diagonal Southeast Cul-de-Sac Courtyard
-    ctx.fillRect(-256, 424, 240, 64);
+    for (const rect of this.city.paint) ctx.fillRect(...rect);
+    // Angled mouth of the Bateson cul-de-sac
     ctx.beginPath();
     ctx.moveTo(-252, 408);
     ctx.lineTo(-206, 424);
@@ -3922,30 +4014,8 @@ class World {
     ctx.closePath();
     ctx.fill();
 
-    // Sodden Green West Lane & East Lane extending south across both River Bridges to South Ring Rd!
-    ctx.fillRect(24, 92, 84, 1312);
-    ctx.fillRect(652, 92, 84, 1312);
-    // Sodden Green Mews Backstreet
-    ctx.fillRect(24, 368, 712, 76);
-
-    // South Embankment Rd / Riverside Way (south bank of River) & South Ring Rd (bottom perimeter)
-    ctx.fillRect(-936, 726, 1672, 92);
-    ctx.fillRect(-936, 1320, 1672, 84);
-
-    // Subtle dark wet-tarmac tint over all roads
     ctx.fillStyle = 'rgba(14, 20, 28, 0.22)';
-    ctx.fillRect(-936, 92, 1672, 104);
-    ctx.fillRect(-936, 196, 92, 1208);
-    ctx.fillRect(-560, -88, 84, 180);
-    ctx.fillRect(-692, 196, 84, 284);
-    ctx.fillRect(-332, 196, 84, 284);
-    ctx.fillRect(-692, 408, 444, 72);
-    ctx.fillRect(-256, 424, 240, 64);
-    ctx.fillRect(24, 196, 84, 1208);
-    ctx.fillRect(652, 196, 84, 1208);
-    ctx.fillRect(24, 368, 712, 76);
-    ctx.fillRect(-936, 726, 1672, 92);
-    ctx.fillRect(-936, 1320, 1672, 84);
+    for (const rect of this.city.tint) ctx.fillRect(...rect);
 
     // 3. Stone kerbs along road edges
     this._drawKerbLineH(ctx, -936, -560, 90);
@@ -4022,7 +4092,7 @@ class World {
 
     // 9. Crisp UK road markings & roadworks barrier on North Spur
     this._drawRoadMarkings(ctx);
-    this._drawRoadworksBarriers(ctx);
+    if (this.city.northClosed) this._drawRoadworksBarriers(ctx);
 
     // 10. Subtle animated raindrop ripples on the wet road
     ctx.strokeStyle = 'rgba(170, 200, 228, 0.22)';
@@ -9901,49 +9971,9 @@ class LeroyHustleManager {
 
 
 // === src/game/minimap.js ===
-
-// Compact Top-Right Minimap Radar & Tap-to-Expand Full Map Overlay
-
-const MAP_ROADS = [
-  { x: -936, y: 92, w: 1672, h: 104 },   // Bateson Rd (extended west) + Sodden Green High St
-  { x: -936, y: 92, w: 92, h: 1312 },    // Western Ring Road + West Link Bridge
-  { x: -560, y: -78, w: 84, h: 170 },    // Bateson North WIP Spur
-  { x: -692, y: 196, w: 84, h: 284 },    // Bateson Park West Rd
-  { x: -332, y: 196, w: 84, h: 284 },    // Bateson Park East Rd
-  { x: -692, y: 408, w: 444, h: 72 },    // Bateson Park South Rd
-  { x: -248, y: 426, w: 230, h: 62 },    // Bateson Cul-de-Sac
-  { x: 24, y: 92, w: 84, h: 1312 },      // West Lane + West Bridge + Estate Spine Rd
-  { x: 652, y: 92, w: 84, h: 1312 },     // East Lane + East Bridge + East Wharf Rd
-  { x: 24, y: 368, w: 712, h: 76 },      // Mews Backstreet
-  { x: 356, y: 196, w: 48, h: 172 },     // Station Cut-Through Alley
-  { x: -936, y: 726, w: 1672, h: 92 },   // South Embankment Rd & Riverside Way
-  { x: -936, y: 1320, w: 1672, h: 84 },  // South Ring Road
-];
-
-const MAP_BUILDINGS = [
-  ...EAST_TERRACES,
-  { x: 68, y: -48, w: 120, h: 112 },
-  { x: 232, y: -48, w: 264, h: 112 },
-  { x: 496, y: -48, w: 260, h: 112 },
-  { x: 122, y: 214, w: 222, h: 136 },
-  { x: 416, y: 214, w: 222, h: 136 },
-  { x: 120, y: 458, w: 520, h: 86 },
-  { x: -948, y: -48, w: 374, h: 112 },
-  { x: -464, y: -48, w: 532, h: 112 },
-  { x: -822, y: 206, w: 94, h: 340 },
-  { x: -234, y: 214, w: 244, h: 112 },
-  { x: -184, y: 344, w: 130, h: 76 },
-  { x: -728, y: 492, w: 730, h: 56 },
-  // Moorfields Estate 4 Council Flat Blocks
-  { x: -796, y: 856, w: 322, h: 136 },
-  { x: -346, y: 856, w: 322, h: 136 },
-  { x: -796, y: 1126, w: 322, h: 136 },
-  { x: -346, y: 1126, w: 322, h: 136 },
-  // Bossman Fuels Kiosk
-  { x: 158, y: 846, w: 178, h: 92 },
-];
 class MinimapRenderer {
-  constructor(radarCanvas, fullCanvas, textures = {}) {
+  constructor(radarCanvas, fullCanvas, textures = {}, city = CITY) {
+    this.city = city;
     this.textures = textures;
     this.hits = [];
     this.radarCanvas = radarCanvas;
@@ -9970,14 +10000,12 @@ class MinimapRenderer {
       );
     }
     if (expanded && this.fctx) {
+      const bounds = this.city.mapBounds;
       this._draw(
         this.fctx,
         this.fullCanvas.width,
         this.fullCanvas.height,
-        -990,
-        920,
-        -125,
-        1450,
+        bounds.minX, bounds.maxX, bounds.minY, bounds.maxY,
         state,
         t,
         true
@@ -9989,13 +10017,9 @@ class MinimapRenderer {
     ctx.fillStyle = '#10161f';
     ctx.fillRect(0, 0, cw, ch);
 
-    const spanX = viewMaxX - viewMinX;
-    const spanY = viewMaxY - viewMinY;
-    const scale = Math.min(cw / spanX, ch / spanY);
-    const ox = (cw - spanX * scale) * 0.5 - viewMinX * scale;
-    const oy = (ch - spanY * scale) * 0.5 - viewMinY * scale;
-    const sx = (x) => ox + x * scale;
-    const sy = (y) => oy + y * scale;
+    const {scale,sx,sy}=mapProjection(cw,ch,{
+      minX:viewMinX,maxX:viewMaxX,minY:viewMinY,maxY:viewMaxY
+    });
 
     // South & East River channels
     ctx.fillStyle = '#143854';
@@ -10019,7 +10043,7 @@ class MinimapRenderer {
 
     // Building blocks
     ctx.fillStyle = '#1c2532';
-    for (const b of MAP_BUILDINGS) {
+    for (const b of this.city.footprints) {
       ctx.fillRect(sx(b.x), sy(b.y), b.w * scale, b.h * scale);
     }
 
@@ -10041,7 +10065,7 @@ class MinimapRenderer {
 
     // Roads
     ctx.fillStyle = '#364152';
-    for (const r of MAP_ROADS) {
+    for (const r of this.city.roads) {
       ctx.fillRect(sx(r.x), sy(r.y), r.w * scale, r.h * scale);
     }
 
@@ -10088,7 +10112,7 @@ class MinimapRenderer {
 
     // Remaining North WIP roadworks barrier
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(sx(-562), sy(-86), 86 * scale, Math.max(3, 14 * scale));
+    if (this.city.northClosed) ctx.fillRect(sx(-562), sy(-86), 86 * scale, Math.max(3, 14 * scale));
 
     // District labels in Expanded Full Map view (cleanly positioned with pixel-exact line spacing & dark halo!)
     if (isFull) {
@@ -10111,15 +10135,7 @@ class MinimapRenderer {
         }
       };
 
-      drawMapLabel('BATESON RD', -350, 144, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('BATESON PARK', -470, 262, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('SODDEN GREEN', 468, 144, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)');
-      drawMapLabel('RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)');
-      drawMapLabel('MOORFIELDS ESTATE', -410, 1068, 'rgba(245, 236, 215, 0.82)');
-      drawMapLabel(['BOSSMAN', 'FUELS'], 248, FUEL_CANOPY_Y + 68, 'rgba(134, 239, 172, 0.92)');
-      drawMapLabel(['CRYSTAL', 'KEBAB'], 534, 892, 'rgba(253, 224, 71, 0.94)');
-      drawMapLabel('CAR PARK', 524, 1138, 'rgba(245, 236, 215, 0.78)');
+      for (const label of this.city.labels) drawMapLabel(...label);
     }
 
     // Pulsing active objective / delivery / mission drop targets
@@ -11424,6 +11440,7 @@ function availablePins(save, busy, listings = opportunities) {
 
 
 
+
 // Main Game Loop, Camera, Settings, Cutscene, Mission 1, One Plop Interior, and HUD
 
 
@@ -11883,7 +11900,9 @@ async function boot() {
   const leroyHouse = new LeroyInterior(textures);
   const greenRun = new GreenRunMission();
   greenRun.syncFromSave(saveData);
-  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures);
+  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures, world.city);
+  fullmapModal.querySelector('.fullmap-head span').textContent = world.city.title.toUpperCase() + ' · MAP';
+  fullmapModal.querySelector('.fullmap-card').setAttribute('aria-label', world.city.title + ' Map');
   const delivery = new DeliveryManager();
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
@@ -14373,18 +14392,7 @@ async function boot() {
     view.x += (focusX - view.x) * ease;
     view.y += (focusY - view.y) * ease;
 
-    const halfW = canvas.width / 2;
-    const halfH = canvas.height / 2;
-    const worldSpanX = world.maxX - world.minX;
-    const worldSpanY = world.maxY - world.minY;
-    const midX = (world.minX + world.maxX) / 2;
-    const midY = (world.minY + world.maxY) / 2;
-    const minX = worldSpanX <= canvas.width ? midX : world.minX + halfW - 32;
-    const maxX = worldSpanX <= canvas.width ? midX : world.maxX - halfW + 32;
-    const minY = worldSpanY <= canvas.height ? midY : world.minY + halfH - 28;
-    const maxY = worldSpanY <= canvas.height ? midY : world.maxY - halfH + 28;
-    view.x = Math.max(minX, Math.min(maxX, view.x));
-    view.y = Math.max(minY, Math.min(maxY, view.y));
+    clampCamera(view,canvas,world.city.bounds);
 
     let sx = 0;
     let sy = 0;

@@ -1,3 +1,4 @@
+import { clampCamera } from './city.js';
 import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
 import { setupGuide } from './guide.js';
 import { recordActivity, invitationReady, SalboMission, SALBO_CALL, SALBO_MEET, SALBO_RETURN } from './salbo.js';
@@ -493,7 +494,9 @@ async function boot() {
   const leroyHouse = new LeroyInterior(textures);
   const greenRun = new GreenRunMission();
   greenRun.syncFromSave(saveData);
-  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures);
+  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures, world.city);
+  fullmapModal.querySelector('.fullmap-head span').textContent = world.city.title.toUpperCase() + ' · MAP';
+  fullmapModal.querySelector('.fullmap-card').setAttribute('aria-label', world.city.title + ' Map');
   const delivery = new DeliveryManager();
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
@@ -2983,18 +2986,7 @@ async function boot() {
     view.x += (focusX - view.x) * ease;
     view.y += (focusY - view.y) * ease;
 
-    const halfW = canvas.width / 2;
-    const halfH = canvas.height / 2;
-    const worldSpanX = world.maxX - world.minX;
-    const worldSpanY = world.maxY - world.minY;
-    const midX = (world.minX + world.maxX) / 2;
-    const midY = (world.minY + world.maxY) / 2;
-    const minX = worldSpanX <= canvas.width ? midX : world.minX + halfW - 32;
-    const maxX = worldSpanX <= canvas.width ? midX : world.maxX - halfW + 32;
-    const minY = worldSpanY <= canvas.height ? midY : world.minY + halfH - 28;
-    const maxY = worldSpanY <= canvas.height ? midY : world.maxY - halfH + 28;
-    view.x = Math.max(minX, Math.min(maxX, view.x));
-    view.y = Math.max(minY, Math.min(maxY, view.y));
+    clampCamera(view,canvas,world.city.bounds);
 
     let sx = 0;
     let sy = 0;
