@@ -298,6 +298,11 @@ export class MinimapRenderer {
       for (const u of state.policeUnits) {
         const ux = sx(u.x);
         const uy = sy(u.y);
+        if (u.foot) {
+          ctx.fillStyle=flashBlue ? '#48caff' : '#2460eb';
+          ctx.beginPath(); ctx.arc(ux,uy,2.6,0,Math.PI*2); ctx.fill();
+          continue;
+        }
         if (u.pursuing) {
           const glowCol = flashBlue ? 'rgba(56, 168, 255, 0.45)' : 'rgba(255, 62, 74, 0.45)';
           const dotCol = flashBlue ? '#38a8ff' : '#ff3e4a';

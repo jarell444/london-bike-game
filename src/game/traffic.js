@@ -1,3 +1,4 @@
+import {yieldSpeed} from './pursuit.js';
 // Two-Way UK Left-Hand London Traffic & Ambient Strolling Pedestrians
 import { drawPerson } from './world.js';
 
@@ -199,7 +200,7 @@ export class TrafficManager {
       this._makeVehicle('hatch', 'carHatchBlue', this.inner, 1280, 55, randomPaint()),
 
       // Bateson residential loop
-      this._makeVehicle('cab', 'carCab', this.bateson, 160, 52, null),
+      this._makeVehicle('cab', 'carCab', this.bateson, 100, 52, null),
       this._makeVehicle('saloon', 'carSaloon', this.bateson, 640, 53, randomPaint()),
       this._makeVehicle('compact', 'carCompact', this.bateson, 1120, 51, randomPaint()),
 
@@ -358,6 +359,7 @@ export class TrafficManager {
   }
 
   update(dt, bike, playerActive, callbacks = {}) {
+    const fleet=this.vehicles.concat(callbacks.units||[]);
     // 1. Update vehicles
     for (const v of this.vehicles) {
       if (v.hornCooldown > 0) v.hornCooldown -= dt;
@@ -382,22 +384,14 @@ export class TrafficManager {
         }
       }
 
-      // Brake smoothly for any vehicle ahead in the same lane (even across shared/merging loops!)
-      const cosA = Math.cos(v.angle);
-      const sinA = Math.sin(v.angle);
-      for (const other of this.vehicles) {
-        if (other === v) continue;
-        const dx = other.x - v.x;
-        const dy = other.y - v.y;
-        if (Math.abs(dx) > 84 || Math.abs(dy) > 84) continue;
-        const fwd = dx * cosA + dy * sinA;
-        const side = Math.abs(-dx * sinA + dy * cosA);
-        if (fwd > 6 && fwd < 72 && side < 15 && Math.abs(wrapAng(other.angle - v.angle)) < 0.85) {
-          targetSpeed = Math.min(targetSpeed, fwd < 46 ? 0 : other.speed * 0.6);
-          v.braking = true;
-        }
+      const safe=yieldSpeed(v,fleet,targetSpeed);
+      if (safe<targetSpeed) v.braking=true;
+      targetSpeed=safe;
+      v.waiting=v.braking && v.speed<3 ? (v.waiting||0)+dt : 0;
+      if (v.waiting>2 && v.hornCooldown<=0 && playerActive && Math.hypot(bike.x-v.x,bike.y-v.y)<130) {
+        callbacks.onHorn?.();
+        v.hornCooldown=6;
       }
-
       const accel = v.braking ? 140 : 48;
       if (v.speed < targetSpeed) v.speed = Math.min(targetSpeed, v.speed + accel * dt);
       else v.speed = Math.max(targetSpeed, v.speed - accel * dt);

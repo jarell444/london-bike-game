@@ -4,9 +4,9 @@ const guideTopics = [
     'Hold Boost for a burst of speed. Release it to recharge the battery. Save some for the exit of a tight turn.',
     'Tune the motor for speed, torque for acceleration, tyres for grip and battery for longer boosts.'],
   ['Police', 'Lose the heat',
-    'Turn behind buildings and break the police line of sight. Watch the wanted meter to see when they’re losing you.',
+    'Break sight for 20, 30 or 40 seconds at one, two or three stars. If they see you again, the search starts over.',
     'Slip into the lock-up unseen. Your heat pauses indoors. Change into a different outfit to clear it.',
-    'Switching bikes or leaving in the same clothes keeps your wanted level.'],
+    'Officers can jump out and follow you through alleys. Keep moving. Switching bikes won’t clear your heat.'],
   ['Work', 'Earn a few quid',
     'Collect orders at Cluck Off. Fast drops earn tips. Crashes damage the food and cut your pay.',
     'Slow down near the customer and tap Deliver. Watch your time and the condition of the order.',
@@ -27,11 +27,11 @@ const guideTopics = [
     'Story checkpoints, purchases and earnings save automatically. Active jobs may restart from a checkpoint.',
     'Use Settings → Export to keep a backup. Import replaces current progress after you confirm.',
     'Check for updates in Settings. Choose Download, then Install. Keep the current app installed to retain your save.'],
-  ['What’s new', 'Beta 6 · Open streets',
-    'Walk up to Leroy’s desk and talk to him to start Green Run.',
-    'After Green Run, spend 30 seconds free riding and make a purchase, finish a delivery or collect a hustle payout. Exploring for two minutes works too.',
-    'After the third mission, tap pins on the map for work. The key explains each symbol.',
-    'Open Story to replay completed missions. Stats tracks your rides from Beta 6.'],
+  ['What’s new', 'Beta 7 · The Feds',
+    'Two cars respond at one star. A TSG van joins at two and a third car at three.',
+    'Watch for foot patrols, roadblocks and officers searching the last place they saw you.',
+    'Drivers give way at crossings and queue behind traffic.',
+    'Choose Pause → Mission Select to replay a chapter. You’ll return to your ride afterwards.'],
 ];
 
 export function setupGuide() {

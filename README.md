@@ -29,4 +29,10 @@ From Beta 5, the Android app keeps a second copy of your checkpoint in private a
 
 ## Beta 6
 
-Choose Story on the title screen to replay completed chapters. Exit returns to your main checkpoint. Stats tracks rides from Beta 6 onwards. Once you finish Wrong End of Town, open the map and tap a green pin for paid work at Leroy’s desk or the Cluck Off counter.
+From Beta 7, choose Mission Select in the pause menu to replay completed chapters. Exit returns to your main checkpoint. Stats tracks rides from Beta 6 onwards. Once you finish Wrong End of Town, open the map and tap a green pin for paid work at Leroy’s desk or the Cluck Off counter.
+
+## Beta 7
+
+Police send two cars at one star, two cars and a TSG van at two stars, and three cars and a TSG van at three stars. Break sight for 20, 30 or 40 seconds respectively. Cool Head speeds up that countdown by 50%. Officers can pursue on foot. Changing clothes at the garage clears heat.
+
+Pause to replay a completed mission. Finishing or exiting a replay returns you to your original game.

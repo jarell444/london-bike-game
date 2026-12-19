@@ -340,6 +340,8 @@ async function boot() {
   const btnOpenSettings = document.getElementById('btn-open-settings');
   const btnHudSettings = document.getElementById('btn-hud-settings');
   const btnCloseSettings = document.getElementById('btn-close-settings');
+  const pause = document.getElementById('pause');
+  const guidePanel = document.getElementById('guide');
   const btnMenu = document.getElementById('btn-menu');
   const btnReplayIntro = document.getElementById('btn-replay-intro');
   const btnResetSave = document.getElementById('btn-reset-save');
@@ -1638,7 +1640,7 @@ async function boot() {
     ]) journalLine(key,value);
   };
   function storyMenu(message) {
-    openJournal('STORY');
+    openJournal('MISSION SELECT');
     journalLine(message || 'Replay from a checkpoint. Rewards and changes stay in the replay. Use Exit to leave.');
     chapters.forEach(([title, description],i) => {
       const unlocked = i < completedChapters(saveData);
@@ -1663,28 +1665,34 @@ async function boot() {
         !['idle','complete'].includes(mission.state) || incomingCall) {
       closeSettings();
       openJournal('FINISH YOUR CURRENT RUN');
-      journalLine('Finish your current job or pursuit before starting a replay. Your run is still available through Continue Game.');
+      journalLine('Finish your current job or pursuit before starting a replay. Resume to continue your run.');
       return;
     }
     persistProgress();
-    replay = {chapter, original:JSON.parse(JSON.stringify(saveData))};
+    pause.close();
+    replay = {chapter, original:JSON.parse(JSON.stringify(saveData)), x:bike.x, y:bike.y, angle:bike.angle,
+      street:screen==='play' && locationMode==='street'};
     replaceSession(replayCheckpoint(saveData,chapter));
-    btnMenu.textContent='EXIT';
+    btnMenu.textContent='PAUSE';
     btnHudSettings.hidden=true;
     btnStart.click();
   }
   function finishReplay(passed=false) {
-    const {chapter,original} = replay;
+    const {chapter,original,x,y,angle,street} = replay;
+    pause.close();
     replaceSession(original);
     replay = null;
-    btnMenu.textContent='MENU';
     btnHudSettings.hidden=false;
-    storyMenu(chapters[chapter-1][0]+(passed ? ' completed.' : ' exited.')+' Your main save is unchanged.');
+    btnStart.click();
+    if (street && original.mission1Done) {
+      bike.reset(x,y);
+      bike.angle=angle;
+      view.x=x; view.y=y;
+    }
+    showToast(chapters[chapter-1][0]+(passed ? ' complete' : ' exited')+' · Save restored',2.8);
   }
   function replayPassed(chapter) {
-    if (replay?.chapter!==chapter) return;
-    const current=replay;
-    setTimeout(()=>{ if (replay===current) finishReplay(true); },1800);
+    if (replay?.chapter===chapter) replay.remaining=1.8;
   }
 
   const restoreDialog = document.getElementById('restore-dialog');
@@ -1866,11 +1874,25 @@ async function boot() {
     }
   });
 
-  btnMenu.addEventListener('click', () => {
-    if (fading) return;
+  function openPause() {
+    if (screen!=='play' || fading || incomingCall || dialogue.active || journal.open ||
+        shopOpen || settingsOpen || fullMapOpen || bagOpen || guidePanel.open) return;
+    input.reset();
+    document.getElementById('story').hidden=!!replay;
+    document.getElementById('pause-settings').hidden=!!replay;
+    document.getElementById('pause-title').textContent=replay ? 'EXIT REPLAY' : 'RETURN TO TITLE';
+    pause.showModal();
+  }
+  btnMenu.onclick=openPause;
+  document.getElementById('resume').onclick=()=>pause.close();
+  document.getElementById('pause-title').onclick=()=>{
+    pause.close();
     if (replay) finishReplay();
     else { persistProgress(); returnToTitle(); }
-  });
+  };
+  document.getElementById('pause-help').onclick=()=>document.getElementById('how-to').click();
+  document.getElementById('pause-stats').onclick=()=>document.getElementById('stats').click();
+  document.getElementById('pause-settings').onclick=()=>{ pause.close(); openSettings(); };
   function returnToTitle() {
     if (rival.stage==='talk' || rival.stage==='approach') rival.stage='meet';
     leroyScene.hidden=true;
@@ -2255,13 +2277,14 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (fading || journal.open) return;
+    if (fading || journal.open || pause.open || guidePanel.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (bagOpen) { closeBag(); return; }
       if (fullMapOpen) { closeFullMap(); return; }
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
+      e.preventDefault(); openPause(); return;
     }
     if (screen !== 'play' || settingsOpen || shopOpen) return;
 
@@ -2401,7 +2424,11 @@ async function boot() {
   function policeCallbacks() {
     return {
       enabled: mission.state === 'complete',
+      vehicles: traffic.vehicles,
+      onDoor: () => audio.playSUV('open'),
+      onRadio: () => audio.playSUV('radio'),
       onHeatChange: (level, reason) => {
+        audio.playSUV('radio');
         showToast(`HEAT ${'★'.repeat(level)} — ${reason}`, 3.0);
         shake = Math.max(shake, 3.8);
       },
@@ -2514,14 +2541,14 @@ async function boot() {
     policeHud.classList.toggle('evading', isEvading);
 
     if (isBoxed) {
-      policeStatusEl.textContent = 'BOXED IN!';
+      policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
       policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
     } else if (isEvading) {
       const pct = Math.min(100, Math.max(0, Math.round(police.evadeProgress)));
-      policeStatusEl.textContent = `EVADING ${pct}%`;
+      policeStatusEl.textContent = `SEARCHING ${pct}%`;
       policeFill.style.width = `${pct}%`;
     } else {
-      policeStatusEl.textContent = police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
+      policeStatusEl.textContent = police.onFoot ? 'ON FOOT' : police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
       policeFill.style.width = '100%';
     }
   }
@@ -2708,6 +2735,16 @@ async function boot() {
       return;
     }
 
+    if (pause.open || guidePanel.open || journal.open) {
+      audio.updateBike(bike,false);
+      audio.updatePoliceSiren(false,999,dt);
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (replay?.remaining && !settingsOpen && !fullMapOpen && !shopOpen && !bagOpen) {
+      replay.remaining-=dt;
+      if (replay.remaining<=0) finishReplay(true);
+    }
     if (bannerTimer > 0 && !bagOpen && !settingsOpen) {
       bannerTimer -= dt;
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
@@ -2830,6 +2867,7 @@ async function boot() {
         }
 
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
+          units: police.units,
           onHorn: () => audio.playHorn(),
           onBump: (intensity, impact) => {
             damageOrder(impact);
@@ -2859,8 +2897,10 @@ async function boot() {
     } else {
       // Only roll ambient street traffic on the Title Screen; Bag/Settings/FullMap cleanly pause the whole world!
       if (locationMode === 'street' && screen === 'title') {
-        traffic.update(dt, bike, false);
-        police.update(dt, bike, false, false, {});
+        if (!police.heat) {
+          traffic.update(dt, bike, false,{units:police.units});
+          police.update(dt, bike, false, false, {vehicles:traffic.vehicles});
+        }
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
       }
       audio.updateBike(bike, false);
@@ -3054,6 +3094,8 @@ async function boot() {
     world.drawAtmosphere(ctx, view, dt, bike);
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
+      police.heat && police.speechTime>1.7 && police.speaker ?
+        {line:police.line,x:police.speaker.x,startY:police.speaker.y} :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
       streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&
       !mission.isPlayerControlLocked() && !rival.near(bike) ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);

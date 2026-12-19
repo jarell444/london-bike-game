@@ -219,7 +219,14 @@ export class SoundEngine {
       osc.start(at);
       osc.stop(at+duration);
     };
-    if (cue==='door') {
+    if (cue==='radio') {
+      note(1220,980,0,.08,.055,'sine');
+      for (let i=0;i<8;i++) note(180+Math.random()*220,130+Math.random()*270,.1+i*.074,.085,.021,'sawtooth');
+      note(830,1120,.78,.09,.055,'sine');
+    } else if (cue==='open') {
+      note(650,210,0,.08,.08,'square');
+      note(170,52,.08,.21,.25,'triangle');
+    } else if (cue==='door') {
       note(270,45,.24,.23,.45,'triangle');
       note(800,130,.26,.09,.09,'square');
       note(36,83,.53,.78,.22,'sawtooth');

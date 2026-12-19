@@ -2116,3 +2116,13 @@ input[type="range"] {
   #pin-key,#place-key {gap:0}
   #pin-key i,#place-key i {zoom:.84}
 }
+#pause {
+  width:min(340px,85vw); max-height:94vh; padding:14px 20px;
+  background:#101923; border:1px solid #ac883c; border-radius:12px;
+  color:var(--gold); text-align:center; overflow:auto; touch-action:pan-y;
+}
+#pause::backdrop {background:#03080dcc}
+#pause h2 {font-size:18px;letter-spacing:.17em;margin:0 0 8px}
+#pause .btn {margin:3px 0;padding:8px;font-size:13px}
+#pause #pause-title {color:#ff9387}
+@media(max-height:350px){#pause .btn{padding:5px}}

@@ -50,3 +50,8 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Publishing branch cleanup
 
 - For locally signed betas, base publish-betaN-CODE on the tagged main commit. Only add the signed APK and change .github/workflows/android.yml. Keep the workflow name Build Sodden Green. The cleanup workflow verifies the public APK against the publishing commit and retires the unchanged branch after a successful push run. Check that it succeeded. Never merge publishing branches or remove release tags.
+
+### Beta 7
+
+- police.js manages response vehicles and search timers. pursuit.js handles foot navigation. Check wall collisions, car re-entry, escape with and without Cool Head, and traffic yielding at junctions. Only active police pursuits bypass traffic queues.
+- Mission Select lives in Pause. Completion and Exit Replay should return directly to gameplay with the original checkpoint. Check paused simulation and avoid opening the title or chapter list automatically.

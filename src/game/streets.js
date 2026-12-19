@@ -47,6 +47,11 @@ export class StreetLife {
       if (audio.ctx && audio.sfxEnabled) this.ambience(audio,bike,police);
     }
     const sirens = police.heat && police.closestPursuerDist<210;
+    if (police.onFoot) {
+      for (const u of police.units) if (u.runner && !u.runner.returning) {
+        for (const p of traffic.peds) if (Math.hypot(p.x-u.runner.x,p.y-u.runner.y)<60) p.startle=.55;
+      }
+    }
     if (sirens) for (const p of traffic.peds) if (near(p)<95) p.startle=.45;
     if (this.cooldown>0) return;
     const all = this.people.concat(traffic.peds);

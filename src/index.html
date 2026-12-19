@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.6</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.7</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -30,7 +30,7 @@
         </div>
         <div class="title-buttons">
           <button id="btn-start" class="btn btn-menu-start" type="button">START</button>
-          <div class="title-pair"><button id="story" class="btn btn-menu-settings">STORY</button><button id="stats" class="btn btn-menu-settings">STATS</button></div>
+          <button id="stats" class="btn btn-menu-settings">STATS</button>
           <button id="how-to" class="btn btn-menu-settings">HOW TO PLAY</button>
           <button id="btn-open-settings" class="btn btn-menu-settings" type="button">SETTINGS</button>
           <button id="news" class="btn btn-menu-settings">WHAT’S NEW</button>
@@ -38,6 +38,15 @@
       </div>
     </div>
 
+    <dialog id="pause">
+      <h2>PAUSED</h2>
+      <button class="btn btn-menu-start" id="resume">RESUME GAME</button>
+      <button class="btn btn-menu-settings" id="story">MISSION SELECT</button>
+      <button class="btn btn-menu-settings" id="pause-stats">STATISTICS</button>
+      <button class="btn btn-menu-settings" id="pause-settings">SETTINGS</button>
+      <button class="btn btn-menu-settings" id="pause-help">HOW TO PLAY</button>
+      <button class="btn btn-menu-settings" id="pause-title">RETURN TO TITLE</button>
+    </dialog>
     <dialog id="journal">
       <header><strong></strong><button class="hud-btn" id="journal-close">DONE</button></header>
       <article></article>
@@ -125,7 +134,7 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.6</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.7</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -158,7 +167,7 @@
           <div class="wallet-pill" id="hud-wallet">£0</div>
           <button id="btn-bag" class="hud-btn hud-btn-bag" type="button">BAG <span id="hud-bag-count" class="bag-count-pill" hidden>0</span></button>
           <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
-          <button id="btn-menu" class="hud-btn" type="button">MENU</button>
+          <button id="btn-menu" class="hud-btn" type="button">PAUSE</button>
         </div>
         <button id="minimap-box" class="minimap-box" type="button" aria-label="Expand Full Map">
           <canvas id="minimap-canvas" width="248" height="156"></canvas>

@@ -2123,6 +2123,16 @@ input[type="range"] {
   #pin-key,#place-key {gap:0}
   #pin-key i,#place-key i {zoom:.84}
 }
+#pause {
+  width:min(340px,85vw); max-height:94vh; padding:14px 20px;
+  background:#101923; border:1px solid #ac883c; border-radius:12px;
+  color:var(--gold); text-align:center; overflow:auto; touch-action:pan-y;
+}
+#pause::backdrop {background:#03080dcc}
+#pause h2 {font-size:18px;letter-spacing:.17em;margin:0 0 8px}
+#pause .btn {margin:3px 0;padding:8px;font-size:13px}
+#pause #pause-title {color:#ff9387}
+@media(max-height:350px){#pause .btn{padding:5px}}
 
   </style>
 </head>
@@ -2139,7 +2149,7 @@ input[type="range"] {
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.6</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.7</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -2148,7 +2158,7 @@ input[type="range"] {
         </div>
         <div class="title-buttons">
           <button id="btn-start" class="btn btn-menu-start" type="button">START</button>
-          <div class="title-pair"><button id="story" class="btn btn-menu-settings">STORY</button><button id="stats" class="btn btn-menu-settings">STATS</button></div>
+          <button id="stats" class="btn btn-menu-settings">STATS</button>
           <button id="how-to" class="btn btn-menu-settings">HOW TO PLAY</button>
           <button id="btn-open-settings" class="btn btn-menu-settings" type="button">SETTINGS</button>
           <button id="news" class="btn btn-menu-settings">WHAT’S NEW</button>
@@ -2156,6 +2166,15 @@ input[type="range"] {
       </div>
     </div>
 
+    <dialog id="pause">
+      <h2>PAUSED</h2>
+      <button class="btn btn-menu-start" id="resume">RESUME GAME</button>
+      <button class="btn btn-menu-settings" id="story">MISSION SELECT</button>
+      <button class="btn btn-menu-settings" id="pause-stats">STATISTICS</button>
+      <button class="btn btn-menu-settings" id="pause-settings">SETTINGS</button>
+      <button class="btn btn-menu-settings" id="pause-help">HOW TO PLAY</button>
+      <button class="btn btn-menu-settings" id="pause-title">RETURN TO TITLE</button>
+    </dialog>
     <dialog id="journal">
       <header><strong></strong><button class="hud-btn" id="journal-close">DONE</button></header>
       <article></article>
@@ -2243,7 +2262,7 @@ input[type="range"] {
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.6</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.7</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -2276,7 +2295,7 @@ input[type="range"] {
           <div class="wallet-pill" id="hud-wallet">£0</div>
           <button id="btn-bag" class="hud-btn hud-btn-bag" type="button">BAG <span id="hud-bag-count" class="bag-count-pill" hidden>0</span></button>
           <button id="btn-hud-settings" class="hud-btn" type="button">SETTINGS</button>
-          <button id="btn-menu" class="hud-btn" type="button">MENU</button>
+          <button id="btn-menu" class="hud-btn" type="button">PAUSE</button>
         </div>
         <button id="minimap-box" class="minimap-box" type="button" aria-label="Expand Full Map">
           <canvas id="minimap-canvas" width="248" height="156"></canvas>
@@ -2679,7 +2698,14 @@ class SoundEngine {
       osc.start(at);
       osc.stop(at+duration);
     };
-    if (cue==='door') {
+    if (cue==='radio') {
+      note(1220,980,0,.08,.055,'sine');
+      for (let i=0;i<8;i++) note(180+Math.random()*220,130+Math.random()*270,.1+i*.074,.085,.021,'sawtooth');
+      note(830,1120,.78,.09,.055,'sine');
+    } else if (cue==='open') {
+      note(650,210,0,.08,.08,'square');
+      note(170,52,.08,.21,.25,'triangle');
+    } else if (cue==='door') {
       note(270,45,.24,.23,.45,'triangle');
       note(800,130,.26,.09,.09,'square');
       note(36,83,.53,.78,.22,'sawtooth');
@@ -5730,7 +5756,99 @@ function drawPerson(ctx, x, y, heading, stride, walking, style, speedScale = 1) 
 
 
 
+// === src/game/pursuit.js ===
+// Short foot routes use the same solid geometry as the rider, including fences.
+function footClear(world, a, b, radius=5) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/5));
+  for (let i=1;i<=steps;i++) {
+    const x=a.x+(b.x-a.x)*i/steps, y=a.y+(b.y-a.y)*i/steps;
+    const hit=world.resolveCircle(x,y,radius);
+    if (hit.collided || Math.hypot(hit.x-x,hit.y-y)>.01) return false;
+  }
+  return true;
+}
+
+function footPath(world, start, goal) {
+  if (footClear(world,start,goal)) return [goal];
+  // Bounded A* around the officer. Cache the route between decisions.
+  const open=[{x:start.x,y:start.y,cost:0,score:0}], best=new Map();
+  let nearest=open[0], distance=Infinity;
+  for (let n=0;n<540 && open.length;n++) {
+    let at=0;
+    for(let i=1;i<open.length;i++) if(open[i].score<open[at].score) at=i;
+    const p=open.splice(at,1)[0];
+    const d=Math.hypot(goal.x-p.x,goal.y-p.y);
+    if (d<distance) {
+      nearest=p;
+      distance=d;
+      if (d<16 && footClear(world,p,goal)) { nearest={...goal,parent:p}; break; }
+    }
+    for (const [dx,dy] of [[12,0],[-12,0],[0,12],[0,-12]]) {
+      const x=p.x+dx,y=p.y+dy,key=Math.round(x)+4096*Math.round(y);
+      const cost=p.cost+12;
+      if (best.get(key)<=cost || !footClear(world,p,{x,y})) continue;
+      best.set(key,cost);
+      open.push({x,y,parent:p,cost,score:cost+Math.hypot(goal.x-x,goal.y-y)});
+    }
+  }
+  const path=[];
+  for(let p=nearest;p.parent;p=p.parent) path.unshift({x:p.x,y:p.y});
+  return path;
+}
+function runOfficer(world, officer, goal, dt) {
+  officer.repath -= dt;
+  if (officer.repath<=0) {
+    officer.path=footPath(world,officer,{x:goal.x,y:goal.y});
+    officer.repath=.36;
+  }
+  const next=officer.path[0];
+  if (!next) return;
+  const dx=next.x-officer.x, dy=next.y-officer.y;
+  const d=Math.hypot(dx,dy);
+  const step=Math.min(d,(officer.returning?48:67)*dt);
+  officer.heading=Math.atan2(dy,dx);
+  officer.stride+=step;
+  officer.x+=Math.cos(officer.heading)*step;
+  officer.y+=Math.sin(officer.heading)*step;
+  if (step>=d) officer.path.shift();
+}
+
+// Predict traffic crossing the lane. Earlier arrivals go first, then stable fleet order.
+function yieldSpeed(v, others, desired) {
+  const c=Math.cos(v.angle), s=Math.sin(v.angle);
+  let limit=desired;
+  for (const o of others) {
+    if (o===v || o.active===false) continue;
+    const dx=o.x-v.x,dy=o.y-v.y;
+    if (Math.abs(dx)>120 || Math.abs(dy)>120) continue;
+    const forward=dx*c+dy*s, side=dy*c-dx*s;
+    const sin=Math.sin(o.angle-v.angle), cos=Math.cos(o.angle-v.angle);
+    if (forward<=0) continue;
+    if (Math.abs(sin)<.45) {
+      if (Math.abs(side)<(v.width+o.width)/2+2 && cos>0) {
+        const gap=forward-(v.length+o.length)/2;
+        limit=Math.min(limit,Math.max(0,(gap-5)*2.1));
+      }
+      continue;
+    }
+    const their=-side/sin, ours=forward+their*cos;
+    const clearance=(v.length+o.width)/2+4;
+    if (their<-(o.length+v.width)/2-2 || ours<0 || ours>96) continue;
+    const eta=ours/Math.max(20,v.speed), otherEta=their/Math.max(20,o.speed);
+    const occupied=Math.abs(their)<(o.length+v.width)/2+2;
+    if (occupied && !o.pursuing && (ours<their-.5 ||
+        (Math.abs(ours-their)<=.5 && others.indexOf(v)<others.indexOf(o)))) continue;
+    if (!occupied && !o.pursuing && (otherEta>eta+.08 ||
+        (Math.abs(otherEta-eta)<=.08 && others.indexOf(v)<others.indexOf(o)))) continue;
+    if (!occupied && otherEta>1.6) continue;
+    limit=Math.min(limit,Math.max(0,(ours-clearance)*2.5));
+  }
+  return limit;
+}
+
+
 // === src/game/traffic.js ===
+
 // Two-Way UK Left-Hand London Traffic & Ambient Strolling Pedestrians
 
 // Curated 7-colour London vehicle paint palette (keeps windows, lights, roof rails & Mini roof crisp!)
@@ -5929,7 +6047,7 @@ class TrafficManager {
       this._makeVehicle('hatch', 'carHatchBlue', this.inner, 1280, 55, randomPaint()),
 
       // Bateson residential loop
-      this._makeVehicle('cab', 'carCab', this.bateson, 160, 52, null),
+      this._makeVehicle('cab', 'carCab', this.bateson, 100, 52, null),
       this._makeVehicle('saloon', 'carSaloon', this.bateson, 640, 53, randomPaint()),
       this._makeVehicle('compact', 'carCompact', this.bateson, 1120, 51, randomPaint()),
 
@@ -6088,6 +6206,7 @@ class TrafficManager {
   }
 
   update(dt, bike, playerActive, callbacks = {}) {
+    const fleet=this.vehicles.concat(callbacks.units||[]);
     // 1. Update vehicles
     for (const v of this.vehicles) {
       if (v.hornCooldown > 0) v.hornCooldown -= dt;
@@ -6112,22 +6231,14 @@ class TrafficManager {
         }
       }
 
-      // Brake smoothly for any vehicle ahead in the same lane (even across shared/merging loops!)
-      const cosA = Math.cos(v.angle);
-      const sinA = Math.sin(v.angle);
-      for (const other of this.vehicles) {
-        if (other === v) continue;
-        const dx = other.x - v.x;
-        const dy = other.y - v.y;
-        if (Math.abs(dx) > 84 || Math.abs(dy) > 84) continue;
-        const fwd = dx * cosA + dy * sinA;
-        const side = Math.abs(-dx * sinA + dy * cosA);
-        if (fwd > 6 && fwd < 72 && side < 15 && Math.abs(wrapAng(other.angle - v.angle)) < 0.85) {
-          targetSpeed = Math.min(targetSpeed, fwd < 46 ? 0 : other.speed * 0.6);
-          v.braking = true;
-        }
+      const safe=yieldSpeed(v,fleet,targetSpeed);
+      if (safe<targetSpeed) v.braking=true;
+      targetSpeed=safe;
+      v.waiting=v.braking && v.speed<3 ? (v.waiting||0)+dt : 0;
+      if (v.waiting>2 && v.hornCooldown<=0 && playerActive && Math.hypot(bike.x-v.x,bike.y-v.y)<130) {
+        callbacks.onHorn?.();
+        v.hornCooldown=6;
       }
-
       const accel = v.braking ? 140 : 48;
       if (v.speed < targetSpeed) v.speed = Math.min(targetSpeed, v.speed + accel * dt);
       else v.speed = Math.max(targetSpeed, v.speed - accel * dt);
@@ -6376,6 +6487,7 @@ class TrafficManager {
 
 
 // === src/game/police.js ===
+
 // The Feds — Met Police Patrol Cars, TSG Carrier Van, Hi-Vis Constable & 3-Tier Heat System
 const POLICE_ROAD_NODES = [
   { id: 0,  x: -890, y: 144,  adj: [1, 8] },        // NW Ring / Bateson Rd W
@@ -6506,16 +6618,18 @@ class PoliceManager {
     this.spottedTimer = 0;
     this.lastKnownX = 364;
     this.lastKnownY = 144;
+    this.speechTime = this.searchTime = 0;
     this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
     this.closestPursuerDist = 999;
 
-    // 2 roaming Met Patrol Cars + 1 dormant TSG Carrier Van (joins at Heat 3!)
+    // Two patrols, a two-star van and a three-star reinforcement
     this.units = [
       this._createUnit('car', 'north', 3, 4, true),
       this._createUnit('car', 'south', 9, 10, true),
       this._createUnit('tsg', 'tsg', 10, 14, false),
+      this._createUnit('car','backup',8,11,false),
     ];
 
     // 1 patrolling High-Vis Met Constable on Sodden Green High Street pavement
@@ -6564,6 +6678,7 @@ class PoliceManager {
     this.evadeProgress = 0;
     this.bustProgress = 0;
     this.spottedTimer = 0;
+    this.speechTime = this.searchTime = 0;
     this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
@@ -6572,7 +6687,7 @@ class PoliceManager {
     const u0 = this._createUnit('car', 'north', 3, 4, true);
     const u1 = this._createUnit('car', 'south', 9, 10, true);
     const u2 = this._createUnit('tsg', 'tsg', 10, 14, false);
-    this.units = [u0, u1, u2];
+    this.units = [u0, u1, u2, this._createUnit('car','backup',8,11,false)];
     this.officer.x = 390;
     this.officer.y = 78;
     this.officer.dir = 1;
@@ -6590,10 +6705,9 @@ class PoliceManager {
     for (const u of this.units) {
       u.pursuing = false;
     }
-    if (silent) {
-      const tsg = this.units[2];
-      if (tsg) tsg.active = false;
-    } else if (oldHeat > 0 && callbacks.onEscaped) {
+    this.speechTime=this.searchTime=0;
+    for (const u of this.units) if (u.runner) { u.runner.returning=true; u.runner.repath=0; }
+    if (!silent && oldHeat>0 && callbacks.onEscaped) {
       callbacks.onEscaped(oldHeat);
     }
   }
@@ -6601,7 +6715,7 @@ class PoliceManager {
   hasWitness(x, y, maxDist = 260) {
     for (const u of this.units) {
       if (!u.active) continue;
-      if (Math.hypot(x - u.x, y - u.y) <= maxDist && this.world.hasLineOfSight(u.x, u.y, x, y)) {
+      if (Math.hypot(x - (u.runner||u).x, y - (u.runner||u).y) <= maxDist && this.world.hasLineOfSight((u.runner||u).x, (u.runner||u).y, x, y)) {
         return true;
       }
     }
@@ -6640,9 +6754,6 @@ class PoliceManager {
     this.lastKnownY = by;
     this.crimeCooldown = 3.5;
 
-    if (finalHeat >= 3) {
-      this._deployTSGVan(bx, by);
-    }
     if (this.officer && Math.hypot(bx - this.officer.x, by - this.officer.y) < 260) {
       this.officer.radioTimer = 1.6;
     }
@@ -6654,51 +6765,101 @@ class PoliceManager {
     return true;
   }
 
-  _deployTSGVan(bx, by) {
-    const van = this.units[2];
-    if (!van || van.active) return;
-    const spawnNode = nearestRoadNode(bx, by, 260);
-    const nextId = nextPoliceNode(spawnNode.id, policeTarget(bx, by));
-    const toId = nextId === spawnNode.id ? spawnNode.adj[0] : nextId;
-    const seg = edgeLaneEndpoints(spawnNode.id, toId);
-    van.turn = van.nextNode = null;
-    van.turnCooldown = 0;
-    van.active = true;
-    van.pursuing = true;
-    van.fromNode = spawnNode.id;
-    van.toNode = toId;
-    van.x = seg.ax;
-    van.y = seg.ay;
-    van.angle = seg.angle;
-    van.speed = 68;
+  _assignPursuers(bx, by) {
+    for (const [index,u] of this.units.entries()) {
+      const required = [1,1,2,3][index];
+      if (this.heat>=required && !u.active) {
+        const node = nearestRoadNode(bx,by,index===2 ? 300 : 480);
+        const next = nextPoliceNode(node.id,policeTarget(bx,by));
+        const to = next===node.id ? node.adj[0] : next;
+        const seg = edgeLaneEndpoints(node.id,to);
+        Object.assign(u,this._createUnit(u.kind,u.role,node.id,to,true),
+          {x:seg.ax,y:seg.ay,speed:68,runner:null});
+      }
+      u.pursuing = this.heat>=required;
+    }
   }
 
-  _assignPursuers(bx, by) {
-    const cars = this.units.filter((u) => u.kind === 'car' && u.active);
-    const tsg = this.units[2];
-    if (this.heat === 0) {
-      for (const u of this.units) u.pursuing = false;
-      return;
+  get onFoot() {
+    return this.units.some(u=>u.runner && !u.runner.returning);
+  }
+
+  _say(who,lines) {
+    if (this.speechTime>0) return;
+    this.speaker=who;
+    this.line=lines[Math.floor(Math.random()*lines.length)];
+    this.speechTime=4;
+  }
+
+  _deployOfficer(u,bike,callbacks) {
+    const side = (bike.y-u.y)*Math.cos(u.angle)-(bike.x-u.x)*Math.sin(u.angle);
+    for (const offset of (side<0 ? [-17,17] : [17,-17])) {
+      const x=u.x-Math.sin(u.angle)*offset,y=u.y+Math.cos(u.angle)*offset;
+      if (!footClear(this.world,u,{x,y})) continue;
+      u.speed=0;
+      u.runner={x,y,heading:u.angle,stride:0,repath:0,door:{x,y},age:0,returning:false};
+      callbacks.onDoor?.();
+      this._say(u.runner,["POLICE! GET OFF THE BIKE!","Stop there, you little shit!","You're making this worse for yourself!"]);
+      break;
     }
-    if (this.heat === 1) {
-      let nearest = cars[0];
-      let minD = Infinity;
-      for (const c of cars) {
-        const d = Math.hypot(bx - c.x, by - c.y);
-        if (d < minD) { minD = d; nearest = c; }
-      }
-      for (const c of cars) {
-        c.pursuing = c === nearest || Math.hypot(bx - c.x, by - c.y) < 360;
-      }
-      if (tsg && tsg.active) tsg.pursuing = false;
-    } else if (this.heat === 2) {
-      for (const c of cars) c.pursuing = true;
-      if (tsg && tsg.active) tsg.pursuing = false;
-    } else {
-      for (const u of this.units) {
-        if (u.active) u.pursuing = true;
+  }
+
+  _footStep(u,bike,dt,callbacks) {
+    const f=u.runner;
+    f.age+=dt;
+    const range=Math.hypot(bike.x-f.x,bike.y-f.y);
+    const sees=range<180 && this.world.hasLineOfSight(f.x,f.y,bike.x,bike.y);
+    if (!f.returning && (!u.pursuing || range>235 || Math.hypot(f.x-u.x,f.y-u.y)>340 ||
+        (!this.spotted && !sees && f.age>6))) {
+      f.returning=true;
+      f.repath=0;
+    }
+    if (f.age>.32) runOfficer(this.world,f,f.returning ? f.door :
+      sees ? bike : {x:this.lastKnownX,y:this.lastKnownY},dt);
+    if (f.returning && Math.hypot(f.x-f.door.x,f.y-f.door.y)<5) {
+      u.runner=null;
+      u.boardDelay=2;
+      if (range<200) callbacks.onDoor?.();
+    } else if (!f.returning && sees) {
+      this._say(f,["I can see you, mate!","Get round the other side!","You're nicked!","For fuck’s sake, he’s doubled back!"]);
+    }
+    return sees && !f.returning;
+  }
+
+  _approach(u,bike,dt,callbacks) {
+    const x=bike.x-u.x,y=bike.y-u.y,d=Math.hypot(x,y);
+    const along=x*Math.cos(u.angle)+y*Math.sin(u.angle);
+    const across=Math.abs(y*Math.cos(u.angle)-x*Math.sin(u.angle));
+    const visible=d<225 && this.world.hasLineOfSight(u.x,u.y,bike.x,bike.y);
+    const road=policeTarget(bike.x,bike.y);
+    const offRoad=Math.hypot(road.px-bike.x,road.py-bike.y)>55;
+    const stranded=u.speed<9 && d<95;
+    const deploy=visible && !u.turn && !u.boardDelay &&
+      ((bike.speed<40 && d<70) || (offRoad && d<142 && Math.abs(along)<55) || stranded);
+    u.stopTime=deploy ? (u.stopTime||0)+dt : 0;
+    if (deploy) {
+      if (u.speed<7 && u.stopTime>.25) this._deployOfficer(u,bike,callbacks);
+      return 0;
+    }
+    const cruise = u.kind==='tsg' ? 108 : [52,112,126,139][this.heat];
+    if (!visible || u.turn) return cruise;
+    if (d<140) this._say(u,["Control, suspect in sight!","Get round the other side!","POLICE! GET OFF THE BIKE!"]);
+    // Hold a blocking position ahead of an approaching rider.
+    const closing=(bike.vx||0)*Math.cos(u.angle)+(bike.vy||0)*Math.sin(u.angle);
+    if (this.heat>=2 && u.interceptor && along>0 && along<108 && across<30 && closing<-20) return 0;
+    if (along>=0 && across<50 && along<100 && closing>=-20) {
+      return Math.min(cruise,Math.max(0,closing+(along-29)*1.65));
+    }
+    if (along<0 && d<48 && across<35 && bike.speed<70 && !u.turnCooldown) {
+      const segment=edgeLaneEndpoints(u.fromNode,u.toNode);
+      if (Math.hypot(u.x-segment.ax,u.y-segment.ay)>24) {
+        const step=Math.min(34*dt,Math.max(0,-along-29));
+        u.x-=Math.cos(segment.angle)*step;
+        u.y-=Math.sin(segment.angle)*step;
+        return 0;
       }
     }
+    return cruise;
   }
 
   _driveUnit(u, bike, dt) {
@@ -6710,16 +6871,18 @@ class PoliceManager {
     if (!u.turn && u.nextNode === null) {
       const node = roads[u.toNode];
       if (u.pursuing && this.heat > 0) {
-        const lead = u.role === 'tsg' && this.spotted ? 1.4 : 0;
-        const goal = policeTarget(this.lastKnownX + (bike.vx || 0) * lead,
-                                  this.lastKnownY + (bike.vy || 0) * lead);
+        const lead = this.spotted ? (u.interceptor ? 1.65 : .32) : 0;
+        const sweep = this.spotted ? 0 : Math.min(240,this.searchTime*34);
+        const angle = u.sector + Math.floor(this.searchTime/4)*Math.PI/2;
+        const goal = policeTarget(this.lastKnownX + (bike.vx || 0)*lead + (sweep ? Math.cos(angle||0)*sweep : 0),
+                                  this.lastKnownY + (bike.vy || 0)*lead + (sweep ? Math.sin(angle||0)*sweep : 0));
         const sameStreet = (goal.i === u.fromNode && goal.j === u.toNode) ||
                            (goal.j === u.fromNode && goal.i === u.toNode);
         const behind = (u.x - goal.px) * dx + (u.y - goal.py) * dy;
         const saving = sameStreet ? 2 * behind :
           remaining + goal.distance(u.toNode) - (seg.len - remaining + goal.distance(u.fromNode));
         // Demand a meaningful shortcut and leave room to clear the last bend.
-        if (saving > 120 && seg.len - remaining > 52 && !u.turnCooldown) {
+        if (saving > 84 && seg.len - remaining > 52 && !u.turnCooldown) {
           const reverse = edgeLaneEndpoints(u.toNode, u.fromNode);
           const radius = Math.hypot(reverse.bx - seg.ax, reverse.by - seg.ay) / 2;
           u.turn = { x: u.x, y: u.y, radius, t: 0 };
@@ -6790,9 +6953,17 @@ class PoliceManager {
     if (o.x <= o.minX) { o.x = o.minX; o.dir = 1; }
     o.heading = o.dir > 0 ? 0 : Math.PI;
 
-    // Keep Heat 3 TSG van deployed & pursuer roles synced when wanted
-    if (this.heat >= 3) this._deployTSGVan(this.lastKnownX, this.lastKnownY);
-    if (this.heat > 0) this._assignPursuers(bike.x, bike.y);
+    this.speechTime-=dt;
+    if (this.heat>0) {
+      this._assignPursuers(this.lastKnownX,this.lastKnownY);
+      const response=this.units.filter(u=>u.pursuing);
+      const dist=u=>Math.hypot(u.x-this.lastKnownX,u.y-this.lastKnownY);
+      response.sort((a,b)=>dist(a)-dist(b));
+      response.forEach((u,i)=>{
+        u.sector=i*Math.PI*2/response.length;
+        u.interceptor=this.heat>=2 && i>0;
+      });
+    }
 
     // 2. Move active Met road units strictly along the UK left-hand road graph
     let anySpotted = false;
@@ -6801,8 +6972,8 @@ class PoliceManager {
     for (const u of this.units) {
       if (!u.active) continue;
 
-      // Cleanly despawn dormant TSG van once Heat is 0 and it's well off-screen
-      if (u.role === 'tsg' && this.heat === 0) {
+      // Release reinforcements once they are out of view.
+      if (['tsg','backup'].includes(u.role) && !u.pursuing && !u.runner) {
         if (Math.hypot(u.x - bike.x, u.y - bike.y) > 320) {
           u.active = false;
           u.pursuing = false;
@@ -6810,14 +6981,16 @@ class PoliceManager {
         }
       }
 
-      let targetSpeed = 52;
-      if (u.pursuing && this.heat > 0) {
-        if (u.role === 'tsg') targetSpeed = 92;
-        else if (this.heat === 1) targetSpeed = 84;
-        else if (this.heat === 2) targetSpeed = 96;
-        else targetSpeed = 104;
+      u.boardDelay=Math.max(0,(u.boardDelay||0)-dt);
+      if (u.runner && this._footStep(u,bike,dt,callbacks)) anySpotted=true;
+      let targetSpeed=u.runner ? 0 : u.pursuing ? this._approach(u,bike,dt,callbacks) :
+        yieldSpeed(u,callbacks.vehicles||[],52);
+      if (playerActive && !u.pursuing) {
+        const rx=bike.x-u.x,ry=bike.y-u.y;
+        const forward=rx*Math.cos(u.angle)+ry*Math.sin(u.angle);
+        if (forward>0 && forward<57 && Math.abs(ry*Math.cos(u.angle)-rx*Math.sin(u.angle))<18) targetSpeed=0;
       }
-      u.braking = false;
+      u.braking=targetSpeed<u.speed;
 
       // Simple inter-police spacing so patrol cars don't stack on top of each other
       const cosA = Math.cos(u.angle);
@@ -6835,11 +7008,12 @@ class PoliceManager {
         }
       }
 
-      const accel = u.braking ? 150 : 72;
+      const accel = u.braking ? (u.pursuing ? 290 : 150) : 88;
       if (u.speed < targetSpeed) u.speed = Math.min(targetSpeed, u.speed + accel * dt);
       else u.speed = Math.max(targetSpeed, u.speed - accel * dt);
 
-      this._driveUnit(u, bike, dt);
+      if (!u.runner && !u.stopTime && !(u.braking && targetSpeed===0 && u.speed<1)) this._driveUnit(u, bike, dt);
+      else if (!u.pursuing || u.runner) u.stopTime=0;
 
       // Vehicle-vs-bike bumper collision (honors microwave curry bump softening!)
       if (playerActive) {
@@ -6893,7 +7067,7 @@ class PoliceManager {
           const separated = this.world.resolveCircle(bike.x, bike.y, bike.radius);
           bike.x = separated.x;
           bike.y = separated.y;
-          if (enabled && this.bumpCooldown <= 0) {
+          if (enabled && bike.speed>12 && closing>0 && this.bumpCooldown <= 0) {
             this.bumpCooldown = 4.0;
             this.reportCrime('RAMMED POLICE UNIT!', Math.min(3, this.heat + 1), false, bike, {
               enabled,
@@ -6906,7 +7080,7 @@ class PoliceManager {
       if (this.heat > 0 && u.pursuing) {
         const d = Math.hypot(bike.x - u.x, bike.y - u.y);
         if (d < closestDist) closestDist = d;
-        if (d < 225 && this.world.hasLineOfSight(u.x, u.y, bike.x, bike.y)) {
+        if (!u.runner && d < 225 && this.world.hasLineOfSight(u.x, u.y, bike.x, bike.y)) {
           anySpotted = true;
         }
       }
@@ -6921,13 +7095,18 @@ class PoliceManager {
         if (oDist < closestDist) closestDist = oDist;
       }
 
+      if (this.spotted!==anySpotted) {
+        callbacks.onRadio?.();
+        if (!anySpotted) this._say(this.units.find(u=>u.pursuing)||o,["He’s gone down the alley!","Control, lost sight. Checking side streets."]);
+      }
+      this.searchTime=anySpotted ? 0 : this.searchTime+dt;
       this.spotted = anySpotted;
       this.closestPursuerDist = closestDist;
 
       if (anySpotted) {
         this.lastKnownX = bike.x;
         this.lastKnownY = bike.y;
-        this.evadeProgress = Math.max(0, this.evadeProgress - 14 * dt);
+        this.evadeProgress = 0;
         this.spottedTimer += dt;
 
         // Escalate Heat if player stays in police sight continuously
@@ -6935,38 +7114,34 @@ class PoliceManager {
           this.heat = 2;
           this.spottedTimer = 0;
           this._assignPursuers(bike.x, bike.y);
-          if (callbacks.onHeatChange) callbacks.onHeatChange(2, 'BACK-UP DISPATCHED!');
+          if (callbacks.onHeatChange) callbacks.onHeatChange(2, 'TSG VAN DISPATCHED!');
         } else if (this.heat === 2 && this.spottedTimer >= 18) {
           this.heat = 3;
           this.spottedTimer = 0;
-          this._deployTSGVan(bike.x, bike.y);
           this._assignPursuers(bike.x, bike.y);
-          if (callbacks.onHeatChange) callbacks.onHeatChange(3, 'TSG VAN DEPLOYED!');
+          if (callbacks.onHeatChange) callbacks.onHeatChange(3, 'THIRD CAR DISPATCHED!');
         }
       } else {
         this.spottedTimer = 0;
-        const baseRate = [0, 12, 9.5, 7.5][this.heat] || 10;
+        const baseRate = 100 / [0,20,30,40][this.heat];
         const cigBoost = (bike.cigsTimer || 0) > 0 ? 1.5 : 1;
         this.evadeProgress = Math.min(100, this.evadeProgress + baseRate * cigBoost * dt);
-        if (this.evadeProgress >= 100) {
+        if (this.evadeProgress >= 100-1e-8) {
           this.clearHeat(false, callbacks);
           return;
         }
       }
 
-      // Fair Bust Rule: ONLY busted if pinned right beside a cop below 18 mph for 1.8s
-      let closeCop = oDist < 20;
-      if (!closeCop) {
-        for (const u of this.units) {
-          if (u.active && u.pursuing && Math.hypot(bike.x - u.x, bike.y - u.y) < 36) {
-            closeCop = true;
-            break;
-          }
-        }
-      }
-      const mph = typeof bike.getMph === 'function' ? bike.getMph() : Math.round((bike.speed || 0) / 3);
-      if (closeCop && mph < 18) {
-        this.bustProgress = Math.min(1, this.bustProgress + dt / 1.8);
+      const reach = person => Math.hypot(bike.x-person.x,bike.y-person.y)<18 &&
+        this.world.hasLineOfSight(person.x,person.y,bike.x,bike.y) && footClear(this.world,person,bike,3);
+      const grabbed = reach(o) || this.units.some(u=>u.runner && !u.runner.returning && reach(u.runner));
+      const nearby = this.units.filter(u=>u.pursuing && Math.hypot(bike.x-u.x,bike.y-u.y)<46 &&
+        this.world.hasLineOfSight(u.x,u.y,bike.x,bike.y) && footClear(this.world,u,bike,3));
+      const boxed=nearby.some(a=>nearby.some(b=>(a.x-bike.x)*(b.x-bike.x)+(a.y-bike.y)*(b.y-bike.y)<0));
+      const mph = bike.getMph?.() ?? (bike.speed||0)*.2;
+      if ((grabbed || boxed) && mph<18) {
+        const seconds=grabbed ? (mph<1 ? .8 : 1.2) : 1.5;
+        this.bustProgress = Math.min(1, this.bustProgress + dt / seconds);
         if (this.bustProgress >= 1) {
           const fine = this.heat * 50;
           const oldHeat = this.heat;
@@ -6985,6 +7160,18 @@ class PoliceManager {
   }
 
   drawUnits(ctx, t) {
+    for (const u of this.units) {
+      const f=u.runner;
+      if (!f || !this.t.policeOfficer) continue;
+      const stride=Math.sin(f.stride*.32);
+      ctx.save();
+      ctx.translate(f.x,f.y);
+      ctx.rotate(f.heading+stride*.12);
+      ctx.fillStyle='#101726';
+      for (const side of [-1,1]) ctx.fillRect(-8+side*stride*4,side*4-2,6,4);
+      ctx.drawImage(this.t.policeOfficer,-10,-10,20,20);
+      ctx.restore();
+    }
     // 1. High-Vis Met Constable on High Street pavement
     const o = this.officer;
     const bob = Math.sin(o.stride * 0.34) * 0.8;
@@ -7103,6 +7290,7 @@ class PoliceManager {
   }
 
   getRadarUnits() {
+    const foot=this.units.filter(u=>u.runner).map(u=>({...u.runner,foot:true,pursuing:!u.runner.returning}));
     return this.units
       .filter((u) => u.active)
       .map((u) => ({
@@ -7110,7 +7298,7 @@ class PoliceManager {
         y: u.y,
         pursuing: Boolean(u.pursuing && this.heat > 0),
         isVan: u.role === 'tsg',
-      }));
+      })).concat(foot);
   }
 }
 
@@ -9914,6 +10102,11 @@ class MinimapRenderer {
       for (const u of state.policeUnits) {
         const ux = sx(u.x);
         const uy = sy(u.y);
+        if (u.foot) {
+          ctx.fillStyle=flashBlue ? '#48caff' : '#2460eb';
+          ctx.beginPath(); ctx.arc(ux,uy,2.6,0,Math.PI*2); ctx.fill();
+          continue;
+        }
         if (u.pursuing) {
           const glowCol = flashBlue ? 'rgba(56, 168, 255, 0.45)' : 'rgba(255, 62, 74, 0.45)';
           const dotCol = flashBlue ? '#38a8ff' : '#ff3e4a';
@@ -10948,6 +11141,11 @@ class StreetLife {
       if (audio.ctx && audio.sfxEnabled) this.ambience(audio,bike,police);
     }
     const sirens = police.heat && police.closestPursuerDist<210;
+    if (police.onFoot) {
+      for (const u of police.units) if (u.runner && !u.runner.returning) {
+        for (const p of traffic.peds) if (Math.hypot(p.x-u.runner.x,p.y-u.runner.y)<60) p.startle=.55;
+      }
+    }
     if (sirens) for (const p of traffic.peds) if (near(p)<95) p.startle=.45;
     if (this.cooldown>0) return;
     const all = this.people.concat(traffic.peds);
@@ -11025,9 +11223,9 @@ const guideTopics = [
     'Hold Boost for a burst of speed. Release it to recharge the battery. Save some for the exit of a tight turn.',
     'Tune the motor for speed, torque for acceleration, tyres for grip and battery for longer boosts.'],
   ['Police', 'Lose the heat',
-    'Turn behind buildings and break the police line of sight. Watch the wanted meter to see when they’re losing you.',
+    'Break sight for 20, 30 or 40 seconds at one, two or three stars. If they see you again, the search starts over.',
     'Slip into the lock-up unseen. Your heat pauses indoors. Change into a different outfit to clear it.',
-    'Switching bikes or leaving in the same clothes keeps your wanted level.'],
+    'Officers can jump out and follow you through alleys. Keep moving. Switching bikes won’t clear your heat.'],
   ['Work', 'Earn a few quid',
     'Collect orders at Cluck Off. Fast drops earn tips. Crashes damage the food and cut your pay.',
     'Slow down near the customer and tap Deliver. Watch your time and the condition of the order.',
@@ -11048,11 +11246,11 @@ const guideTopics = [
     'Story checkpoints, purchases and earnings save automatically. Active jobs may restart from a checkpoint.',
     'Use Settings → Export to keep a backup. Import replaces current progress after you confirm.',
     'Check for updates in Settings. Choose Download, then Install. Keep the current app installed to retain your save.'],
-  ['What’s new', 'Beta 6 · Open streets',
-    'Walk up to Leroy’s desk and talk to him to start Green Run.',
-    'After Green Run, spend 30 seconds free riding and make a purchase, finish a delivery or collect a hustle payout. Exploring for two minutes works too.',
-    'After the third mission, tap pins on the map for work. The key explains each symbol.',
-    'Open Story to replay completed missions. Stats tracks your rides from Beta 6.'],
+  ['What’s new', 'Beta 7 · The Feds',
+    'Two cars respond at one star. A TSG van joins at two and a third car at three.',
+    'Watch for foot patrols, roadblocks and officers searching the last place they saw you.',
+    'Drivers give way at crossings and queue behind traffic.',
+    'Choose Pause → Mission Select to replay a chapter. You’ll return to your ride afterwards.'],
 ];
 function setupGuide() {
   const guide = document.getElementById('guide');
@@ -11430,6 +11628,8 @@ async function boot() {
   const btnOpenSettings = document.getElementById('btn-open-settings');
   const btnHudSettings = document.getElementById('btn-hud-settings');
   const btnCloseSettings = document.getElementById('btn-close-settings');
+  const pause = document.getElementById('pause');
+  const guidePanel = document.getElementById('guide');
   const btnMenu = document.getElementById('btn-menu');
   const btnReplayIntro = document.getElementById('btn-replay-intro');
   const btnResetSave = document.getElementById('btn-reset-save');
@@ -12728,7 +12928,7 @@ async function boot() {
     ]) journalLine(key,value);
   };
   function storyMenu(message) {
-    openJournal('STORY');
+    openJournal('MISSION SELECT');
     journalLine(message || 'Replay from a checkpoint. Rewards and changes stay in the replay. Use Exit to leave.');
     chapters.forEach(([title, description],i) => {
       const unlocked = i < completedChapters(saveData);
@@ -12753,28 +12953,34 @@ async function boot() {
         !['idle','complete'].includes(mission.state) || incomingCall) {
       closeSettings();
       openJournal('FINISH YOUR CURRENT RUN');
-      journalLine('Finish your current job or pursuit before starting a replay. Your run is still available through Continue Game.');
+      journalLine('Finish your current job or pursuit before starting a replay. Resume to continue your run.');
       return;
     }
     persistProgress();
-    replay = {chapter, original:JSON.parse(JSON.stringify(saveData))};
+    pause.close();
+    replay = {chapter, original:JSON.parse(JSON.stringify(saveData)), x:bike.x, y:bike.y, angle:bike.angle,
+      street:screen==='play' && locationMode==='street'};
     replaceSession(replayCheckpoint(saveData,chapter));
-    btnMenu.textContent='EXIT';
+    btnMenu.textContent='PAUSE';
     btnHudSettings.hidden=true;
     btnStart.click();
   }
   function finishReplay(passed=false) {
-    const {chapter,original} = replay;
+    const {chapter,original,x,y,angle,street} = replay;
+    pause.close();
     replaceSession(original);
     replay = null;
-    btnMenu.textContent='MENU';
     btnHudSettings.hidden=false;
-    storyMenu(chapters[chapter-1][0]+(passed ? ' completed.' : ' exited.')+' Your main save is unchanged.');
+    btnStart.click();
+    if (street && original.mission1Done) {
+      bike.reset(x,y);
+      bike.angle=angle;
+      view.x=x; view.y=y;
+    }
+    showToast(chapters[chapter-1][0]+(passed ? ' complete' : ' exited')+' · Save restored',2.8);
   }
   function replayPassed(chapter) {
-    if (replay?.chapter!==chapter) return;
-    const current=replay;
-    setTimeout(()=>{ if (replay===current) finishReplay(true); },1800);
+    if (replay?.chapter===chapter) replay.remaining=1.8;
   }
 
   const restoreDialog = document.getElementById('restore-dialog');
@@ -12956,11 +13162,25 @@ async function boot() {
     }
   });
 
-  btnMenu.addEventListener('click', () => {
-    if (fading) return;
+  function openPause() {
+    if (screen!=='play' || fading || incomingCall || dialogue.active || journal.open ||
+        shopOpen || settingsOpen || fullMapOpen || bagOpen || guidePanel.open) return;
+    input.reset();
+    document.getElementById('story').hidden=!!replay;
+    document.getElementById('pause-settings').hidden=!!replay;
+    document.getElementById('pause-title').textContent=replay ? 'EXIT REPLAY' : 'RETURN TO TITLE';
+    pause.showModal();
+  }
+  btnMenu.onclick=openPause;
+  document.getElementById('resume').onclick=()=>pause.close();
+  document.getElementById('pause-title').onclick=()=>{
+    pause.close();
     if (replay) finishReplay();
     else { persistProgress(); returnToTitle(); }
-  });
+  };
+  document.getElementById('pause-help').onclick=()=>document.getElementById('how-to').click();
+  document.getElementById('pause-stats').onclick=()=>document.getElementById('stats').click();
+  document.getElementById('pause-settings').onclick=()=>{ pause.close(); openSettings(); };
   function returnToTitle() {
     if (rival.stage==='talk' || rival.stage==='approach') rival.stage='meet';
     leroyScene.hidden=true;
@@ -13345,13 +13565,14 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (fading || journal.open) return;
+    if (fading || journal.open || pause.open || guidePanel.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (bagOpen) { closeBag(); return; }
       if (fullMapOpen) { closeFullMap(); return; }
       if (shopOpen) { closeShop(); return; }
       if (settingsOpen) { closeSettings(); return; }
+      e.preventDefault(); openPause(); return;
     }
     if (screen !== 'play' || settingsOpen || shopOpen) return;
 
@@ -13491,7 +13712,11 @@ async function boot() {
   function policeCallbacks() {
     return {
       enabled: mission.state === 'complete',
+      vehicles: traffic.vehicles,
+      onDoor: () => audio.playSUV('open'),
+      onRadio: () => audio.playSUV('radio'),
       onHeatChange: (level, reason) => {
+        audio.playSUV('radio');
         showToast(`HEAT ${'★'.repeat(level)} — ${reason}`, 3.0);
         shake = Math.max(shake, 3.8);
       },
@@ -13604,14 +13829,14 @@ async function boot() {
     policeHud.classList.toggle('evading', isEvading);
 
     if (isBoxed) {
-      policeStatusEl.textContent = 'BOXED IN!';
+      policeStatusEl.textContent = police.onFoot ? 'BEING CAUGHT!' : 'BOXED IN!';
       policeFill.style.width = `${Math.round(police.bustProgress * 100)}%`;
     } else if (isEvading) {
       const pct = Math.min(100, Math.max(0, Math.round(police.evadeProgress)));
-      policeStatusEl.textContent = `EVADING ${pct}%`;
+      policeStatusEl.textContent = `SEARCHING ${pct}%`;
       policeFill.style.width = `${pct}%`;
     } else {
-      policeStatusEl.textContent = police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
+      policeStatusEl.textContent = police.onFoot ? 'ON FOOT' : police.heat >= 3 ? 'LOCKDOWN' : 'PURSUED';
       policeFill.style.width = '100%';
     }
   }
@@ -13798,6 +14023,16 @@ async function boot() {
       return;
     }
 
+    if (pause.open || guidePanel.open || journal.open) {
+      audio.updateBike(bike,false);
+      audio.updatePoliceSiren(false,999,dt);
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (replay?.remaining && !settingsOpen && !fullMapOpen && !shopOpen && !bagOpen) {
+      replay.remaining-=dt;
+      if (replay.remaining<=0) finishReplay(true);
+    }
     if (bannerTimer > 0 && !bagOpen && !settingsOpen) {
       bannerTimer -= dt;
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
@@ -13920,6 +14155,7 @@ async function boot() {
         }
 
         traffic.update(dt, bike, !mission.isPlayerControlLocked(), {
+          units: police.units,
           onHorn: () => audio.playHorn(),
           onBump: (intensity, impact) => {
             damageOrder(impact);
@@ -13949,8 +14185,10 @@ async function boot() {
     } else {
       // Only roll ambient street traffic on the Title Screen; Bag/Settings/FullMap cleanly pause the whole world!
       if (locationMode === 'street' && screen === 'title') {
-        traffic.update(dt, bike, false);
-        police.update(dt, bike, false, false, {});
+        if (!police.heat) {
+          traffic.update(dt, bike, false,{units:police.units});
+          police.update(dt, bike, false, false, {vehicles:traffic.vehicles});
+        }
         world.update(dt, { speed: 0, drifting: false, boosting: false, x: bike.x, y: bike.y, angle: bike.angle, vx: 0, vy: 0 });
       }
       audio.updateBike(bike, false);
@@ -14144,6 +14382,8 @@ async function boot() {
     world.drawAtmosphere(ctx, view, dt, bike);
     if (activeMarker) world.drawObjectiveMarker(ctx, activeMarker, t, bike);
     const comment = delivery.entering || (dialogue.active || incomingCall || rival.stage==='approach' ? null :
+      police.heat && police.speechTime>1.7 && police.speaker ?
+        {line:police.line,x:police.speaker.x,startY:police.speaker.y} :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
       streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&
       !mission.isPlayerControlLocked() && !rival.near(bike) ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);
