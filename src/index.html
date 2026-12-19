@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.4</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.5</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -45,6 +45,14 @@
       <div class="guide-layout">
         <nav aria-label="Guide topics"></nav>
         <article tabindex="0" aria-live="polite"></article>
+      </div>
+    </dialog>
+    <dialog id="reset-dialog">
+      <strong>START A NEW GAME?</strong>
+      <p>This replaces your progress. Export a backup first if you want to keep it.</p>
+      <div class="modal-footer">
+        <button class="hud-btn" id="cancel-reset">CANCEL</button>
+        <button class="toggle-btn on" id="apply-reset">NEW GAME</button>
       </div>
     </dialog>
     <dialog id="restore-dialog">
@@ -112,7 +120,7 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.4</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.5</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -281,6 +289,7 @@
     </div>
 
     <!-- Retro Dialogue Box -->
+    <div id="leroy-scene" hidden></div>
     <div id="forecourt" hidden><canvas width="960" height="540"></canvas><span>He drops his coffee and jumps in the SUV.</span></div>
     <div id="dialogue-box" class="dialogue-box" hidden>
       <div class="dlg-header">

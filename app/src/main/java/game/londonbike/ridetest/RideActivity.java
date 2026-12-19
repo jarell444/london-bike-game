@@ -20,6 +20,17 @@ public final class RideActivity extends Activity {
 
     // The WebView only hosts the bundled game. File access stays with the system picker.
     public final class SaveFiles {
+        @android.webkit.JavascriptInterface public String readCheckpoint() {
+            return getSharedPreferences("progress", MODE_PRIVATE).getString("checkpoint", "");
+        }
+
+        @android.webkit.JavascriptInterface public boolean storeCheckpoint(String json) {
+            if (json == null || json.length() > 65536) return false;
+            // Complete the write before handing control to Android's installer.
+            return getSharedPreferences("progress", MODE_PRIVATE).edit()
+                    .putString("checkpoint", json).commit();
+        }
+
         @android.webkit.JavascriptInterface public void exportSave(String json) {
             runOnUiThread(() -> {
                 pendingSave = json;

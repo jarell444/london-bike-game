@@ -27,11 +27,11 @@ const guideTopics = [
     'Story checkpoints, purchases and earnings save automatically. Active jobs may restart from a checkpoint.',
     'Use Settings → Export to keep a backup. Import replaces current progress after you confirm.',
     'Check for updates in Settings. Choose Download, then Install. Keep the current app installed to retain your save.'],
-  ['What’s new', 'Beta 4 · Street guide',
-    'The train ride has new moving scenery and rain. Story scenes now fade in and out.',
+  ['What’s new', 'Beta 5 · At Leroy’s',
+    'Meet Leroy at his CCTV desk when you enter his house for Green Run.',
     'After Green Run, spend a minute free riding and make a purchase, finish a delivery or collect a hustle payout. Exploring for five minutes works too.',
-    'Rival pursuits now give you a 3.5-second head start, including retries.',
-    'Find riding tips here and turn on optional startup update checks in Settings.'],
+    'Rival pursuits now give you a 1.5-second head start. Stay out of sight for 14 seconds.',
+    'Android now keeps a private backup of your checkpoint. Export a copy before uninstalling.'],
 ];
 
 export function setupGuide() {

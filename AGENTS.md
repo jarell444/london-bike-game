@@ -34,4 +34,9 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 4
 
 - After Green Run, Mission 3 requires 60 seconds of free roaming plus a new purchase or paid job. After 300 seconds of free roaming the call can arrive without an activity. Visiting the lock-up alone never counts. Preserve roamingSeconds and rivalActivity across saves.
-- Keep the forecourt name hidden until the introduction. The 3.5-second head start applies on retries too. Update guide.js when adding gameplay tips or changing release notes.
+- Keep the forecourt name hidden until the introduction. Beta 5 uses a 1.5-second head start on every attempt and a 14-second search. Update guide.js when adding gameplay tips or changing release notes.
+
+### Beta 5
+
+- Green Run starts on entering Leroy’s house after the invite. Keep the desk for hand-ins and later work. Use the approved leroyDesk.webp and LEROY_M2_BRIEF_SCRIPT.
+- SaveFiles mirrors localStorage in private Android preferences. Keep both keys stable, load the newest valid revision, and write both stores before installation and on import or reset. Preserve unversioned saves. Test missing and corrupt browser storage with tests/restore_browser.py.

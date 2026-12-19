@@ -10,7 +10,7 @@ test('SUV reaches a stationary bike via the forecourt and through its west exit'
   const m = new SalboMission(world);
   for (const bike of [target(182,1168), target(66,1170), target(66,960)]) {
     m.startChase();
-    m.tick(3.5,target(182,1168));
+    m.tick(1.5,target(182,1168));
     let result;
     for (let i=0;i<360 && !result;i++) {
       result=m.tick(1/60,bike);
@@ -23,7 +23,7 @@ test('SUV reaches a stationary bike via the forecourt and through its west exit'
 test('one moving hit, a cooldown, then a catch and clean checkpoint retry', () => {
   const m = new SalboMission(new World({}));
   m.startChase();
-  m.tick(3.5,target(182,1168));
+  m.tick(1.5,target(182,1168));
   m.age=2;
   const touch=()=>m.tick(.02,target(m.car.x,m.car.y,50));
   assert.equal(touch(),'hit');
@@ -31,22 +31,22 @@ test('one moving hit, a cooldown, then a catch and clean checkpoint retry', () =
   m.bump=0;
   assert.equal(touch(),'caught');
   m.startChase();
-  m.tick(3.5,target(182,1168));
+  m.tick(1.5,target(182,1168));
   assert.equal(m.hits,0);
   assert.equal(m.age,0);
   assert.equal(m.lost,0);
 });
 
-test('sight regained resets escape, eight continuous seconds clear the chase', () => {
+test('sight regained resets escape, fourteen continuous seconds clear the chase', () => {
   const m = new SalboMission(new World({}));
   m.startChase();
-  m.tick(3.5,target(182,1168));
+  m.tick(1.5,target(182,1168));
   const hidden=target(-732,1004);
   for(let i=0;i<140;i++) m.tick(.05,hidden);
   assert.ok(m.lost>6);
   m.tick(.05,target(m.car.x-45,m.car.y));
   assert.equal(m.lost,0);
-  for(let i=0;i<159;i++) m.tick(.05,hidden);
+  for(let i=0;i<279;i++) m.tick(.05,hidden);
   assert.equal(m.stage,'chase');
   m.tick(.05,hidden);
   m.tick(.05,hidden);
@@ -93,15 +93,15 @@ test('lock-up visit and outfit swap cannot trigger a call, explorers qualify at 
   assert.equal(invitationReady(save,1,true),true);
 });
 
-test('new and retry pursuits hold still for 3.5s with one engine cue and no escape credit',()=>{
+test('new and retry pursuits hold still for 1.5s with one engine cue and no escape credit',()=>{
   const m=new SalboMission(new World({}));
   for (let i=0;i<2;i++) {
     m.startChase();
     const hidden=target(-732,1004);
     const parked={...m.car};
-    assert.equal(m.tick(1.9,hidden),undefined);
+    assert.equal(m.tick(.45,hidden),undefined);
     assert.equal(m.tick(.1,hidden),'rev');
-    assert.equal(m.tick(1.5,hidden),undefined);
+    assert.equal(m.tick(.95,hidden),undefined);
     assert.deepEqual(m.car,parked);
     assert.equal(m.age,0);
     assert.equal(m.lost,0);
@@ -114,4 +114,18 @@ test('first nameplate reveal follows the introduction',()=>{
   const lines=SALBO_MEET.filter(l=>l.speaker!=='YOU');
   assert.deepEqual(lines.slice(0,4).map(l=>l.speaker),['???','???','???','SALBO']);
   assert.match(lines[2].text,/^Salbo[.]/);
+});
+
+test('search sweeps nearby roads without following an unseen rider', () => {
+  const m = new SalboMission(new World({}));
+  m.startChase();
+  m.tick(1.5,target(182,1168));
+  m.tick(.05,target(182,1168));
+  const seen = {...m.goal};
+  for (let i=0;i<65;i++) m.tick(.05,target(-732,1004));
+  assert.deepEqual(m.lastSeen,seen);
+  const first = {...m.goal};
+  for (let i=0;i<60;i++) m.tick(.05,target(-800,1100));
+  assert.notDeepEqual(m.goal,first);
+  assert.ok(Math.hypot(m.goal.x-seen.x,m.goal.y-seen.y)<126);
 });

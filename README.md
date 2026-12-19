@@ -22,3 +22,7 @@ For automatic prereleases, set repository Actions secrets SG_KEYSTORE_BASE64 (ba
 ## Android updates
 
 Settings → Game updates → Check looks for published Android builds on GitHub, including betas. Beta 4 also offers optional startup checks. A green dot flags an available update and downloads require a tap. Checking needs internet access and a publicly accessible release feed. Play and save backups work offline. After downloading a verified APK, tap Install and approve Android’s installer. If Android asks for permission to install from this source, return and tap Install again. You can revoke that permission afterwards.
+
+## Checkpoints
+
+From Beta 5, the Android app keeps a second copy of your checkpoint in private app storage and checks both copies on launch. Continue Game shows your balance and last completed story mission. Live jobs can restart. Export a backup before updating from older builds or uninstalling. Uninstalling or clearing app data can remove both copies.

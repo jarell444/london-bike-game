@@ -11,12 +11,18 @@ def check(page):
     page.on("pageerror", lambda error: errors.append(error.stack))
     page.route("**/game.html", lambda route: route.fulfill(
         body=Path("dist/game.html").read_text(), content_type="text/html"))
+    page.add_init_script("""window.SaveFiles = {
+        readCheckpoint: () => sessionStorage.checkpoint,
+        storeCheckpoint: raw => { sessionStorage.checkpoint = raw; return true; }
+    }""")
     page.goto("http://localhost/game.html")
     page.tap("#btn-open-settings")
 
     def export():
+        page.evaluate("window.bridge = window.SaveFiles; window.SaveFiles = undefined")
         with page.expect_download() as download:
             page.tap("#export-save")
+        page.evaluate("window.SaveFiles = window.bridge")
         return json.loads(download.value.path().read_text())
 
     def select(save):
@@ -47,6 +53,14 @@ def check(page):
     assert page.inner_text("#hud-wallet") == "£300"
     page.tap("#btn-hud-settings")
     assert export() == after
+    page.evaluate("localStorage.setItem('soddenGreen.v2.save', 'broken')")
+    page.reload()
+    page.wait_for_selector("#btn-start")
+    assert "£300" in page.inner_text("#btn-start")
+    page.tap("#btn-open-settings")
+    page.tap("#btn-reset-save")
+    page.tap("#cancel-reset")
+    page.evaluate("localStorage.removeItem('soddenGreen.v2.save')")
     page.reload()
     page.tap("#btn-start")
     assert page.inner_text("#hud-wallet") == "£300"

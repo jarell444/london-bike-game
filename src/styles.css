@@ -1999,7 +1999,7 @@ input[type="range"] {
   background: black;
   z-index: 99;
 }
-#restore-dialog {
+#reset-dialog, #restore-dialog {
   width: min(360px, 88vw);
   padding: 20px;
   color: #fff2cf;
@@ -2008,7 +2008,7 @@ input[type="range"] {
   border-radius: 12px;
   line-height: 1.5;
 }
-#restore-dialog::backdrop { background: #02060acc; }
+#reset-dialog::backdrop, #restore-dialog::backdrop { background: #02060acc; }
 #restore-dialog strong { color: #ffcf48; }
 #restore-success {
   position: absolute;
@@ -2021,8 +2021,8 @@ input[type="range"] {
   font: bold 13px monospace;
   pointer-events: none;
 }
-#forecourt { position:absolute; inset:0; background:#0c1218 center 18% / cover; z-index:24; }
-#forecourt:not([hidden]) + .dialogue-box { left:4%; transform:none; width:min(54vw,480px); }
+#leroy-scene, #forecourt { position:absolute; inset:0; background:#0c1218 center 18% / cover; z-index:24; }
+#leroy-scene:not([hidden]) ~ .dialogue-box, #forecourt:not([hidden]) + .dialogue-box { left:4%; transform:none; width:min(54vw,480px); }
 #update-result { font: 12px/1.5 monospace; white-space:pre-line; color:#a9e4d5; overflow-wrap:anywhere }
 #update-check { min-width:100px }
 /* World-anchored text can be outside the viewport. Keep the camera fixed. */
@@ -2070,3 +2070,4 @@ input[type="range"] {
  .title-buttons .btn { padding-block:7px; }
  .overlay { padding-top:12px; }
 }
+#btn-start small { display:block; margin-top:3px; letter-spacing:0; font:11px monospace; color:#fff; }

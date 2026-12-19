@@ -14,7 +14,7 @@ export function playTrain(audio, done) {
     [22, "“We are now approaching… Sodden Green.”"],
   ];
   const pa = new Audio(EMBEDDED_ASSETS.arrival);
-  const windows = new Path2D('M530 202 Q530 174 560 174 H960 Q990 174 990 205 V415 Q990 444 959 444 H944 L920 334 Q844 282 816 357 L741 444 H560 Q530 444 530 415 Z M1056 181 H1474 Q1500 181 1500 207 V395 H1360 V425 H1056 Z M1596 186 H1672 V430 H1583 V210 Z');
+  const windows = new Path2D('M530 202 Q530 174 560 174 H960 Q990 174 990 205 V415 Q990 444 959 444 H944 L920 334 Q844 282 816 357 L741 444 H560 Q530 444 530 415 Z M1056 181 H1474 Q1500 181 1500 207 V411 Q1500 444 1468 446 H1444 L1431 407 L1407 395 L1364 402 L1353 433 L1410 421 L1426 447 H1087 Q1050 447 1050 410 Z M1596 186 H1672 V448 H1583 V210 Z');
   scene.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.train + ')';
   scene.style.opacity = '0';
   scene.hidden = false;
@@ -104,7 +104,7 @@ function drawRailway(c, distance, elapsed) {
   for(let i=0;i<12;i++) {
     const x=350+wrap(i*128-distance*235,1536);
     const y=367+(i%4)*8;
-    rect(x,y,128,94,['#423239','#352d38','#493334'][i%3]);
+    rect(x,y,129,155,['#423239','#352d38','#493334'][i%3]);
     rect(x+88,y-42,18,37,'#282530');
     for (const pot of [89,99]) rect(x+pot,y-51,6,10,'#563b34');
     for(let j=0;j<9;j++) {
@@ -112,7 +112,7 @@ function drawRailway(c, distance, elapsed) {
     }
     rect(x,y-1,128,5,'#141c29');
     rect(x,y+4,128,2,'#64616b');
-    rect(x+5,y,4,78,'#101929');
+    rect(x+5,y,4,150,'#101929');
     for (const offset of [20,54,88]) {
       const a=x+offset;
       rect(a-3,y+12,27,35,'#191c28');
@@ -127,7 +127,7 @@ function drawRailway(c, distance, elapsed) {
   rect(pole+14,153,3,305,'#444352');
   rect(pole-45,230,70,6,'#151c2b');
   rect(pole-46,235,26,7,'#ffdd93');
-  rect(510,428,1200,6,'#141721dc');
+
   for(let i=0;i<104;i++) {
     const x=530+(i*157)%1150;
     const y=165+wrap(i*73+elapsed*(6+i%24)+Math.sin(elapsed+i)*3,290);

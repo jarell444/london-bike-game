@@ -134,7 +134,6 @@ function loadSave(raw) {
     roamingSeconds: 0,
   };
   try {
-    if (raw === undefined) raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const activeBike = typeof parsed.activeBike === 'string' ? parsed.activeBike : 'starter';
@@ -179,12 +178,55 @@ function loadSave(raw) {
   }
 }
 
-function writeSave(data) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-  } catch {
-    // ignore storage errors
+function validateCheckpoint(p) {
+  const validList = (ids, catalog) => Array.isArray(ids) &&
+    ids.every(id => catalog.some(item => item.id === id));
+  const validCounts = (values, defaults, max) => values && Object.keys(defaults).every(
+    key => Number.isInteger(values[key]) && values[key] >= 0 && values[key] <= max
+  );
+  if (!p ||
+      !Number.isSafeInteger(p.wallet) || p.wallet < 0 ||
+      !validList(p.ownedBikes, BIKE_CATALOG) || !p.ownedBikes.includes(p.activeBike) ||
+      !validList(p.ownedOutfits, OUTFIT_CATALOG) || !p.ownedOutfits.includes(p.activeOutfit) ||
+      !p.bikes || !p.bag || !Object.keys(p.bikes).every(id => p.ownedBikes.includes(id)) ||
+      !validCounts(p.bag, defaultBag(), BAG_MAX_PER_ITEM) ||
+      !p.ownedBikes.every(id => validCounts(p.bikes[id], defaultBikeStats(), 5)) ||
+      !p.ownedBikes.includes('starter') ||
+      !p.ownedOutfits.includes('royal_blue') ||
+      !['mission1Done','visitedLockup','leroyCalled','mission2Done'].every(k => typeof p[k] === 'boolean')) {
+    throw new Error('Invalid backup');
   }
+}
+
+let checkpointRevision = 0;
+function readCheckpoint() {
+  let latest = null;
+  for (const read of [() => localStorage.getItem(SAVE_KEY), () => window.SaveFiles?.readCheckpoint?.()]) {
+    try {
+      const raw = read();
+      if (!raw) continue;
+      const p = JSON.parse(raw);
+      if (!Number.isSafeInteger(p.wallet) || p.wallet < 0 || typeof p.mission1Done !== 'boolean') continue;
+      if (p.revision !== undefined) validateCheckpoint(p);
+      const revision = Number.isSafeInteger(p.revision) ? p.revision : 0;
+      if (!latest || revision > checkpointRevision) {
+        latest = raw;
+        checkpointRevision = revision;
+      }
+    } catch { /* Try the other store independently. */ }
+  }
+  return latest;
+}
+
+function writeSave(data) {
+  const raw = JSON.stringify({...data, revision: ++checkpointRevision});
+  let local = false, native = false;
+  try {
+    localStorage.setItem(SAVE_KEY, raw);
+    local = true;
+  } catch { /* Android may still have space. */ }
+  try { native = !!window.SaveFiles?.storeCheckpoint?.(raw); } catch {}
+  return local || native;
 }
 
 async function boot() {
@@ -313,7 +355,11 @@ async function boot() {
     phoneBody.style.backgroundImage = `url("${EMBEDDED_ASSETS.phonePopup}")`;
   }
 
-  const saveData = loadSave();
+  const checkpoint = readCheckpoint();
+  const saveData = loadSave(checkpoint);
+  if (checkpoint) writeSave(saveData);
+  const leroyScene = document.getElementById('leroy-scene');
+  leroyScene.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.leroyDesk + ')';
 
   const audio = new SoundEngine();
   const input = new InputManager();
@@ -389,6 +435,12 @@ async function boot() {
     const previous = saveData.roamingSeconds;
     const free = rival.stage==='waiting' && !delivery.active && !hustle.active && !incomingCall &&
       !police.heat && !dialogue.active && !document.hidden;
+    if (rival.stage === 'waiting' && !delivery.active && !hustle.active && !incomingCall) {
+      const hint = saveData.rivalActivity || previous >= 300
+        ? 'Explore Sodden Green while you wait for Leroy’s call.'
+        : 'Buy an upgrade or item, or finish a paid job for Leroy or Cluck Off.';
+      if (hudObjective.textContent !== hint) hudObjective.textContent = hint;
+    }
     const ready = invitationReady(saveData, dt, free);
     if (Math.floor(previous/10) !== Math.floor(saveData.roamingSeconds/10)) persistProgress();
     if (ready && bannerTimer<=0 && !delivery.entering && toastTimer<=0) {
@@ -514,6 +566,14 @@ async function boot() {
   }
 
   function syncWalletUI() {
+    const checkpointName = saveData.salboStage === 'done' ? 'Wrong End of Town' :
+      saveData.mission2Done ? 'Green Run' : saveData.mission1Done ? 'Phone sold' : '';
+    btnStart.textContent = checkpointName || mission.wallet ? 'CONTINUE GAME' : 'START';
+    if (checkpointName || mission.wallet) {
+      const detail = document.createElement('small');
+      detail.textContent = '£' + mission.wallet + ' · ' + (checkpointName || 'First job');
+      btnStart.append(detail);
+    }
     const formatted = `£${mission.wallet.toLocaleString('en-GB')}`;
     hudWallet.textContent = formatted;
     shopWalletEl.textContent = formatted;
@@ -536,7 +596,11 @@ async function boot() {
   function persistProgress() {
     saveData.wallet = mission.wallet;
     saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
-    writeSave(saveData);
+    if (!writeSave(saveData)) {
+      showToast('Save failed · Export a backup in Settings', 5);
+      return false;
+    }
+    return true;
   }
 
   function isLockupUnlocked() {
@@ -791,6 +855,19 @@ async function boot() {
     }
   }
 
+  async function playLeroyBrief() {
+    touchLayer.hidden = true;
+    setInteractPrompt(null);
+    await fadeScene(() => { leroyScene.hidden = false; });
+    dialogue.start(LEROY_M2_BRIEF_SCRIPT, async () => {
+      greenRun.startDrops();
+      hudObjective.textContent = greenRun.getObjectiveText();
+      await fadeScene(() => { leroyScene.hidden = true; });
+      touchLayer.hidden = false;
+      showToast('Two bags picked up! Check your map for Bateson Park & Cluck Off Alley.', 3.8);
+    }, 'TAKE BAGS');
+  }
+
   function enterLeroyHouse() {
     locationMode = 'leroy_house';
     stage.classList.add('indoor-mode');
@@ -804,7 +881,7 @@ async function boot() {
     if (rival.active) {
       showToast(rival.objective, 3);
     } else if (greenRun.status === 'invite_open') {
-      showToast("Walk up to Leroy's CCTV desk to hear the job!", 3.2);
+      playLeroyBrief();
     } else if (greenRun.status === 'return_cash') {
       showToast("Walk up to Leroy's desk to hand in the £550 cash!", 3.2);
     } else if (hustle.active && hustle.active.stage === 'return') {
@@ -1381,6 +1458,7 @@ async function boot() {
   async function beginStory() {
     rival.reset();
     rival.stage=saveData.salboStage;
+    leroyScene.hidden=true;
     art.hidden=true;
     screen = 'train';
     hud.hidden = true;
@@ -1424,6 +1502,10 @@ async function boot() {
   };
   updater.onclick = () => {
     if (!window.GameUpdates) return window.updateStatus('Updates are available in the Android app.', 'CHECK');
+    if (updater.textContent === 'INSTALL' && !persistProgress()) {
+      window.updateStatus('Save failed. Export your progress before updating.', 'INSTALL');
+      return;
+    }
     window.updateStatus('Please wait…', '');
     window.GameUpdates.runAction();
   };
@@ -1463,9 +1545,7 @@ async function boot() {
     if (!pendingSave) return;
     const restored = pendingSave;
     restoreDialog.close();
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(restored));
-    } catch {
+    if (!writeSave(restored)) {
       window.backupMessage('Could not store this save. Your progress is unchanged.');
       return;
     }
@@ -1502,23 +1582,8 @@ async function boot() {
   window.restoreProgress = raw => {
     try {
       const {format, progress: p} = JSON.parse(raw);
-      const validList = (ids, catalog) => Array.isArray(ids) &&
-        ids.every(id => catalog.some(item => item.id === id));
-      const validCounts = (values, defaults, max) => values && Object.keys(defaults).every(
-        key => Number.isInteger(values[key]) && values[key] >= 0 && values[key] <= max
-      );
-      if (raw.length > 65536 || format !== 'sodden-green-1' ||
-          !Number.isSafeInteger(p.wallet) || p.wallet < 0 ||
-          !validList(p.ownedBikes, BIKE_CATALOG) || !p.ownedBikes.includes(p.activeBike) ||
-          !validList(p.ownedOutfits, OUTFIT_CATALOG) || !p.ownedOutfits.includes(p.activeOutfit) ||
-          !p.bikes || !p.bag || !Object.keys(p.bikes).every(id => p.ownedBikes.includes(id)) ||
-          !validCounts(p.bag, defaultBag(), BAG_MAX_PER_ITEM) ||
-          !p.ownedBikes.every(id => validCounts(p.bikes[id], defaultBikeStats(), 5)) ||
-          !p.ownedBikes.includes('starter') ||
-          !p.ownedOutfits.includes('royal_blue') ||
-          !['mission1Done','visitedLockup','leroyCalled','mission2Done'].every(k => typeof p[k] === 'boolean')) {
-        throw new Error('Invalid backup');
-      }
+      if (raw.length > 65536 || format !== 'sodden-green-1') throw new Error('Invalid backup');
+      validateCheckpoint(p);
       const checkpoint = p.salboStage==='done' ? 'Wrong End of Town complete' : p.mission2Done ? 'Green Run complete' :
         p.mission1Done ? 'Phone sold to Leroy' : 'Before the phone sale';
       pendingSave = loadSave(JSON.stringify(p));
@@ -1541,7 +1606,11 @@ async function boot() {
     if (file) window.restoreProgress(file.size <= 65536 ? await file.text() : '');
   };
 
-  btnResetSave.addEventListener('click', () => {
+  const resetDialog = document.getElementById('reset-dialog');
+  btnResetSave.onclick = () => resetDialog.showModal();
+  document.getElementById('cancel-reset').onclick = () => resetDialog.close();
+  document.getElementById('apply-reset').addEventListener('click', () => {
+    resetDialog.close();
     audio.playClick();
     cancelIncomingCall();
     saveData.wallet = 0;
@@ -1573,7 +1642,10 @@ async function boot() {
     bike.upgrades = defaultBikeStats();
     bike.clearBuffs();
     refreshRiderAppearance();
-    writeSave(saveData);
+    if (!writeSave(saveData)) {
+      showToast('Save failed · Export a backup in Settings', 5);
+      return false;
+    }
     syncWalletUI();
     syncBagUI();
     updateBuffStrip();
@@ -1663,6 +1735,7 @@ async function boot() {
   btnMenu.addEventListener('click', returnToTitle);
   function returnToTitle() {
     if (rival.stage==='talk' || rival.stage==='approach') rival.stage='meet';
+    leroyScene.hidden=true;
     art.hidden=true;
     streets.timer=0;
     audio.unlock();
@@ -1686,6 +1759,7 @@ async function boot() {
     chaseHud.hidden = true;
     deliveryHud.hidden = true;
     hudBuffs.hidden = true;
+    syncWalletUI();
     titleScreen.hidden = false;
     hud.hidden = true;
     touchLayer.hidden = true;
@@ -1810,21 +1884,7 @@ async function boot() {
         }
         if (rival.active) { showToast(rival.objective,3); return true; }
         if (greenRun.status === 'invite_open') {
-          input.reset();
-          touchLayer.hidden = true;
-          setInteractPrompt(null);
-          dialogue.start(
-            LEROY_M2_BRIEF_SCRIPT,
-            () => {
-              greenRun.startDrops();
-              hudObjective.textContent = greenRun.getObjectiveText();
-              if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
-                touchLayer.hidden = false;
-              }
-              showToast('Two bags picked up! Check your map for Bateson Park & Cluck Off Alley.', 3.8);
-            },
-            'TAKE BAGS'
-          );
+          playLeroyBrief();
           return true;
         }
         if (greenRun.status === 'active_drops') {
@@ -2400,8 +2460,8 @@ async function boot() {
       chaseHud.hidden=false;
       chaseStatus.textContent=rival.visible ? 'SALBO · BREAK SIGHT' : 'LOSING SALBO';
       chaseHud.classList.toggle('escaping',!rival.visible);
-      chasePct.textContent=(8-rival.lost).toFixed(1)+'s';
-      chaseFill.style.width=(rival.lost/8*100)+'%';
+      chasePct.textContent=(14-rival.lost).toFixed(1)+'s';
+      chaseFill.style.width=(rival.lost/14*100)+'%';
     } else if (hustle.isChasing()) {
       chaseHud.hidden = false;
       const pct = Math.min(100, Math.max(0, Math.round(hustle.active.escapeProgress)));

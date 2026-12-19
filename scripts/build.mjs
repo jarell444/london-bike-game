@@ -105,7 +105,7 @@ function buildAssetMap() {
       assets[key] = toDataUri(full, 'image/png');
     }
   }
-  for (const name of ['salbo', 'pedestrians', 'white-suv', 'forecourt']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
+  for (const name of ['salbo', 'pedestrians', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
   assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");
   const menuWebp = path.join(artDir, 'menu.webp');

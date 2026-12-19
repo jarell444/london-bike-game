@@ -131,7 +131,7 @@ export class SalboMission {
       collect: "Wrong End of Town · Collect the package at Leroy’s desk",
       drop: 'Hand over the first bag at Moorfields Block A',
       meet: 'Meet the second buyer at Bossman Fuels',
-      chase: 'Escape Salbo · Break his line of sight for 8 seconds',
+      chase: 'Escape Salbo · Break his line of sight for 14 seconds',
       return: 'Report back to Leroy at his desk',
     }[this.stage];
   }
@@ -145,8 +145,9 @@ export class SalboMission {
   startChase() {
     this.grid ||= roadGrid(this.world);
     this.stage = 'chase';
-    this.headStart = 3.5;
-    this.goal = null;
+    this.headStart = 1.5;
+    this.goal = {x:182,y:1168};
+    this.searchStep = -1;
     this.car = {...parked, speed:0};
     this.lost = this.age = this.repath = this.bump = this.hits = 0;
     this.visible = true;
@@ -158,8 +159,8 @@ export class SalboMission {
     if (!this.chasing) return;
     if (this.headStart > 0) {
       const previous = this.headStart;
-      this.headStart = Math.max(0, previous - dt);
-      if (previous > 1.5 && this.headStart <= 1.5) return 'rev';
+      this.headStart = previous - dt < 1e-8 ? 0 : previous - dt;
+      if (previous > 1 && this.headStart <= 1) return 'rev';
       return;
     }
     const c = this.car;
@@ -167,13 +168,24 @@ export class SalboMission {
     this.bump -= dt;
     this.visible = rangeTo(c,bike)<320 && this.world.hasLineOfSight(c.x,c.y,bike.x,bike.y);
     this.lost = this.visible ? 0 : this.lost+dt;
-    if (this.lost >= 8) {
+    if (this.lost >= 14) {
       this.stage = 'return';
       this.speech = '';
       return 'escaped';
     }
-    if (this.visible || !this.goal) {
+    if (this.visible) {
       this.goal = {x:bike.x+bike.vx*.48, y:bike.y+bike.vy*.48};
+    }
+    if (this.visible) {
+      this.searchStep = -1;
+    } else if (this.lost >= 3 && this.searchStep !== Math.floor((this.lost-3)/3)) {
+      // Sweep nearby roads around the last sighting without tracking a hidden rider.
+      if (this.searchStep < 0) this.lastSeen = this.goal;
+      this.searchStep = Math.floor((this.lost-3)/3);
+      const angle = this.searchStep * Math.PI/2 + (this.searchStep===0 ? c.angle : this.searchHeading);
+      if (this.searchStep===0) this.searchHeading = angle;
+      this.goal = {x:this.lastSeen.x+125*Math.cos(angle), y:this.lastSeen.y+125*Math.sin(angle)};
+      this.repath = 0;
     }
     this.repath -= dt;
     if (this.repath<=0) {
@@ -223,7 +235,7 @@ export class SalboMission {
     for (const y of [-7,7]) {
       ctx.fillStyle = c.braking ? '#ff3725' : '#ad1a12';
       ctx.fillRect(-23,y-2,2,4);
-      if (!this.chasing || this.headStart>1.5) continue;
+      if (!this.chasing || this.headStart>1) continue;
       const beam = ctx.createLinearGradient(21,0,84,0);
       beam.addColorStop(0,'#ffefba66');
       beam.addColorStop(1,'#ffefba00');
@@ -232,12 +244,12 @@ export class SalboMission {
     }
     ctx.restore();
     if (!this.chasing) {
-      const x = this.stage==='approach' ? 196+this.delay*30 : 230 + 13*Math.sin(t*1.7);
-      const i = Math.floor(t*7)%4;
+      const x = parked.x - 12;
+
       ctx.save(); ctx.translate(x,1188);
-      ctx.rotate(Math.cos(t*1.7)>0 ? 0 : Math.PI);
-      if (i===3) ctx.scale(1,-1);
-      ctx.drawImage(tex.salbo,[28,265,504,265][i],85,176,176,-11,-11,22,22);
+      ctx.rotate(Math.PI);
+
+      ctx.drawImage(tex.salbo,28,85,176,176,-11,-11,22,22);
       ctx.restore();
     }
   }
