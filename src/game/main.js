@@ -113,7 +113,7 @@ function normalizeBikeStats(raw) {
   return base;
 }
 
-function loadSave() {
+function loadSave(raw) {
   const defaults = {
     wallet: 0,
     activeBike: 'starter',
@@ -128,7 +128,7 @@ function loadSave() {
     mission2Done: false,
   };
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw === undefined) raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const activeBike = typeof parsed.activeBike === 'string' ? parsed.activeBike : 'starter';
@@ -1254,14 +1254,23 @@ async function boot() {
     );
   });
 
-  function beginStory() {
+  async function beginStory() {
     screen = 'train';
     hud.hidden = true;
-    playTrain(audio, () => {
+    const blackout = document.getElementById('blackout');
+    blackout.hidden = false;
+    if (!titleScreen.hidden) {
+      await blackout.animate([{ opacity: 0 }, { opacity: 1 }], 250).finished;
+      titleScreen.hidden = true;
+    }
+    playTrain(audio, async () => {
       screen = 'play';
       hud.hidden = false;
       mission.startFreshStory();
-      stage.animate([{ opacity: 0 }, { opacity: 1 }], 500);
+      // Keep the old camera covered until the station has actually rendered.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await blackout.animate([{ opacity: 1 }, { opacity: 0 }], 450).finished;
+      blackout.hidden = true;
     });
   }
 
@@ -1280,22 +1289,75 @@ async function boot() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 3000);
   };
+  const restoreDialog = document.getElementById('restore-dialog');
+  let pendingSave = null;
+  restoreDialog.onclose = () => { pendingSave = null; };
+  document.getElementById('cancel-import').onclick = () => restoreDialog.close();
+  document.getElementById('apply-import').onclick = () => {
+    if (!pendingSave) return;
+    const restored = pendingSave;
+    restoreDialog.close();
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(restored));
+    } catch {
+      window.backupMessage('Could not store this save. Your progress is unchanged.');
+      return;
+    }
+
+    // Replace the live session too. Android may block navigation and a stale
+    // wallet or bike would otherwise overwrite the imported data on autosave.
+    closeSettings();
+    returnToTitle();
+    locationMode = 'street';
+    stage.classList.remove('indoor-mode');
+    delivery.cancel();
+    hustle.cancel();
+    police.reset();
+    fleeingBuyers.length = 0;
+    Object.assign(saveData, restored);
+    mission.state = 'idle';
+    mission.wallet = saveData.wallet;
+    greenRun.syncFromSave(saveData);
+    syncLeroyWorldPresence();
+    bike.bikeModel = saveData.activeBike;
+    bike.upgrades = { ...saveData.bikes[saveData.activeBike] };
+    bike.clearBuffs();
+    refreshRiderAppearance();
+    syncWalletUI();
+    syncBagUI();
+    updateBuffStrip();
+    backupStatus.hidden = true;
+    const notice = document.getElementById('restore-success');
+    notice.hidden = false;
+    setTimeout(() => { notice.hidden = true; }, 4000);
+  };
   window.restoreProgress = raw => {
     try {
       const {format, progress: p} = JSON.parse(raw);
       const validList = (ids, catalog) => Array.isArray(ids) &&
         ids.every(id => catalog.some(item => item.id === id));
+      const validCounts = (values, defaults, max) => values && Object.keys(defaults).every(
+        key => Number.isInteger(values[key]) && values[key] >= 0 && values[key] <= max
+      );
       if (raw.length > 65536 || format !== 'sodden-green-1' ||
           !Number.isSafeInteger(p.wallet) || p.wallet < 0 ||
           !validList(p.ownedBikes, BIKE_CATALOG) || !p.ownedBikes.includes(p.activeBike) ||
           !validList(p.ownedOutfits, OUTFIT_CATALOG) || !p.ownedOutfits.includes(p.activeOutfit) ||
           !p.bikes || !p.bag || !Object.keys(p.bikes).every(id => p.ownedBikes.includes(id)) ||
+          !validCounts(p.bag, defaultBag(), BAG_MAX_PER_ITEM) ||
+          !p.ownedBikes.every(id => validCounts(p.bikes[id], defaultBikeStats(), 5)) ||
+          !p.ownedBikes.includes('starter') ||
+          !p.ownedOutfits.includes('royal_blue') ||
           !['mission1Done','visitedLockup','leroyCalled','mission2Done'].every(k => typeof p[k] === 'boolean')) {
         throw new Error('Invalid backup');
       }
-      if (!confirm('Replace current progress with this £' + p.wallet + ' save? Active jobs will end.')) return;
-      localStorage.setItem(SAVE_KEY, JSON.stringify(p));
-      location.reload();
+      const checkpoint = p.mission2Done ? 'Green Run complete' :
+        p.mission1Done ? 'Phone sold to Leroy' : 'Before the phone sale';
+      pendingSave = loadSave(JSON.stringify(p));
+      restoreDialog.querySelector('p').textContent =
+        '£' + p.wallet.toLocaleString('en-GB') + ' · ' + checkpoint +
+        '. Replace current progress? Active jobs will end.';
+      restoreDialog.showModal();
     } catch {
       window.backupMessage('Cannot restore this file. Choose a Sodden Green JSON backup.');
     }
@@ -1353,9 +1415,6 @@ async function boot() {
     locationMode = 'street';
     stage.classList.remove('indoor-mode');
     audio.setIndoorMode(false);
-    screen = 'play';
-    titleScreen.hidden = true;
-    hud.hidden = false;
     touchLayer.hidden = true;
     beginStory();
     syncLeroyWorldPresence();
@@ -1384,9 +1443,6 @@ async function boot() {
     locationMode = 'street';
     stage.classList.remove('indoor-mode');
     audio.setIndoorMode(false);
-    screen = 'play';
-    titleScreen.hidden = true;
-    hud.hidden = false;
     touchLayer.hidden = true;
     beginStory();
     syncLeroyWorldPresence();
@@ -1397,39 +1453,42 @@ async function boot() {
   btnStart.addEventListener('click', () => {
     audio.unlock();
     audio.playClick();
+    if (screen === 'train') return;
+    document.getElementById('restore-success').hidden = true;
+    if (mission.state === 'idle' && !saveData.mission1Done) {
+      touchLayer.hidden = true;
+      beginStory();
+      syncLeroyWorldPresence();
+      view.x = 364;
+      view.y = 92;
+      return;
+    }
     screen = 'play';
     titleScreen.hidden = true;
     hud.hidden = false;
     if (mission.state === 'idle') {
-      if (saveData.mission1Done) {
-        mission.state = 'complete';
-        greenRun.syncFromSave(saveData);
-        syncLeroyWorldPresence();
-        bike.reset(324, 376);
-        bike.angle = Math.PI;
-        view.x = bike.x;
-        view.y = bike.y;
-        touchLayer.hidden = false;
-        hudObjective.textContent =
-          greenRun.status === 'invite_open'
-            ? "Visit Leroy's House (L) on Bateson Rd"
-            : !saveData.visitedLockup
-              ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
-              : 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
-        showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
-      } else {
-        touchLayer.hidden = true;
-        beginStory();
-        syncLeroyWorldPresence();
-        view.x = 364;
-        view.y = 92;
-      }
+      mission.state = 'complete';
+      greenRun.syncFromSave(saveData);
+      syncLeroyWorldPresence();
+      bike.reset(324, 376);
+      bike.angle = Math.PI;
+      view.x = bike.x;
+      view.y = bike.y;
+      touchLayer.hidden = false;
+      hudObjective.textContent =
+        greenRun.status === 'invite_open'
+          ? "Visit Leroy's House (L) on Bateson Rd"
+          : !saveData.visitedLockup
+            ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
+            : 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
+      showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
     } else if (!mission.isPlayerControlLocked() && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
     }
   });
 
-  btnMenu.addEventListener('click', () => {
+  btnMenu.addEventListener('click', returnToTitle);
+  function returnToTitle() {
     audio.unlock();
     audio.playClick();
     audio.setChaseMode(false);
@@ -1456,7 +1515,7 @@ async function boot() {
     touchLayer.hidden = true;
     setInteractPrompt(null);
     toastEl.hidden = true;
-  });
+  }
 
   function nearbyShop() {
     if (locationMode !== 'street' || mission.state === 'chase' || hustle.isChasing() || police.heat > 0 || mission.isPlayerControlLocked()) return null;

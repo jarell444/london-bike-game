@@ -1992,3 +1992,32 @@ input[type="range"] {
   border-top: 3px solid #ffcb51;
   padding-top: 10px;
 }
+
+#blackout {
+  position: absolute;
+  inset: 0;
+  background: black;
+  z-index: 99;
+}
+#restore-dialog {
+  width: min(360px, 88vw);
+  padding: 20px;
+  color: #fff2cf;
+  background: #151e29;
+  border: 1px solid #f6c445;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+#restore-dialog::backdrop { background: #02060acc; }
+#restore-dialog strong { color: #ffcf48; }
+#restore-success {
+  position: absolute;
+  z-index: 40;
+  bottom: 6%;
+  background: #09111df5;
+  color: #56efbd;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font: bold 13px monospace;
+  pointer-events: none;
+}

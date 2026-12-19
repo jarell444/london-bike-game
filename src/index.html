@@ -14,13 +14,14 @@
     <canvas id="game" aria-label="Sodden Green London Bike Game"></canvas>
 
     <div id="splash"><strong>SODDEN <b>GREEN</b></strong><small></small></div>
+    <div id="blackout" hidden></div>
     <section id="train" hidden>
       <canvas width="1672" height="941"></canvas>
       <p id="train-text"></p>
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.1</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.2</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -34,6 +35,15 @@
       </div>
     </div>
 
+    <dialog id="restore-dialog">
+      <strong>IMPORT SAVE?</strong>
+      <p></p>
+      <div class="modal-footer">
+        <button class="hud-btn" id="cancel-import">CANCEL</button>
+        <button class="toggle-btn on" id="apply-import">IMPORT</button>
+      </div>
+    </dialog>
+    <div id="restore-success" role="status" hidden>SAVE IMPORTED SUCCESSFULLY</div>
     <!-- Settings Modal -->
     <div id="settings-modal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-label="Game Settings">

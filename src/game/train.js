@@ -16,6 +16,7 @@ export function playTrain(audio, done) {
   const pa = new Audio(EMBEDDED_ASSETS.arrival);
   const windows = new Path2D('M530 202 Q530 174 560 174 H960 Q990 174 990 205 V415 Q990 444 959 444 H944 L920 334 Q844 282 816 357 L741 444 H560 Q530 444 530 415 Z M1056 181 H1498 V396 H1360 V425 H1056 Z M1586 180 H1672 V430 H1586 Z');
   scene.style.backgroundImage = 'url(' + EMBEDDED_ASSETS.train + ')';
+  scene.style.opacity = '0';
   scene.hidden = false;
   audio.unlock();
   const ctx = audio.ctx;
@@ -38,7 +39,12 @@ export function playTrain(audio, done) {
     scene.hidden = true;
     done();
   }
-  skip.onclick = finish;
+  skip.onclick = async () => {
+    skip.onclick = null;
+    cancelAnimationFrame(frame);
+    await scene.animate([{ opacity: scene.style.opacity }, { opacity: 0 }], 180).finished;
+    finish();
+  };
   function animate(now) {
     const dt = previous === null ? 0 : Math.max(0, Math.min(.2, (now - previous) / 1000));
     previous = now;

@@ -31,7 +31,21 @@ export const CLUCK_OFF_INTRO = [
     tag: 'CLUCK OFF',
     accent: '#f6c445',
     pitch: 160,
-    text: 'We did. Then the council gave us our food hygiene rating back.',
+    text: 'We do, mate. But first we need some quick cash to pay off the health inspectors.',
+  },
+  {
+    speaker: 'YOU',
+    tag: 'NEW RIDER',
+    accent: '#7cd2ff',
+    pitch: 240,
+    text: "Fucking hell. How bad's the kitchen?",
+  },
+  {
+    speaker: 'COUNTER BLOKE',
+    tag: 'CLUCK OFF',
+    accent: '#f6c445',
+    pitch: 160,
+    text: 'Put it this way, the rats bring their own food.',
   },
   {
     speaker: 'YOU',

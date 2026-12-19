@@ -21,3 +21,7 @@ Offline landscape Android game set around rainy Sodden Green and Bateson in Lond
 
 Run node --test, npm run build:android and git diff --check. Commit the regenerated Android asset. Check landscape touch UI at 800×360, new game, skip, replay, calls, missions, save restore and changed systems. Verify actual Android installs separately. Keep dev mode available for beta.
 See README.md for release signing. Increment versionCode every release, sync display version, package metadata and tag. Never commit keys, passwords or tokens, print them in logs or replace the signing identity. If GitHub secrets are missing, sign locally with the existing key. Never publish a debug build as a beta.
+
+### Beta 2 regression checks
+
+Use python tests/restore_browser.py after bundling with Python Playwright and Chromium installed. The test exercises import cancellation, pre-sale and post-sale checkpoints, persistence, skip and replay. Keep the live session in sync with imported storage without depending on WebView navigation. Cover the street with the blackout until the station renders. Test Android document selection and updating over the prior signed APK on a real device.
