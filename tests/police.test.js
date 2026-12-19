@@ -1,3 +1,4 @@
+import { BikePhysics } from '../src/game/physics.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PoliceManager, POLICE_ROAD_EDGES, POLICE_ROAD_NODES } from '../src/game/police.js';
@@ -57,4 +58,40 @@ test('cars and vans turn continuously onto the opposite lane on every road', () 
       assert.ok(u.turnCooldown > 0);
     }
   }
+});
+
+test('head-on contact deflects sideways and repeated contact does not stack impulses', () => {
+  const police=new PoliceManager({resolveCircle:(x,y)=>({x,y}),hasLineOfSight:()=>false});
+  police._driveUnit=()=>{};
+  const car=police.units[0];
+  Object.assign(car,{x:0,y:0,angle:0,speed:70});
+  const bike={radius:6,speed:95,vx:-95,vy:0};
+  let bumps=0;
+  for (let i=0;i<3;i++) {
+    Object.assign(bike,{x:car.length/2+3,y:1});
+    police.update(.016,bike,true,false,{onBump:()=>bumps++});
+  }
+  assert.equal(bumps,1);
+  assert.ok(bike.vx>0 && bike.vy>60);
+  assert.ok(car.speed<40);
+});
+
+test('a head-on rider clears the moving bumper even with full tyre upgrades', () => {
+  const road={resolveCircle:(x,y)=>({x,y}),hasLineOfSight:()=>false,isPavement:()=>false};
+  const police=new PoliceManager(road);
+  police._driveUnit=(u,b,dt)=>{u.x+=u.speed*dt;};
+  const car=police.units[0];
+  Object.assign(car,{x:0,y:0,angle:0,speed:85});
+  const bike=new BikePhysics(27,0);
+  bike.upgrades.tyres=5;
+  bike.angle=Math.PI;
+  bike.vx=-110;
+  let hits=0;
+  for (let i=0;i<60;i++) {
+    bike.update(1/60,{x:-1,y:0,mag:1},road);
+    police.update(1/60,bike,true,false,{onBump:()=>hits++});
+  }
+  assert.equal(hits,1);
+  assert.ok(Math.abs(bike.y)>car.width/2+bike.radius-1);
+  assert.ok(bike.x<car.x);
 });

@@ -74,22 +74,22 @@ test('only new purchases, deliveries or hustle payouts qualify after Green Run',
     recordActivity(save,activity);
     assert.equal(invitationReady(save,300,true),false);
     save.mission2Done=true;
-    assert.equal(invitationReady(save,59,true),false);
+    assert.equal(invitationReady(save,29,true),false);
     assert.equal(invitationReady(save,1,true),false);
     recordActivity(save,activity);
     assert.equal(invitationReady(save,10,false),false);
-    assert.equal(save.roamingSeconds,60);
+    assert.equal(save.roamingSeconds,30);
     assert.equal(invitationReady(save,0,true),true);
     save.salboStage='done';
     assert.equal(invitationReady(save,600,true),false);
   }
 });
 
-test('lock-up visit and outfit swap cannot trigger a call, explorers qualify at five minutes',()=>{
+test('lock-up visit and outfit swap cannot trigger a call, explorers qualify at two minutes',()=>{
   const save={mission2Done:true,salboStage:'waiting'};
   recordActivity(save,'lockup');
   recordActivity(save,'equip');
-  assert.equal(invitationReady(save,299,true),false);
+  assert.equal(invitationReady(save,119,true),false);
   assert.equal(invitationReady(save,1,true),true);
 });
 

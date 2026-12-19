@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.5</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.6</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -30,6 +30,7 @@
         </div>
         <div class="title-buttons">
           <button id="btn-start" class="btn btn-menu-start" type="button">START</button>
+          <div class="title-pair"><button id="story" class="btn btn-menu-settings">STORY</button><button id="stats" class="btn btn-menu-settings">STATS</button></div>
           <button id="how-to" class="btn btn-menu-settings">HOW TO PLAY</button>
           <button id="btn-open-settings" class="btn btn-menu-settings" type="button">SETTINGS</button>
           <button id="news" class="btn btn-menu-settings">WHAT’S NEW</button>
@@ -37,6 +38,10 @@
       </div>
     </div>
 
+    <dialog id="journal">
+      <header><strong></strong><button class="hud-btn" id="journal-close">DONE</button></header>
+      <article></article>
+    </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <div class="modal-head">
         <h2 id="guide-title">HOW TO PLAY</h2>
@@ -120,7 +125,7 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.5</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.6</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -167,20 +172,19 @@
       <div class="fullmap-card" role="dialog" aria-label="Sodden Green and Bateson Map">
         <div class="fullmap-head">
           <span>SODDEN GREEN &amp; BATESON · MAP</span>
-          <span class="fullmap-close-hint">TAP TO CLOSE</span>
+          <span class="fullmap-close-hint">TAP PIN FOR INFO · TAP ELSEWHERE TO CLOSE</span>
         </div>
         <div class="fullmap-body">
-          <canvas id="fullmap-canvas" width="640" height="300"></canvas>
+          <canvas id="fullmap-canvas" width="440" height="300"></canvas>
         </div>
         <div class="fullmap-legend">
-          <span class="leg-item"><i class="leg-dot" style="background:#f6c445"></i>C Cluck Off</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>P One Plop</span>
-          <span class="leg-item"><i class="leg-dot" style="background:#4ade80"></i>B Bossman</span>
-          <span id="leg-lockup" class="leg-item" hidden><i class="leg-dot" style="background:#4de0b8"></i>G Lock-Up</span>
-          <span id="leg-leroy" class="leg-item" hidden><i class="leg-dot" style="background:#c084fc"></i>L Leroy's</span>
+          <span id="place-key"></span>
+          <span id="leg-leroy" hidden>L Leroy’s</span>
+          <span id="pin-key" hidden></span>
           <span class="leg-item"><i class="leg-dot" style="background:#38a8ff"></i>Feds</span>
           <span class="leg-item"><i class="leg-dot" style="background:#ffffff"></i>You</span>
         </div>
+        <div id="pin-info" role="status"></div>
       </div>
     </div>
 

@@ -106,6 +106,7 @@ function buildAssetMap() {
     }
   }
   for (const name of ['salbo', 'pedestrians', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
+  for (const name of ['places', 'missions']) assets[name] = toDataUri(path.join(artDir, name + '.png'), 'image/png');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
   assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");
   const menuWebp = path.join(artDir, 'menu.webp');
@@ -136,6 +137,7 @@ const JS_MODULES = [
   'src/game/salbo.js',
   'src/game/streets.js',
   'src/game/guide.js',
+  'src/game/progress.js',
   'src/game/main.js',
 ];
 

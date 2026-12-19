@@ -33,10 +33,16 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 4
 
-- After Green Run, Mission 3 requires 60 seconds of free roaming plus a new purchase or paid job. After 300 seconds of free roaming the call can arrive without an activity. Visiting the lock-up alone never counts. Preserve roamingSeconds and rivalActivity across saves.
+- After Green Run, Mission 3 requires 30 seconds of free roaming plus a new purchase or paid job. After 120 seconds of free roaming the call can arrive without an activity. Visiting the lock-up alone never counts. Preserve roamingSeconds and rivalActivity across saves.
 - Keep the forecourt name hidden until the introduction. Beta 5 uses a 1.5-second head start on every attempt and a 14-second search. Update guide.js when adding gameplay tips or changing release notes.
 
 ### Beta 5
 
-- Green Run starts on entering Leroy’s house after the invite. Keep the desk for hand-ins and later work. Use the approved leroyDesk.webp and LEROY_M2_BRIEF_SCRIPT.
+- Green Run starts by talking to Leroy at his desk after the invite. Keep the desk for hand-ins and later work. Use the approved leroyDesk.webp and LEROY_M2_BRIEF_SCRIPT.
 - SaveFiles mirrors localStorage in private Android preferences. Keep both keys stable, load the newest valid revision, and write both stores before installation and on import or reset. Preserve unversioned saves. Test missing and corrupt browser storage with tests/restore_browser.py.
+
+### Beta 6
+
+- progress.js owns chapter descriptions, replay checkpoint creation, stats defaults and map listings. Only offer playable work. The map tutorial on leaving Leroy after Mission 3 (or resuming a completed save) gates the pins. Sprite order follows pinTypes and places. Use the availability and completion filters for future jobs.
+- Replays use a deep copy and suppress saves, including background and periodic writes. Restore the real checkpoint on exit or completion. Verify the balance, inventory and stats after reload. Legacy stats start at zero apart from completed chapters.
+- Police front contact has a separate short cooldown for knockback. Preserve physical separation during that cooldown.

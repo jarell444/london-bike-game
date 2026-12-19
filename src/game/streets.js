@@ -7,6 +7,7 @@ export const STREET_LINES = {
   food: ["Last time I ate there I was off work for three days.", "Boss, extra garlic mayo!", "They've put the wings up again.", "These chips are still frozen.", "You reckon that's chicken?", "My order's been ready since Tuesday.", "Who's got my Tango?", "Smells decent from out here."],
   fuel: ["How much for a fucking Red Bull?", "Pump three's playing up again.", "Just a tenner on four.", "That air machine owes me a quid.", "They're out of screenwash.", "Cashpoint's charging two quid!", "Leave the engine off, mate.", "You got a Clubcard?"],
   salbo: ["Wouldn't hang about here if I was you.", "That's Salbo's motor.", "Don't stare, you muppet.", "White SUV. Time to go.", "He's in a mood again.", "He's blocking two bays!", "Tell Leroy he's here.", "Just keep walking."],
+  rumours: ["Ain’t that the lad Salbo was chasing?", "Someone’s pissed off the wrong bloke.", "That white motor’s been circling the estate all night.", "He lost him on a pushbike. A pushbike!", "Salbo’s still looking for that lad.", "That motor’s too wide for the alleys, mate.", "Ask him what happened at the pumps.", "I’d keep me head down if I was him."],
   general: ["Rain's coming in sideways.", "You seen the price of rent?", "Last bus just went.", "I left the washing out.", "I'll ring you back.", "No, the OTHER bridge.", "Fancy a pint?", "I swear it was sunny earlier.", "You got the time?", "They've dug that road up again.", "I've lost me keys.", "Same time tomorrow?"],
 };
 
@@ -55,6 +56,7 @@ export class StreetLife {
     if (this.crash>this.clock) kind='crash';
     else if (sirens) kind='police';
     else if ((salbo.chasing || salbo.sighting) && near(salbo.car)<145) kind='salbo';
+    else if (['return','done'].includes(salbo.stage) && Math.random()<.3) kind='rumours';
     else if (bike.boosting) kind='boost';
     else if (bike.speed>40 && world.isPavement(bike.x,bike.y)) kind='pavement';
     else if (near({x:168,y:74})<115) kind='food';

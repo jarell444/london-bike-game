@@ -8,8 +8,8 @@ export function recordActivity(save, event) {
 
 export function invitationReady(save, dt, free) {
   if (!free || !save.mission2Done || save.salboStage !== 'waiting') return false;
-  save.roamingSeconds = Math.min(300, (save.roamingSeconds || 0) + dt);
-  return save.roamingSeconds >= (save.rivalActivity ? 60 : 300);
+  save.roamingSeconds = Math.min(120, (save.roamingSeconds || 0) + dt);
+  return save.roamingSeconds >= (save.rivalActivity ? 30 : 120);
 }
 
 function rivalLines(rows) {

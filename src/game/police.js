@@ -131,6 +131,7 @@ export class PoliceManager {
     this.spottedTimer = 0;
     this.lastKnownX = 364;
     this.lastKnownY = 144;
+    this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
     this.closestPursuerDist = 999;
@@ -188,6 +189,7 @@ export class PoliceManager {
     this.evadeProgress = 0;
     this.bustProgress = 0;
     this.spottedTimer = 0;
+    this.contactDelay = 0;
     this.bumpCooldown = 0;
     this.crimeCooldown = 0;
     this.closestPursuerDist = 999;
@@ -399,6 +401,7 @@ export class PoliceManager {
   }
 
   update(dt, bike, playerActive, enabled, callbacks = {}) {
+    this.contactDelay = Math.max(0, this.contactDelay - dt);
     if (this.bumpCooldown > 0) this.bumpCooldown -= dt;
     if (this.crimeCooldown > 0) this.crimeCooldown -= dt;
     if (this.officer.radioTimer > 0) this.officer.radioTimer -= dt;
@@ -493,11 +496,28 @@ export class PoliceManager {
           const mealOn = (bike.mealTimer || 0) > 0;
           const closing = ((u.speed * rc - bike.vx) * wx + (u.speed * rs - bike.vy) * wy) / len;
           const impact = Math.max(0, closing / 120) * (mealOn ? 0.6 : 1);
-          const keepMul = mealOn ? 0.8 : 0.58;
-          bike.vx = (wx / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
-          bike.vy = (wy / len) * Math.max(mealOn ? 62 : 48, bike.speed * keepMul);
-
-          if (callbacks.onBump) callbacks.onBump(mealOn ? 0.5 : 0.9, impact);
+          // Keep resolving solid contact during recovery, without reapplying the kick.
+          if (!this.contactDelay && closing > 0) {
+            this.contactDelay = .38;
+            const front = pushLx > 0;
+            const side = ly < 0 ? -1 : 1;
+            const strength = Math.min(1, closing / 190);
+            const kick = 48 + 54 * strength;
+            const slip = front ? side * (65 + 55 * strength) : 0;
+            bike.vx = wx / len * kick - rs * slip;
+            bike.vy = wy / len * kick + rc * slip;
+            if (front) {
+              // A small initial offset keeps tyre grip from cancelling the entire slide.
+              const nudge = side * (5 + 6 * strength);
+              bike.x -= rs * nudge;
+              bike.y += rc * nudge;
+              u.speed *= .38;
+            }
+            callbacks.onBump?.((.48 + .55 * strength) * (mealOn ? .6 : 1), impact);
+          }
+          const separated = this.world.resolveCircle(bike.x, bike.y, bike.radius);
+          bike.x = separated.x;
+          bike.y = separated.y;
           if (enabled && this.bumpCooldown <= 0) {
             this.bumpCooldown = 4.0;
             this.reportCrime('RAMMED POLICE UNIT!', Math.min(3, this.heat + 1), false, bike, {

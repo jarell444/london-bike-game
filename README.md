@@ -26,3 +26,7 @@ Settings → Game updates → Check looks for published Android builds on GitHub
 ## Checkpoints
 
 From Beta 5, the Android app keeps a second copy of your checkpoint in private app storage and checks both copies on launch. Continue Game shows your balance and last completed story mission. Live jobs can restart. Export a backup before updating from older builds or uninstalling. Uninstalling or clearing app data can remove both copies.
+
+## Beta 6
+
+Choose Story on the title screen to replay completed chapters. Exit returns to your main checkpoint. Stats tracks rides from Beta 6 onwards. Once you finish Wrong End of Town, open the map and tap a green pin for paid work at Leroy’s desk or the Cluck Off counter.

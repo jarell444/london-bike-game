@@ -41,7 +41,9 @@ const MAP_BUILDINGS = [
 ];
 
 export class MinimapRenderer {
-  constructor(radarCanvas, fullCanvas) {
+  constructor(radarCanvas, fullCanvas, textures = {}) {
+    this.textures = textures;
+    this.hits = [];
     this.radarCanvas = radarCanvas;
     this.rctx = radarCanvas ? radarCanvas.getContext('2d') : null;
     this.fullCanvas = fullCanvas;
@@ -242,7 +244,9 @@ export class MinimapRenderer {
       }
     }
 
-    // Static colour-coded POI badges
+    if (isFull) this.hits = [];
+    const pins = state.pins || [];
+    // Permanent locations share the legend sprite order.
     const pois = [
       { code: 'C', x: 148, y: 68, col: '#f6c445' },
       { code: 'B', x: 247, y: 938, col: '#4ade80' },
@@ -255,9 +259,16 @@ export class MinimapRenderer {
       pois.push({ code: 'L', x: -397, y: 68, col: '#c084fc' });
     }
 
+    ctx.imageSmoothingEnabled = false;
     for (const p of pois) {
+      if (pins.some(pin => pin.replaces === p.code)) continue;
       const px = sx(p.x);
       const py = sy(p.y);
+      const slot = 'CPBG'.indexOf(p.code);
+      if (slot >= 0 && this.textures.places) {
+        ctx.drawImage(this.textures.places, slot*21,0,21,21,Math.round(px)-10,Math.round(py)-10,21,21);
+        continue;
+      }
       const rad = isFull ? 7.5 : 8;
       ctx.fillStyle = '#0c1118';
       ctx.beginPath();
@@ -274,7 +285,14 @@ export class MinimapRenderer {
       ctx.fillText(p.code, px, py + 0.5);
     }
 
-    // Live Met Police patrol & pursuit blips (flashing blue/red when chasing!)
+    for (const pin of pins) {
+      const x = Math.round(sx(pin.x)) + (pin.offset || 0), y = Math.max(22, Math.round(sy(pin.y)));
+      if (!isFull && sy(pin.y) < 0) continue;
+      ctx.drawImage(this.textures.missions, pin.slot*19,0,19,23,x-9,y-21,19,23);
+      if (isFull) this.hits.push({x, y:y-12, pin});
+    }
+
+    // Live Met Police patrol and pursuit blips.
     if (state.policeUnits && state.policeUnits.length > 0) {
       const flashBlue = Math.floor(t * 7.5) % 2 === 0;
       for (const u of state.policeUnits) {

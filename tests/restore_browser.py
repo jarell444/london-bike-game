@@ -52,7 +52,11 @@ def check(page):
     page.tap("#btn-start")
     assert page.inner_text("#hud-wallet") == "£300"
     page.tap("#btn-hud-settings")
-    assert export() == after
+    resumed = export()
+    seconds = resumed["progress"]["stats"]["seconds"]
+    assert seconds >= after["progress"]["stats"]["seconds"]
+    after["progress"]["stats"]["seconds"] = seconds
+    assert resumed == after
     page.evaluate("localStorage.setItem('soddenGreen.v2.save', 'broken')")
     page.reload()
     page.wait_for_selector("#btn-start")

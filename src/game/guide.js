@@ -17,7 +17,7 @@ const guideTopics = [
     'Use the lock-up wardrobe for outfits and the bike bay for new rides.'],
   ['Navigation', 'Find your way',
     'Tap your objective to expand it. Follow the coloured arrow to your next stop.',
-    'Tap the minimap for a full view of the neighbourhood. Tap again to close it.',
+    'Tap the minimap for a full view. Tap a pin for details or elsewhere to close.',
     'Change the minimap zoom in Settings. Extra Wide gives you more warning before a turn.'],
   ['Rivals', 'Shake a tail',
     'Police and rivals can chase you at the same time. Keep an eye on both meters.',
@@ -27,11 +27,11 @@ const guideTopics = [
     'Story checkpoints, purchases and earnings save automatically. Active jobs may restart from a checkpoint.',
     'Use Settings → Export to keep a backup. Import replaces current progress after you confirm.',
     'Check for updates in Settings. Choose Download, then Install. Keep the current app installed to retain your save.'],
-  ['What’s new', 'Beta 5 · At Leroy’s',
-    'Meet Leroy at his CCTV desk when you enter his house for Green Run.',
-    'After Green Run, spend a minute free riding and make a purchase, finish a delivery or collect a hustle payout. Exploring for five minutes works too.',
-    'Rival pursuits now give you a 1.5-second head start. Stay out of sight for 14 seconds.',
-    'Android now keeps a private backup of your checkpoint. Export a copy before uninstalling.'],
+  ['What’s new', 'Beta 6 · Open streets',
+    'Walk up to Leroy’s desk and talk to him to start Green Run.',
+    'After Green Run, spend 30 seconds free riding and make a purchase, finish a delivery or collect a hustle payout. Exploring for two minutes works too.',
+    'After the third mission, tap pins on the map for work. The key explains each symbol.',
+    'Open Story to replay completed missions. Stats tracks your rides from Beta 6.'],
 ];
 
 export function setupGuide() {

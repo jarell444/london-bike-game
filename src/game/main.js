@@ -1,3 +1,4 @@
+import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
 import { setupGuide } from './guide.js';
 import { recordActivity, invitationReady, SalboMission, SALBO_CALL, SALBO_MEET, SALBO_RETURN } from './salbo.js';
 import { StreetLife } from './streets.js';
@@ -118,6 +119,7 @@ function normalizeBikeStats(raw) {
 
 function loadSave(raw) {
   const defaults = {
+    stats: rideTotals(), mapIntro:false,
     wallet: 0,
     activeBike: 'starter',
     ownedBikes: ['starter'],
@@ -156,6 +158,8 @@ function loadSave(raw) {
       ? parsed.activeOutfit
       : 'royal_blue';
     return {
+      stats: rideTotals(parsed.stats),
+      mapIntro: parsed.salboStage==='done' && parsed.mapIntro===true,
       wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
       activeBike: ownedBikes.includes(activeBike) ? activeBike : 'starter',
       ownedBikes,
@@ -169,7 +173,7 @@ function loadSave(raw) {
       mission2Done: Boolean(parsed.mission2Done),
       rivalActivity: !!parsed.mission2Done && parsed.rivalActivity === true,
       roamingSeconds: parsed.mission2Done && Number.isFinite(parsed.roamingSeconds)
-        ? Math.max(0, Math.min(300, parsed.roamingSeconds)) : 0,
+        ? Math.max(0, Math.min(120, parsed.roamingSeconds)) : 0,
       salboStage: parsed.mission2Done && ['collect','drop','meet','return','done'].includes(parsed.salboStage)
         ? parsed.salboStage : 'waiting',
     };
@@ -267,7 +271,8 @@ async function boot() {
   const minimapCanvas = document.getElementById('minimap-canvas');
   const fullmapModal = document.getElementById('fullmap-modal');
   const fullmapCanvas = document.getElementById('fullmap-canvas');
-  const legLockup = document.getElementById('leg-lockup');
+  const pinInfo = document.getElementById('pin-info');
+  const pinKey = document.getElementById('pin-key');
   const legLeroy = document.getElementById('leg-leroy');
 
   const phonePopup = document.getElementById('phone-popup');
@@ -356,6 +361,7 @@ async function boot() {
   }
 
   const checkpoint = readCheckpoint();
+  let replay = null;
   const saveData = loadSave(checkpoint);
   if (checkpoint) writeSave(saveData);
   const leroyScene = document.getElementById('leroy-scene');
@@ -375,7 +381,7 @@ async function boot() {
   function rivalStage(stage) {
     rival.stage = stage;
     saveData.salboStage = stage;
-    hudObjective.textContent = rival.objective || 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
+    hudObjective.textContent = rival.objective || 'Free Ride · Check your map for work';
     persistProgress();
   }
 
@@ -436,7 +442,7 @@ async function boot() {
     const free = rival.stage==='waiting' && !delivery.active && !hustle.active && !incomingCall &&
       !police.heat && !dialogue.active && !document.hidden;
     if (rival.stage === 'waiting' && !delivery.active && !hustle.active && !incomingCall) {
-      const hint = saveData.rivalActivity || previous >= 300
+      const hint = saveData.rivalActivity || previous >= 120
         ? 'Explore Sodden Green while you wait for Leroy’s call.'
         : 'Buy an upgrade or item, or finish a paid job for Leroy or Cluck Off.';
       if (hudObjective.textContent !== hint) hudObjective.textContent = hint;
@@ -459,6 +465,7 @@ async function boot() {
     const event=rival.tick(dt,bike);
     if (event==='rev') audio.playSUV('rev');
     if (event==='escaped') {
+      saveData.stats.rivals++;
       rivalStage('return');
       showBanner('LOST SALBO', 'RETURN TO LEROY', 2.5, {slim:true});
     } else if (event==='caught') {
@@ -483,7 +490,7 @@ async function boot() {
   const leroyHouse = new LeroyInterior(textures);
   const greenRun = new GreenRunMission();
   greenRun.syncFromSave(saveData);
-  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas);
+  const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures);
   const delivery = new DeliveryManager();
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
@@ -526,6 +533,7 @@ async function boot() {
 
   function hideBannerImmediate() {
     missionBanner.classList.remove('show');
+    missionBanner.getAnimations().forEach(animation => animation.cancel());
     bannerTimer = 0;
   }
 
@@ -594,6 +602,9 @@ async function boot() {
   }
 
   function persistProgress() {
+    if (replay) return true;
+    const change = mission.wallet - saveData.wallet;
+    saveData.stats[change>0?'earned':'spent'] += Math.abs(change);
     saveData.wallet = mission.wallet;
     saveData.bikes[saveData.activeBike] = { ...bike.upgrades };
     if (!writeSave(saveData)) {
@@ -674,14 +685,31 @@ async function boot() {
     answerIncomingCall();
   });
 
+  function mapPins() {
+    return availablePins(saveData, delivery.active || hustle.active || police.heat || replay);
+  }
+  function drawKey(el, labels, sheet, w, h) {
+    el.replaceChildren();
+    labels.forEach((label,i)=>{
+      const item=document.createElement('span');
+      const icon=document.createElement('i');
+      icon.style.cssText='width:'+w+'px;height:'+h+'px;background-position:-'+(i*w)+'px 0';
+      icon.style.backgroundImage='url('+EMBEDDED_ASSETS[sheet]+')';
+      item.append(icon,label);
+      el.append(item);
+    });
+  }
   function openFullMap() {
     if (screen !== 'play' || locationMode !== 'street' || settingsOpen || shopOpen || bagOpen || dialogue.active || incomingCall) return;
     audio.unlock();
     audio.playClick();
     fullMapOpen = true;
     fullmapModal.hidden = false;
-    legLockup.hidden = !isLockupUnlocked();
-    legLeroy.hidden = !greenRun.isHouseUnlocked();
+    pinInfo.textContent = saveData.mapIntro ? 'Tap a mission pin for its name and location.' : 'Visit a shop to buy supplies or pick up work.';
+    pinKey.hidden=!saveData.mapIntro;
+    drawKey(document.getElementById('place-key'),places.slice(0,isLockupUnlocked()?4:3),'places',21,21);
+    if (!pinKey.hidden) drawKey(pinKey,pinTypes,'missions',19,23);
+    legLeroy.hidden = !greenRun.isHouseUnlocked() || mapPins().some(pin=>pin.replaces==='L');
     input.reset();
     touchLayer.hidden = true;
   }
@@ -701,7 +729,19 @@ async function boot() {
     openFullMap();
   });
 
-  fullmapModal.addEventListener('click', () => {
+  fullmapModal.addEventListener('click', e => {
+    if (e.target===fullmapCanvas) {
+      const box=fullmapCanvas.getBoundingClientRect();
+      const hits=minimap.hits.map(({x,y,pin})=>({pin,d:Math.hypot(
+        e.clientX-box.left-x*box.width/fullmapCanvas.width,
+        e.clientY-box.top-y*box.height/fullmapCanvas.height)}));
+      const hit=hits.sort((a,b)=>a.d-b.d)[0];
+      if (hit && hit.d<23) {
+        pinInfo.textContent=[hit.pin.name,pinTypes[hit.pin.slot],hit.pin.location].join(' · ');
+        audio.playClick();
+        return;
+      }
+    }
     closeFullMap();
   });
 
@@ -732,6 +772,7 @@ async function boot() {
     },
     onMissionComplete: (payout) => {
       saveData.mission1Done = true;
+      replayPassed(1);
       syncLeroyWorldPresence();
       persistProgress();
       if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
@@ -881,13 +922,14 @@ async function boot() {
     if (rival.active) {
       showToast(rival.objective, 3);
     } else if (greenRun.status === 'invite_open') {
-      playLeroyBrief();
+      showToast('Walk up to the CCTV desk and talk to Leroy.', 3);
     } else if (greenRun.status === 'return_cash') {
       showToast("Walk up to Leroy's desk to hand in the £550 cash!", 3.2);
     } else if (hustle.active && hustle.active.stage === 'return') {
       showToast("Walk up to Leroy's desk to collect your cut!", 3.0);
     } else if (greenRun.status === 'complete' && !hustle.active) {
-      showToast("Walk up to Leroy's desk for a random side hustle!", 3.0);
+      showToast(rival.stage==='done' ? 'Leroy: You see that white motor again, give us a bell, yeah?' :
+        'Leroy: Got another little earner if you fancy it.', 3.5);
     } else {
       showToast("Welcome to Leroy's House — No. 28 Bateson Rd.", 2.6);
     }
@@ -907,6 +949,10 @@ async function boot() {
     input.reset();
     audio.playShopBell();
     audio.setIndoorMode(false);
+    if (rival.stage==='done' && !saveData.mapIntro && !replay) {
+      welcome();
+      return;
+    }
     if (greenRun.status === 'active_drops') {
       showToast('Check your radar — drop the bags in Bateson Park & Cluck Off Alley!', 3.6);
     } else if (hustle.active && hustle.active.stage !== 'return') {
@@ -1399,6 +1445,7 @@ async function boot() {
   }
 
   function openSettings() {
+    if (replay) return;
     audio.unlock();
     audio.playClick();
     settingsOpen = true;
@@ -1537,12 +1584,115 @@ async function boot() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 3000);
   };
+  const journal = document.getElementById('journal');
+  const pages = journal.querySelector('article');
+  const journalClose = document.getElementById('journal-close');
+  function openJournal(title, action='DONE') {
+    input.reset();
+    pages.replaceChildren();
+    journal.classList.toggle('totals',title==='RIDER STATS');
+    journal.querySelector('strong').textContent = title;
+    journalClose.textContent = action;
+    journal.showModal();
+    journal.scrollTop=0;
+  }
+  function journalLine(text, value) {
+    const row = document.createElement(value === undefined ? 'p' : 'div');
+    const label = document.createElement('span');
+    label.textContent = text;
+    row.append(label);
+    if (value !== undefined) {
+      const right = document.createElement('b');
+      right.textContent = value;
+      row.append(right);
+    }
+    pages.append(row);
+    return row;
+  }
+  journalClose.onclick = () => journal.close();
+  journal.oncancel = e => { if (journalClose.textContent==='GOT IT') e.preventDefault(); };
+  function welcome() {
+    if (replay || saveData.mapIntro || rival.stage!=='done') return;
+    setInteractPrompt(null);
+    toastEl.hidden=true;
+    openJournal('WELCOME TO SODDEN GREEN', 'GOT IT');
+    journalLine('You’ve made a name for yourself. Word gets around here.');
+    journalLine('From now on, check your map for new missions and opportunities. Tap a pin for details, then visit the marker to pick up work.');
+    journalLine('Some opportunities will only appear as you progress through the story.');
+    journal.addEventListener('close', () => {
+      saveData.mapIntro = true;
+      persistProgress();
+    }, {once:true});
+  }
+  document.getElementById('stats').onclick = () => {
+    openJournal('RIDER STATS');
+    const t = saveData.stats;
+    journalLine('Story missions', completedChapters(saveData) + ' / ' + chapters.length);
+    journalLine('Totals since Beta 6');
+    for (const [key,value] of [
+      ['Play time', Math.floor(t.seconds/3600)+'h '+Math.floor(t.seconds/60)%60+'m '+Math.floor(t.seconds)%60+'s'],
+      ['Distance ridden', t.miles.toFixed(2)+' mi'], ['Top speed', t.top+' mph'],
+      ['Earned','£'+t.earned], ['Spent (including fines)','£'+t.spent],
+      ['Deliveries completed',t.deliveries], ['Police pursuits escaped',t.escapes],
+      ['Arrests',t.arrests], ['Rival pursuits escaped',t.rivals]
+    ]) journalLine(key,value);
+  };
+  function storyMenu(message) {
+    openJournal('STORY');
+    journalLine(message || 'Replay from a checkpoint. Rewards and changes stay in the replay. Use Exit to leave.');
+    chapters.forEach(([title, description],i) => {
+      const unlocked = i < completedChapters(saveData);
+      const row = journalLine((i+1)+' · '+(unlocked ? title : 'Locked'), unlocked ? '' : '—');
+      if (!unlocked) return;
+      const detail = document.createElement('small');
+      detail.textContent = description;
+      row.firstChild.append(detail);
+      const button = document.createElement('button');
+      button.className='hud-btn';
+      button.textContent='REPLAY';
+      button.onclick=()=>{ journal.close(); startReplay(i+1); };
+      row.lastChild.append(button);
+    });
+  }
+  document.getElementById('story').onclick = () => storyMenu();
+
+  function startReplay(chapter) {
+    if (replay) return;
+    if (delivery.active || hustle.active || police.heat || rival.active ||
+        ['active_drops','return_cash'].includes(greenRun.status) ||
+        !['idle','complete'].includes(mission.state) || incomingCall) {
+      closeSettings();
+      openJournal('FINISH YOUR CURRENT RUN');
+      journalLine('Finish your current job or pursuit before starting a replay. Your run is still available through Continue Game.');
+      return;
+    }
+    persistProgress();
+    replay = {chapter, original:JSON.parse(JSON.stringify(saveData))};
+    replaceSession(replayCheckpoint(saveData,chapter));
+    btnMenu.textContent='EXIT';
+    btnHudSettings.hidden=true;
+    btnStart.click();
+  }
+  function finishReplay(passed=false) {
+    const {chapter,original} = replay;
+    replaceSession(original);
+    replay = null;
+    btnMenu.textContent='MENU';
+    btnHudSettings.hidden=false;
+    storyMenu(chapters[chapter-1][0]+(passed ? ' completed.' : ' exited.')+' Your main save is unchanged.');
+  }
+  function replayPassed(chapter) {
+    if (replay?.chapter!==chapter) return;
+    const current=replay;
+    setTimeout(()=>{ if (replay===current) finishReplay(true); },1800);
+  }
+
   const restoreDialog = document.getElementById('restore-dialog');
   let pendingSave = null;
   restoreDialog.onclose = () => { pendingSave = null; };
   document.getElementById('cancel-import').onclick = () => restoreDialog.close();
   document.getElementById('apply-import').onclick = () => {
-    if (!pendingSave) return;
+    if (replay || !pendingSave) return;
     const restored = pendingSave;
     restoreDialog.close();
     if (!writeSave(restored)) {
@@ -1550,6 +1700,13 @@ async function boot() {
       return;
     }
 
+    replaceSession(restored);
+    const notice = document.getElementById('restore-success');
+    notice.hidden = false;
+    setTimeout(() => { notice.hidden = true; }, 4000);
+  };
+
+  function replaceSession(restored) {
     // Replace the live session too. Android may block navigation and a stale
     // wallet or bike would otherwise overwrite the imported data on autosave.
     closeSettings();
@@ -1575,10 +1732,9 @@ async function boot() {
     syncBagUI();
     updateBuffStrip();
     backupStatus.hidden = true;
-    const notice = document.getElementById('restore-success');
-    notice.hidden = false;
-    setTimeout(() => { notice.hidden = true; }, 4000);
-  };
+    toastTimer = 0;
+    deliveryHud.hidden = true;
+  }
   window.restoreProgress = raw => {
     try {
       const {format, progress: p} = JSON.parse(raw);
@@ -1613,6 +1769,8 @@ async function boot() {
     resetDialog.close();
     audio.playClick();
     cancelIncomingCall();
+    saveData.stats = rideTotals();
+    saveData.mapIntro = false;
     saveData.wallet = 0;
     saveData.activeBike = 'starter';
     saveData.ownedBikes = ['starter'];
@@ -1667,32 +1825,7 @@ async function boot() {
     showToast('Save data cleared — starting fresh!', 2.6);
   });
 
-  btnReplayIntro.addEventListener('click', () => {
-    cancelIncomingCall();
-    closeSettings();
-    closeFullMap();
-    bagOpen = false;
-    bagModal.hidden = true;
-    hideBannerImmediate();
-    hustle.cancel();
-    police.reset();
-    fleeingBuyers.length = 0;
-    audio.updatePoliceSiren(false, 999, 0.016);
-    policeHud.hidden = true;
-    stage.classList.remove('has-police-hud');
-    delivery.cancel();
-    deliveryHud.hidden = true;
-    shopOpen = false;
-    shopModal.hidden = true;
-    locationMode = 'street';
-    stage.classList.remove('indoor-mode');
-    audio.setIndoorMode(false);
-    touchLayer.hidden = true;
-    beginStory();
-    syncLeroyWorldPresence();
-    view.x = 364;
-    view.y = 92;
-  });
+  btnReplayIntro.addEventListener('click', () => startReplay(1));
 
   btnStart.addEventListener('click', () => {
     audio.unlock();
@@ -1726,13 +1859,18 @@ async function boot() {
             ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
             : 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
       if (rival.active) hudObjective.textContent = rival.objective;
+      welcome();
       showToast(`Welcome back! £${mission.wallet.toLocaleString('en-GB')} in your wallet.`, 3.0);
     } else if (!mission.isPlayerControlLocked() && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
     }
   });
 
-  btnMenu.addEventListener('click', returnToTitle);
+  btnMenu.addEventListener('click', () => {
+    if (fading) return;
+    if (replay) finishReplay();
+    else { persistProgress(); returnToTitle(); }
+  });
   function returnToTitle() {
     if (rival.stage==='talk' || rival.stage==='approach') rival.stage='meet';
     leroyScene.hidden=true;
@@ -1876,6 +2014,7 @@ async function boot() {
           rivalTalk(SALBO_RETURN,()=>{
             mission.wallet+=450;
             rivalStage('done');
+            replayPassed(3);
             syncWalletUI();
             audio.playCash();
             showBanner('WRONG END OF TOWN', 'MISSION PASSED · +£450',4,{slim:false,sfx:'mission'});
@@ -1906,6 +2045,7 @@ async function boot() {
               const { payout } = greenRun.completeAtLeroy();
               mission.wallet += payout;
               saveData.mission2Done = true;
+              replayPassed(2);
               syncWalletUI();
               persistProgress();
               if (screen === 'play' && !settingsOpen && !shopOpen && !fullMapOpen) {
@@ -2068,6 +2208,7 @@ async function boot() {
     if (delivery.isNearCustomer(bike) && bike.speed < 48) {
       const res = delivery.completeDelivery(police.heat);
       if (res) {
+        saveData.stats.deliveries++;
         recordActivity(saveData, 'delivery');
         mission.wallet += res.total;
         syncWalletUI();
@@ -2114,7 +2255,7 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (fading) return;
+    if (fading || journal.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (bagOpen) { closeBag(); return; }
@@ -2265,10 +2406,13 @@ async function boot() {
         shake = Math.max(shake, 3.8);
       },
       onEscaped: () => {
+        saveData.stats.escapes++;
+        persistProgress();
         audio.playHeatClear();
         showBanner('HEAT CLEARED', 'ESCAPED THE FEDS', 2.8, { slim: true, sfx: 'none' });
       },
       onBusted: (fine) => {
+        saveData.stats.arrests++;
         if (rival.chasing || rival.stage==='approach') rivalStage('meet');
         const actualFine = Math.min(mission.wallet, fine);
         mission.wallet -= actualFine;
@@ -2550,6 +2694,9 @@ async function boot() {
   syncWalletUI();
   syncBagUI();
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && screen==='play') persistProgress();
+  });
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -2566,7 +2713,13 @@ async function boot() {
       if (bannerTimer <= 0) missionBanner.classList.remove('show');
     }
 
-    if (!fading && screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
+    if (!journal.open && !fading && screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
+      if (!replay && !document.hidden) {
+        const stats = saveData.stats;
+        const before = stats.seconds;
+        stats.seconds += dt;
+        if (Math.floor(before/15) !== Math.floor(stats.seconds/15)) persistProgress();
+      }
       if (incomingCall) {
         incomingCall.timer -= dt;
         incomingCall.ringTick -= dt;
@@ -2616,6 +2769,7 @@ async function boot() {
       } else {
         if (!mission.isPlayerControlLocked() && rival.stage!=='approach') {
           const inp = input.getState();
+          const oldX=bike.x, oldY=bike.y;
           bike.update(dt, inp, world, {
             onKerbHop: (intensity) => audio.playKerbHop(intensity),
             onWallBump: (intensity) => {
@@ -2624,6 +2778,10 @@ async function boot() {
               shake = Math.max(shake, intensity * 4.5);
             },
           });
+          if (!replay && !document.hidden) {
+            saveData.stats.top = Math.max(saveData.stats.top,bike.getMph());
+            saveData.stats.miles += Math.hypot(bike.x-oldX,bike.y-oldY)*.2/3600;
+          }
         }
         mission.update(dt);
         updateRival(dt);
@@ -2914,6 +3072,7 @@ async function boot() {
     if (screen === 'play') {
       minimap.render(
         {
+          pins: mapPins(),
           radarRange: zoomRanges[settings.minimapZoom],
           riderX: bike.x,
           riderY: bike.y,
