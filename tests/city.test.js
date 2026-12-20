@@ -160,7 +160,8 @@ test('rails and steel keep their tile position through all three crossings',()=>
 
 test('Barrenwell replaces flat lamps and keeps the marked car wash approach open',()=>{
   const {posts,props,buildings}=CITY.barrenwell;
-  assert.equal(posts.length,32);
+  assert.equal(posts.length,30);
+  for (const a of posts) for (const b of posts) if (a!==b) assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=100);
   assert.ok(!props.some(p=>p.key.startsWith('bwLight')));
   const wash=buildings.find(b=>b.southWall==='bwShop3');
   const neighbour=buildings.find(b=>b.x===504 && b.y===wash.y);

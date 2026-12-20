@@ -313,16 +313,17 @@ export class SoundEngine {
     osc.stop(now + 0.14);
   }
 
-  playPhoneRing() {
+  playPhoneRing(tone=0, short=false) {
+    if (tone===2) return;
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < (short?1:2); i++) {
       const t = now + i * 0.16;
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(780, t);
-      osc.frequency.setValueAtTime(1040, t + 0.06);
+      osc.frequency.setValueAtTime(tone?440:780, t);
+      osc.frequency.setValueAtTime(tone?660:1040, t + 0.06);
       g.gain.setValueAtTime(0.08, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
       osc.connect(g);

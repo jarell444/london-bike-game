@@ -109,8 +109,8 @@ function makeBarrenwell() {
   for(const x of [-740,-486,20,310,568])post(x,-1206,x>0,-1);
   for(const x of [-721,-385,128,484])post(x,-289,false,-1);
   // Set back from doorways and vehicle bays, with separate light pools.
-  for(const x of [-785,-299,-91,125,385,489])post(x,-389,x===-785);
-  for(const {x,y} of entrances)post(x+32,y+42,false);
+  for(const x of [-785,-299,-91,125,356,528])post(x,-389,x===-785);
+  for(const {x,y} of entrances.slice(0,2))post(x+32,y+42,false);
   for(const x of [-69,126,344,609])post(x,-964,true);
   post(448,-681,true);
   const marks=[];

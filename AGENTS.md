@@ -104,3 +104,8 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 20 · Barrenwell
 - Use projected decorative posts with matching light pools. Keep bwLight3 for wall lights inside portals. Track and girder crops share a single world origin across fading spans. Splash and Dash is cosmetic and solid. Match its neighbour’s projection and align the bay guides with the apron.
+
+### Beta 21 · NOKOFF
+- src/game/nokoff.js renders the phone apps. Use game-source/art/nokoff WebP files for both apps and story calls. All calls go through triggerIncomingCall with the existing timed answer. The modal pauses gameplay. Notifications wait until free street play.
+- Append to nkChats without reordering saved indices. States 0/1/2/3 mean locked, unread, read and replied. Keep phoneSave compatible with older saves. Review message timing on returning saves and during replay.
+- Barrenwell has 30 posts with a minimum 100-unit separation. Southern Ditton uses roadside lighting for both entrance paths.

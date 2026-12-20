@@ -72,7 +72,6 @@ const TEXTURE_FILES = [
   'parkPath.png',
   'parkTree.png',
   'parkBench.png',
-  'phonePopup.png',
   'itemSlush.png',
   'itemCigs.png',
   'itemBeers.png',
@@ -106,6 +105,7 @@ function buildAssetMap() {
   }
   for (const name of ['salbo', 'strideCycles', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
   for (const name of ['places', 'missions']) assets[name] = toDataUri(path.join(artDir, name + '.png'), 'image/png');
+  for (const file of fs.readdirSync(path.join(artDir,'nokoff'))) assets['nk'+file.slice(0,-5)] = toDataUri(path.join(artDir,'nokoff',file),'image/webp');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
   assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");
   const menuWebp = path.join(artDir, 'menu.webp');
@@ -141,6 +141,7 @@ const JS_MODULES = [
   'src/game/streets.js',
   'src/game/guide.js',
   'src/game/progress.js',
+  'src/game/nokoff.js',
   'src/game/main.js',
 ];
 

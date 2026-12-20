@@ -51,11 +51,15 @@ def check(page):
     apply()
     page.tap("#btn-start")
     assert page.inner_text("#hud-wallet") == "£300"
+    page.wait_for_selector("#nk-open b:not([hidden])")
     page.tap("#btn-hud-settings")
     resumed = export()
     seconds = resumed["progress"]["stats"]["seconds"]
     assert seconds >= after["progress"]["stats"]["seconds"]
     after["progress"]["stats"]["seconds"] = seconds
+
+    # Resuming a pre-phone checkpoint delivers one text and seeds earlier threads.
+    after["progress"]["phone"]["chats"] = [2, 2, 1, 0, 0]
     assert resumed == after
     page.evaluate("localStorage.setItem('soddenGreen.v2.save', 'broken')")
     page.reload()
@@ -68,6 +72,7 @@ def check(page):
     page.reload()
     page.tap("#btn-start")
     assert page.inner_text("#hud-wallet") == "£300"
+    page.wait_for_selector("#nk-open b:not([hidden])")
 
     page.tap("#btn-hud-settings")
     select(before)

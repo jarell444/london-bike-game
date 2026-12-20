@@ -1,3 +1,4 @@
+import { phoneSave, createNokoff } from './nokoff.js';
 import { paintCivilian, dressNeighbourhood } from './civilians.js';
 import { clampCamera } from './city.js';
 import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
@@ -121,7 +122,7 @@ function normalizeBikeStats(raw) {
 
 function loadSave(raw) {
   const defaults = {
-    stats: rideTotals(), mapIntro:false,
+    phone:phoneSave(), stats: rideTotals(), mapIntro:false,
     wallet: 0,
     activeBike: 'starter',
     ownedBikes: ['starter'],
@@ -160,7 +161,7 @@ function loadSave(raw) {
       ? parsed.activeOutfit
       : 'royal_blue';
     return {
-      stats: rideTotals(parsed.stats),
+      phone:phoneSave(parsed.phone), stats: rideTotals(parsed.stats),
       mapIntro: parsed.salboStage==='done' && parsed.mapIntro===true,
       wallet: typeof parsed.wallet === 'number' ? parsed.wallet : 0,
       activeBike: ownedBikes.includes(activeBike) ? activeBike : 'starter',
@@ -358,8 +359,8 @@ async function boot() {
   if (EMBEDDED_ASSETS.menuBg) {
     titleScreen.style.backgroundImage = `url("${EMBEDDED_ASSETS.menuBg}")`;
   }
-  if (EMBEDDED_ASSETS.phonePopup) {
-    phoneBody.style.backgroundImage = `url("${EMBEDDED_ASSETS.phonePopup}")`;
+  if (EMBEDDED_ASSETS.nkframe) {
+    phoneBody.style.backgroundImage = `url("${EMBEDDED_ASSETS.nkframe}")`;
   }
 
   const checkpoint = readCheckpoint();
@@ -638,6 +639,14 @@ async function boot() {
     }
   }
 
+  const nokoff=createNokoff({
+    save:saveData,assets:EMBEDDED_ASSETS,audio,persist:persistProgress,map:()=>locationMode==='street'?openFullMap():showToast('Step outside to open the map.',2),
+    reset:()=>input.reset(),
+    canOpen:()=>screen==='play' && !fading && !dialogue.active &&
+      !mission.isPlayerControlLocked() && !incomingCall && !settingsOpen && !bagOpen &&
+      !shopOpen && !fullMapOpen && !pause.open && !journal.open && !guidePanel.open && art.hidden
+  });
+
   function triggerIncomingCall(opts = {}) {
     if (fullMapOpen) closeFullMap();
     if (bagOpen) closeBag();
@@ -651,10 +660,12 @@ async function boot() {
       duration: 4.0,
       ringTick: 1.35,
     };
+    document.querySelector('.phone-screen').style.backgroundImage =
+      'linear-gradient(#07091388,#070913bb),url('+EMBEDDED_ASSETS['nkwall'+saveData.phone.wall]+')';
     phoneCallerEl.textContent = incomingCall.caller;
     phoneTimerFill.style.width = '100%';
     phonePopup.classList.add('show');
-    audio.playPhoneRing();
+    audio.playPhoneRing(saveData.phone.ring);
     if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
       touchLayer.hidden = false;
       setInteractPrompt('ANSWER', 'CALL');
@@ -1733,6 +1744,7 @@ async function boot() {
     police.reset();
     fleeingBuyers.length = 0;
     Object.assign(saveData, restored);
+    nokoff.badge();
     rival.reset();
     rival.stage = saveData.salboStage;
     mission.state = 'idle';
@@ -1784,6 +1796,8 @@ async function boot() {
     resetDialog.close();
     audio.playClick();
     cancelIncomingCall();
+    saveData.phone=phoneSave();
+    nokoff.badge();
     saveData.stats = rideTotals();
     saveData.mapIntro = false;
     saveData.wallet = 0;
@@ -2285,7 +2299,7 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (fading || journal.open || pause.open || guidePanel.open) return;
+    if (nokoff.modal.open || fading || journal.open || pause.open || guidePanel.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (bagOpen) { closeBag(); return; }
@@ -2717,6 +2731,7 @@ async function boot() {
     return out;
   }
 
+  nokoff.badge();
   applySettings();
   syncWalletUI();
   syncBagUI();
@@ -2735,7 +2750,12 @@ async function boot() {
       return;
     }
 
-    if (pause.open || guidePanel.open || journal.open) {
+    if (!nokoff.modal.open) {
+      nokoff.tick(dt,locationMode==='street' && !replay && !police.heat && !police.report && !rival.active && !document.hidden &&
+        !bannerTimer && !delivery.active && !hustle.active,
+        ['snatch_target','chase','sell_to_leroy'].includes(mission.state));
+    }
+    if (nokoff.modal.open || pause.open || guidePanel.open || journal.open) {
       audio.updateBike(bike,false);
       audio.updatePoliceSiren(false,999,dt);
       requestAnimationFrame(frame);
@@ -2763,7 +2783,7 @@ async function boot() {
         const pct = Math.max(0, Math.min(100, (incomingCall.timer / incomingCall.duration) * 100));
         phoneTimerFill.style.width = `${pct}%`;
         if (incomingCall.ringTick <= 0 && incomingCall.timer > 0.25) {
-          audio.playPhoneRing();
+          audio.playPhoneRing(saveData.phone.ring);
           incomingCall.ringTick = 1.35;
         }
         if (incomingCall.timer <= 0) {
