@@ -92,3 +92,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 16 · Neighbourhood outfits
 - locals.webp is a 4×4 east-facing sheet. Row one is the constable and dressing gown. Rows two to four supply civilian variants 12–23. dressNeighbourhood compares full routes and reserves fixed story buyers. Assign appearances once per encounter. Both police patrols and foot pursuits use drawConstable.
+
+### Beta 17 · Walking trial
+- strides.webp uses pixel anchors in civilians.js. Rows are officer, robe, orange beanie outfit, teal hood and ginger braids. Keep the three walkers on Bateson Park routes for testing. Draw one whole frame per trial character. Police mirror the first stride for the opposite lead boot. The rest of the roster retains Beta 16 animation until review.

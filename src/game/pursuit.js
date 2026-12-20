@@ -38,6 +38,7 @@ function footPath(world, start, goal) {
 }
 
 export function runOfficer(world, officer, goal, dt) {
+  officer.walking=false;
   officer.repath -= dt;
   if (officer.repath<=0) {
     officer.path=footPath(world,officer,{x:goal.x,y:goal.y});
@@ -50,6 +51,7 @@ export function runOfficer(world, officer, goal, dt) {
   const step=Math.min(d,(officer.returning?48:67)*dt);
   officer.heading=Math.atan2(dy,dx);
   officer.stride+=step;
+  officer.walking=step>0;
   officer.x+=Math.cos(officer.heading)*step;
   officer.y+=Math.sin(officer.heading)*step;
   if (step>=d) officer.path.shift();

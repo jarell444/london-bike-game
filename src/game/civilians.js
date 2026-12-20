@@ -23,9 +23,13 @@ export function chooseLook(person, neighbours = [], excluded = [], spread = fals
 }
 
 export function dressNeighbourhood(walkers, groups) {
-  const assigned = [];
+  // Keep the three trial outfits together on the existing park routes.
+  const park = walkers.filter(p => p.mode === 'park').slice(0,3);
+  park.forEach((p,i) => { p.variant = [13,16,17][i]; });
+  const assigned = [...park];
   // Save the fixed Green Run and Block A buyers for their story encounters.
   for (const p of [...walkers, ...groups]) {
+    if (park.includes(p)) continue;
     p.variant = chooseLook(p, assigned, [7,9,4], true);
     assigned.push(p);
   }
@@ -38,9 +42,25 @@ function localFrame(ctx, sheet, index) {
   ctx.drawImage(sheet, index%4*cell, Math.floor(index/4)*cell, cell, cell, -10,-10,20,20);
 }
 
+// Register the sheet at the crown, independent of the leading foot.
+const strideRows = new Map([['robe',1],[13,2],[16,3],[17,4]]);
+const crownX = [145,420,691,952];
+const crownY = [154,426,691,962,1233];
+function drawStride(ctx, sheet, row, distance, running) {
+  const phase = distance / (running ? 13 : 9);
+  let frame = distance ? [2,1,2,3][Math.round(phase*2)%4] : 0;
+  ctx.save();
+  if (row === 0 && frame === 3) {
+    // Both illustrated police strides lead with the same boot.
+    frame = 1;
+    ctx.scale(1,-1);
+  }
+  if (running && distance) ctx.translate(1,0);
+  ctx.drawImage(sheet,crownX[frame]-128,crownY[row]-128,256,256,-10,-10,20,20);
+  ctx.restore();
+}
+
 export function drawConstable(ctx, textures, p, running) {
-  const phase = p.stride * Math.PI / (running ? 13 : 9);
-  const swing = Math.sin(phase);
   ctx.save();
   ctx.translate(p.x,p.y);
   ctx.fillStyle = '#080c1266';
@@ -48,13 +68,13 @@ export function drawConstable(ctx, textures, p, running) {
   ctx.ellipse(1,2,7,6,0,0,Math.PI*2);
   ctx.fill();
   ctx.rotate(p.heading);
-  ctx.translate(running ? 1 : 0, swing*.45);
-  ctx.rotate(swing*(running ? .1 : .05));
-  localFrame(ctx,textures.locals,Math.abs(swing)<.45 ? 0 : swing>0 ? 1 : 2);
+  drawStride(ctx,textures.strides,0,p.walking === false ? 0 : p.stride,running);
   ctx.restore();
 }
 
 export function paintCivilian(ctx, textures, variant, distance = 0, running = false) {
+  const row = strideRows.get(variant);
+  if (row !== undefined) return drawStride(ctx, textures.strides, row, distance, running);
   const step = Math.sin(distance * Math.PI / (running ? 13 : 9));
   ctx.save();
   if (distance) {
@@ -69,8 +89,8 @@ export function paintCivilian(ctx, textures, variant, distance = 0, running = fa
     ctx.fillStyle = '#aaa899';
     ctx.fillRect(toe, Math.sign(step)*3-1, 1, 2);
   }
-  if (variant >= 12 || variant === 'robe') {
-    localFrame(ctx, textures.locals, variant === 'robe' ? 3 : variant-8);
+  if (variant >= 12) {
+    localFrame(ctx, textures.locals, variant-8);
   } else {
     const sheet = variant < 6 ? textures.pedestrians : textures.pedestriansExtra;
     const cell = sheet.width / 3;

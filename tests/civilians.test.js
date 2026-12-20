@@ -39,11 +39,30 @@ test('Bateson Park walkers, groups and buyers have distinct outfits', () => {
   assert.equal(new Set([...residents.map(p=>p.variant),4,7,9]).size,24);
 });
 
-test('officers alternate whole poses and never use the dressing gown cell', () => {
+test('park walkers and robe use one complete sprite per pose with no extra feet', () => {
+  const walkers = new TrafficManager().peds;
+  dressNeighbourhood(walkers, []);
+  assert.deepEqual(walkers.filter(p=>p.mode==='park').map(p=>p.variant),[13,16,17]);
+  for (const variant of ['robe',13,16,17]) {
+    const cells=[];
+    const sheet={};
+    const ctx={save(){},restore(){},translate(){},drawImage(image,x,y){
+      assert.equal(image,sheet);
+      cells.push([x,y]);
+    }};
+    for (const d of [0,4.5,9,13.5]) paintCivilian(ctx,{strides:sheet},variant,d);
+    assert.equal(cells.length,4);
+    assert.equal(new Set(cells.map(c=>c[0])).size,4);
+    assert.equal(new Set(cells.map(c=>c[1])).size,1);
+  }
+});
+
+test('police alternate lead boots and return to idle at rest', () => {
   const frames=[];
-  const ctx={save(){},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
-    drawImage(sheet,x,y){frames.push([x,y]);}};
-  for(const stride of [0,6.5,13,19.5])
-    drawConstable(ctx,{locals:{width:1256}},{x:0,y:0,stride,heading:0},true);
-  assert.deepEqual(frames,[[0,0],[314,0],[0,0],[628,0]]);
+  let mirror=false;
+  const ctx={save(){mirror=false;},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
+    scale(x,y){mirror=y<0;},drawImage(sheet,x,y){frames.push([x,y,mirror]);}};
+  for(const stride of [0,6.5,13,19.5,20])
+    drawConstable(ctx,{strides:{}},{x:0,y:0,stride,heading:0,walking:stride!==20},true);
+  assert.deepEqual(frames,[[17,26,false],[292,26,false],[563,26,false],[292,26,true],[17,26,false]]);
 });
