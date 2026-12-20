@@ -42,7 +42,7 @@ test('walk from lock-up entrance to centre of wardrobe pad', () => {
 });
 
 test('witnessed handover keeps the job, pay and speed bonus with a different reaction', () => {
-  for (const [elapsed, bonus] of [[25,40],[26,20],[40,0]]) {
+  for (const [elapsed, bonus] of [[21,40],[22,20],[34,0]]) {
     const h = new LeroyHustleManager();
     h.active = {type:'bag_run', stage:'work', basePay:190, elapsed, drops:[{x:0,y:0}]};
     h.triggerAction({x:0,y:0,speed:0},{onCrime:()=>true,onBanner(){},onToast(){},onObjective(){}});

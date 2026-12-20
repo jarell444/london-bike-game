@@ -17,18 +17,18 @@ const NAV_NODES = [
   { id: 6, x: 66, y: 406, adj: [3, 7] },      // Mews West
   { id: 7, x: 380, y: 406, adj: [4, 6, 8] },  // Mews Alley South
   { id: 8, x: 694, y: 406, adj: [5, 7] },     // Mews East
-  // Bateson Road, Bateson Park loop, 4 open gates & Cul-de-Sac
-  { id: 9, x: -290, y: 144, adj: [0, 10, 13] },    // Bateson Rd / East Park Rd
-  { id: 10, x: -470, y: 144, adj: [9, 11, 14] },   // Bateson Rd / Park North Gate
-  { id: 11, x: -650, y: 144, adj: [10, 12] },      // Bateson Rd / West Park Rd
+  // Baitman Street, Baitman Park loop, 4 open gates & Cul-de-Sac
+  { id: 9, x: -290, y: 144, adj: [0, 10, 13] },    // Baitman Street / East Park Rd
+  { id: 10, x: -470, y: 144, adj: [9, 11, 14] },   // Baitman Street / Park North Gate
+  { id: 11, x: -650, y: 144, adj: [10, 12] },      // Baitman Street / West Park Rd
   { id: 12, x: -650, y: 302, adj: [11, 14, 19, 15] }, // West Park Rd / Park West Gate
   { id: 13, x: -290, y: 302, adj: [9, 14, 19, 16] },  // East Park Rd / Park East Gate
-  { id: 14, x: -470, y: 272, adj: [10, 12, 13, 19] }, // Bateson Park North-Centre
+  { id: 14, x: -470, y: 272, adj: [10, 12, 13, 19] }, // Baitman Park North-Centre
   { id: 15, x: -650, y: 444, adj: [12, 17] },      // South-West Park Corner
   { id: 16, x: -290, y: 444, adj: [13, 17, 18] },  // South-East Park Corner
   { id: 17, x: -470, y: 444, adj: [19, 15, 16] },  // South Park Rd / Park South Gate
-  { id: 18, x: -118, y: 452, adj: [16] },          // Bateson Cul-de-Sac Lock-Up
-  { id: 19, x: -470, y: 332, adj: [14, 12, 13, 17] }, // Bateson Park South-Centre
+  { id: 18, x: -118, y: 452, adj: [16] },          // Baitman Cul-de-Sac Lock-Up
+  { id: 19, x: -470, y: 332, adj: [14, 12, 13, 17] }, // Baitman Park South-Centre
 ];
 
 function nearestNode(x, y) {

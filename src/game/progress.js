@@ -28,7 +28,7 @@ export function replayCheckpoint(save, chapter) {
 export const pinTypes = ['Leroy story','Salbo story','Paid work','Unknown','Side mission'];
 export const places = ['Cluck Off','One Plop','Bossman','Lock-up'];
 const opportunities = [
-  {slot:2, x:-397, y:68, replaces:'L', name:'Leroy’s hustles', location:'28 Bateson Rd · Talk at the desk'},
+  {slot:2, x:-397, y:68, replaces:'L', name:'Leroy’s hustles', location:'28 Baitman Street · Talk at the desk'},
   {slot:2, x:168, y:74, offset:-25, name:'Food deliveries', location:'Cluck Off · High Street counter'}
 ];
 

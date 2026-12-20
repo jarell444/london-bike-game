@@ -1,6 +1,6 @@
 import { drawCivilian } from './civilians.js';
 import { drawBarrenwell, drawStreetPosts, drawWashBay } from './barrenwell.js';
-// Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
+// Cohesive Sodden Green + Baitman World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
 
 import { CITY, EAST_TERRACES, FUEL_CANOPY_Y, inRect } from './city.js';
@@ -38,9 +38,9 @@ export class World {
       // North High Street buildings (x: -464..840, y: -60..64)
       { x: -464, y: -60, w: 652, h: 124, kind: 'north-row' },
       { x: 232, y: -60, w: 408, h: 124, kind: 'north-row' },
-      // Bateson West of North Spur (extended across Western Ring Rd corner)
+      // Baitman West of North Spur (extended across Western Ring Rd corner)
       { x: -980, y: -60, w: 406, h: 124, kind: 'north-west-row' },
-      // Bateson North Spur outer walls & roadworks barrier
+      // Baitman North Spur outer walls & roadworks barrier
       { x: -660, y: -180, w: 86, h: 244, kind: 'spur-west' },
       { x: -464, y: -136, w: 90, h: 200, kind: 'spur-east' },
       ...(city.northClosed ? [{ x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' }] : []),
@@ -54,21 +54,21 @@ export class World {
       { x: 122, y: 214, w: 222, h: 136, kind: 'block-west' },
       { x: 416, y: 214, w: 222, h: 136, kind: 'block-east' },
 
-      // === BATESON ===
-      // Western residential strip separating Western Ring Rd (x=-936..-844) from Bateson Park West Rd (x=-692)
+      // === BAITMAN ===
+      // Western residential strip separating Western Ring Rd (x=-936..-844) from Baitman Park West Rd (x=-692)
       { x: -826, y: 204, w: 100, h: 344, kind: 'bateson-west-outer' },
       // Outer far-west boundary behind Western Ring Road
       { x: -1040, y: 64, w: 90, h: 1390, kind: 'west-ring-outer' },
-      // Transition residential block between Bateson East Park Rd & Sodden Green West Lane
+      // Transition residential block between Baitman East Park Rd & Sodden Green West Lane
       { x: -234, y: 214, w: 244, h: 112, kind: 'bateson-mid-block' },
-      // Prominent Brick Lock-Up Garage (Safe House) on north side of Bateson Cul-de-Sac
+      // Prominent Brick Lock-Up Garage (Safe House) on north side of Baitman Cul-de-Sac
       { x: -184, y: 344, w: 130, h: 76, kind: 'bateson-lockup' },
-      // 3D brick boundary wall between Bateson Cul-de-Sac & Sodden Green West Lane (connects flush to houses)
+      // 3D brick boundary wall between Baitman Cul-de-Sac & Sodden Green West Lane (connects flush to houses)
       { x: -7, y: 322, w: 14, h: 226, kind: 'culdesac-divider' },
-      // South perimeter houses below Bateson Park & Cul-de-Sac (north of River)
+      // South perimeter houses below Baitman Park & Cul-de-Sac (north of River)
       { x: -826, y: 492, w: 838, h: 62, kind: 'bateson-south-outer' },
 
-      // Bateson Park Iron Railings (leaving 4 wide 36px OPEN GATES you can ride through!)
+      // Baitman Park Iron Railings (leaving 4 wide 36px OPEN GATES you can ride through!)
       { x: -596, y: 208, w: 108, h: 5, kind: 'park-fence' },
       { x: -452, y: 208, w: 108, h: 5, kind: 'park-fence' },
       { x: -596, y: 391, w: 108, h: 5, kind: 'park-fence' },
@@ -77,7 +77,7 @@ export class World {
       { x: -596, y: 320, w: 5, h: 76, kind: 'park-fence' },
       { x: -349, y: 208, w: 5, h: 76, kind: 'park-fence' },
       { x: -349, y: 320, w: 5, h: 76, kind: 'park-fence' },
-      // Central stone fountain inside Bateson Park
+      // Central stone fountain inside Baitman Park
       { x: -480, y: 292, w: 20, h: 20, kind: 'park-fountain' },
 
       // === THE RIVER & BRIDGE PARAPETS (3 clean full-width crossings + outer stone footpaths!) ===
@@ -143,7 +143,7 @@ export class World {
       { x: 569, y: 1261, angle: -Math.PI / 2, sprite: 'carHatchBlue', paint: 'silver', w: 34, h: 17 },
     ];
 
-    // Unified 4-sided textured 3D buildings across Sodden Green, Bateson, Moorfields Estate & South Wharf
+    // Unified 4-sided textured 3D buildings across Sodden Green, Baitman, Moorfields Estate & South Wharf
     this.buildings = [
       ...city.buildings.filter(b=>!b.railPier),
       // === SODDEN GREEN — North High Street ===
@@ -170,7 +170,7 @@ export class World {
         westWall: 'houseSemi', height: 28, mirrorDoors: i % 2 === 1,
       }))),
 
-      // === BATESON — North Side of Bateson Road (extended west to Western Ring Rd!) ===
+      // === BAITMAN — North Side of Baitman Street (extended west to Western Ring Rd!) ===
       { x: -948, y: -48, w: 114, h: 112, roof: 'roofTar', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
       { x: -834, y: -48, w: 114, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
       { x: -720, y: -48, w: 146, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
@@ -179,19 +179,19 @@ export class World {
       { x: -196, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
       { x: -64, y: -48, w: 132, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 32, facadeLift: 20 },
 
-      // === BATESON — North Residential Spur Houses ===
+      // === BAITMAN — North Residential Spur Houses ===
       { x: -664, y: -156, w: 90, h: 108, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
       { x: -464, y: -136, w: 90, h: 88, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
 
-      // === BATESON — Transition Residential Block ===
+      // === BAITMAN — Transition Residential Block ===
       { x: -234, y: 214, w: 122, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 30, facadeLift: 10 },
       { x: -112, y: 214, w: 122, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 30, facadeLift: 10 },
 
-      // === BATESON — Cul-de-Sac Lock-Up Garage & Boundary Wall ===
+      // === BAITMAN — Cul-de-Sac Lock-Up Garage & Boundary Wall ===
       { x: -184, y: 344, w: 130, h: 76, roof: 'roofTar', wall: 'side', southWall: 'garageLockup', height: 26, facadeLift: 16, isGarage: true },
       { x: -6, y: 322, w: 12, h: 172, roof: 'roofTar', wall: 'side', southWall: 'side', height: 15, isBoundaryWall: true },
 
-      // === BATESON — West Residential Strip & South Riverfront Terraces ===
+      // === BAITMAN — West Residential Strip & South Riverfront Terraces ===
       { x: -822, y: 206, w: 94, h: 114, roof: 'roofPitched', wall: 'side', height: 28 },
       { x: -822, y: 320, w: 94, h: 114, roof: 'roofTar', wall: 'side', height: 28 },
       { x: -822, y: 434, w: 94, h: 112, roof: 'roofPitched', wall: 'side', height: 28 },
@@ -230,7 +230,7 @@ export class World {
       { x: 582, y: 364, r: 72, color: '255, 186, 84', alpha: 0.2 },
       { x: 380, y: 444, r: 54, color: '255, 194, 102', alpha: 0.15 },
 
-      // Bateson
+      // Baitman
       { x: -64, y: 82, r: 62, color: '255, 196, 108', alpha: 0.17 },
       { x: -264, y: 82, r: 64, color: '255, 196, 108', alpha: 0.17 },
       { x: -397, y: 74, r: 72, color: '255, 202, 112', alpha: 0.25 },
@@ -479,7 +479,7 @@ export class World {
     ctx.fillStyle = this.slabPattern;
     ctx.fillRect(left, top, w, h);
 
-    // 2. Wet London asphalt roads (Sodden Green + Bateson + Western Ring Rd + South Embankment + South Ring Rd)
+    // 2. Wet London asphalt roads (Sodden Green + Baitman + Western Ring Rd + South Embankment + South Ring Rd)
     ctx.fillStyle = this.roadPattern;
     for (const rect of this.city.paint) ctx.fillRect(...rect);
 
@@ -540,8 +540,8 @@ export class World {
     // 4. River (South + East channels), Mossy Stone Embankments & 3 Road Bridges!
     this._drawRiverAndBridges(ctx, view);
 
-    // 5. Bateson Park (lush damp British village green, gravel paths, benches, fountain, 4 open gates!)
-    this._drawBatesonPark(ctx);
+    // 5. Baitman Park (lush damp British village green, gravel paths, benches, fountain, 4 open gates!)
+    this._drawBaitmanPark(ctx);
 
     // 6. Moorfields Estate Courtyard & South Wharf (Bossman Fuels 24H + Retail Car Park & Kebab Van!)
     this._drawMoorfieldsEstate(ctx, view);
@@ -555,7 +555,7 @@ export class World {
       ctx.fillRect(358, ay, 44, 1);
     }
 
-    // 8. Subtle ground shadow footprint under the 3D Bateson Cul-de-Sac brick boundary wall
+    // 8. Subtle ground shadow footprint under the 3D Baitman Cul-de-Sac brick boundary wall
     ctx.fillStyle = 'rgba(8, 12, 18, 0.34)';
     ctx.fillRect(-4, 324, 14, 170);
 
@@ -597,7 +597,7 @@ export class World {
     this._drawParkedCars(ctx, view);
   }
 
-  _drawBatesonPark(ctx) {
+  _drawBaitmanPark(ctx) {
     if (!this.grassPattern && this.t.parkGrass) {
       this.grassPattern = ctx.createPattern(this.t.parkGrass, 'repeat');
     }
@@ -1172,7 +1172,7 @@ export class World {
       ctx.restore();
     };
 
-    // Only the North Bateson Spur remains a future WIP roadworks barrier!
+    // Only the North Baitman Spur remains a future WIP roadworks barrier!
     drawBarrier(-556, -78, 76, true);
   }
 
@@ -1196,7 +1196,7 @@ export class World {
   }
 
   _drawRoadMarkings(ctx) {
-    // Double yellow lines along High St & Bateson Road corners
+    // Double yellow lines along High St & Baitman Street corners
     ctx.fillStyle = 'rgba(222, 178, 66, 0.72)';
     ctx.fillRect(-924, 97, 356, 1);
     ctx.fillRect(-924, 100, 356, 1);
@@ -1218,15 +1218,15 @@ export class World {
 
     // Dashed white centre lines
     ctx.fillStyle = 'rgba(220, 224, 218, 0.55)';
-    // Continuous Bateson Road + High Street centre
+    // Continuous Baitman Street + High Street centre
     for (let x = -896; x < 640; x += 30) {
       ctx.fillRect(x, 143, 14, 2);
     }
-    // Bateson North Spur centre
+    // Baitman North Spur centre
     for (let y = -68; y < 86; y += 26) {
       ctx.fillRect(-519, y, 2, 12);
     }
-    // Bateson Park Loop centre lines
+    // Baitman Park Loop centre lines
     for (let y = 204; y < 440; y += 28) {
       ctx.fillRect(-651, y, 2, 12);
       ctx.fillRect(-291, y, 2, 12);
@@ -1252,7 +1252,7 @@ export class World {
       ctx.fillRect(x, 1361, 14, 2);
     }
 
-    // Zebra crossings (Sodden Green High St + Bateson Park + Estate South Embankment!)
+    // Zebra crossings (Sodden Green High St + Baitman Park + Estate South Embankment!)
     ctx.fillStyle = 'rgba(226, 228, 222, 0.58)';
     for (let y = 104; y <= 182; y += 10) {
       ctx.fillRect(194, y, 16, 5);
@@ -1306,11 +1306,11 @@ export class World {
     ctx.fillStyle = '#3a2c18';
     ctx.fillRect(319, 353, 12, 1);
 
-    // Concrete apron & subtle oil stain outside the Bateson Lock-Up Garage
+    // Concrete apron & subtle oil stain outside the Baitman Lock-Up Garage
     ctx.fillStyle = 'rgba(20, 24, 30, 0.35)';
     ctx.fillRect(-156, 420, 74, 10);
 
-    // Subtle glowing entrance mat outside Leroy's House (No. 28 Bateson Rd: x: -407..-387, y: 64..71)
+    // Subtle glowing entrance mat outside Leroy's House (No. 28 Baitman Street: x: -407..-387, y: 64..71)
     ctx.fillStyle = 'rgba(192, 132, 252, 0.24)';
     ctx.fillRect(-408, 64, 22, 8);
     ctx.fillStyle = '#c89b44';
@@ -1343,7 +1343,7 @@ export class World {
       ctx.fillRect(bx, 84, 2, 1);
     }
 
-    // Classic British green & black wheelie bins on Bateson Road pavements (kept clear of Leroy's front door)
+    // Classic British green & black wheelie bins on Baitman Street pavements (kept clear of Leroy's front door)
     const bins = [-622, -456, -257, -127];
     for (const bx of bins) {
       ctx.fillStyle = 'rgba(8, 12, 18, 0.42)';
@@ -1361,7 +1361,7 @@ export class World {
 
   drawNPCs(ctx) {
     for (const n of this.npcs) {
-      if (n.role === 0 || n.hidden) continue; // Craig works indoors; Leroy moves to his Bateson house after Mission 1
+      if (n.role === 0 || n.hidden) continue; // Craig works indoors; Leroy moves to his Baitman house after Mission 1
       if (n.role === 1 && this.t.leroyStanding) {
         ctx.save();
         ctx.fillStyle = 'rgba(10, 14, 20, 0.48)';
@@ -1953,7 +1953,7 @@ export class World {
 
   // Dedicated 3/4 top-down RPG walking sprite for all 4 building interiors (silky 8-frame loop, zero jitter!)
   drawRiderIndoors(ctx, x, y, heading, stride, walking, scale = 1) {
-    const sheet = this.styledIndoorWalk || this.t.riderIndoorWalk;
+    let sheet = this.styledIndoorWalk || this.t.riderIndoorWalk;
     if (!sheet) {
       this.drawRiderOnFoot(ctx, x, y, heading, stride, walking);
       return;
@@ -1971,9 +1971,11 @@ export class World {
       row = sinA >= 0 ? 0 : 1;
     }
 
-    const frames = 8;
+    const side = row >= 2 && (this.styledSide || this.t.riderSide);
+    if (side) { sheet = side; row -= 2; }
+    const frames = side ? 24 : 8;
     const cell = 48;
-    const frame = walking ? Math.floor(stride * 0.24) % frames : 0;
+    const frame = walking ? Math.floor(stride * (side ? 0.72 : 0.24)) % frames : side ? 6 : 0;
     // Scale cleanly per room zoom (1.0x One Plop/Lock-Up, 1.18x Cluck Off, 1.28x Leroy's House)
     const drawSize = Math.round(42 * scale);
     const footOffset = Math.round(37 * scale);

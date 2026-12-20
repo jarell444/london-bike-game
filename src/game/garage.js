@@ -1,6 +1,6 @@
-// Enterable Bateson Lock-Up Garage (Safe House) — Wardrobe Outfits & E-Bike Showroom
+// Enterable Baitman Lock-Up Garage (Safe House) — Wardrobe Outfits & E-Bike Showroom
 
-// Door coordinates outside the Bateson Cul-de-Sac Lock-Up Garage (aligned with exterior side door & shutter)
+// Door coordinates outside the Baitman Cul-de-Sac Lock-Up Garage (aligned with exterior side door & shutter)
 export const LOCKUP_DOOR_OUTSIDE = { x: -84, y: 426 };
 
 export const OUTFIT_CATALOG = [
@@ -26,10 +26,10 @@ export const OUTFIT_CATALOG = [
   },
   {
     id: 'bateson_green',
-    name: 'Bateson Forest Green',
+    name: 'Baitman Forest Green',
     price: 200,
     swatch: '#2e7d47',
-    desc: 'Deep British racing-green tracksuit that blends straight into Bateson Park.',
+    desc: 'Deep British racing-green tracksuit that blends straight into Baitman Park.',
     hue: 142,
     satMul: 0.78,
     valMul: 0.84,
@@ -69,7 +69,7 @@ export const BIKE_CATALOG = [
   },
   {
     id: 'scrambler',
-    name: 'Bateson Street-Scrambler',
+    name: 'Baitman Street-Scrambler',
     price: 650,
     badge: 'TIER 2',
     swatch: '#f5a623',
@@ -162,6 +162,7 @@ export function buildStyledRiderSprites(textures, outfitId, bikeModelId) {
     riderBike: recolourImage(textures.riderBike, true),
     riderWalk: recolourImage(textures.riderWalk, false),
     riderIndoorWalk: recolourImage(textures.riderIndoorWalk, false),
+    riderSide: recolourImage(textures.riderSide, false),
   };
 }
 
@@ -252,7 +253,7 @@ export class LockupInterior {
       return { id: 'bikes', verb: 'OPEN', sub: 'BIKE BAY', key: 'E', label: 'OPEN BIKE BAY · SWAP / BUY' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
-      return { id: 'exit', verb: 'EXIT', sub: 'BATESON', key: 'E', label: 'EXIT TO BATESON CUL-DE-SAC' };
+      return { id: 'exit', verb: 'EXIT', sub: 'BAITMAN', key: 'E', label: 'EXIT TO BAITMAN CUL-DE-SAC' };
     }
     return null;
   }

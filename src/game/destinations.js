@@ -1,7 +1,7 @@
 import { BARRENWELL } from './barrenwell.js';
 // Rank eligible stops from the job giver so the odds scale with each district.
 export function pickDestinations(origin, spots, count = 1, random = Math.random) {
-  const distance = spot => Math.hypot(spot.x - origin.x, spot.y - origin.y);
+  const distance = spot => streetDistance(origin,spot);
   const pool = [...spots].sort((a, b) => distance(a) - distance(b));
   const selected = [];
   while (selected.length < count && pool.length) {
@@ -10,11 +10,11 @@ export function pickDestinations(origin, spots, count = 1, random = Math.random)
     let start = 0;
     let size = pool.length;
     if (pool.length >= 3) {
-      // Nearest 15%, middle 30%, farthest 55%. Uniform within each band.
-      start = roll < 0.15 ? 0 : roll < 0.45 ? third : pool.length - third;
-      size = roll >= 0.15 && roll < 0.45 ? pool.length - 2 * third : third;
+      // Nearest 5%, middle 20%, farthest 75%. Uniform within each band.
+      start = roll < 0.05 ? 0 : roll < 0.25 ? third : pool.length - third;
+      size = roll >= 0.05 && roll < 0.25 ? pool.length - 2 * third : third;
     } else if (pool.length === 2) {
-      start = roll < 0.3 ? 0 : 1;
+      start = roll < 0.05 ? 0 : 1;
       size = 1;
     }
     const index = start + Math.floor(random() * size);
@@ -47,5 +47,24 @@ export function routeSeconds(origin, stops) {
     distance += streetDistance(origin,stop);
     origin = stop;
   }
-  return Math.ceil(distance / 73) + 5 * stops.length;
+  return Math.ceil(distance / 85) + 4 * stops.length;
+}
+
+// Keep the last few jobs local to each giver. The third job guarantees a
+// northern stop if the previous two stayed south of the railway.
+export function jobStops(manager,origin,spots,count=1,random=Math.random) {
+  const recent=manager.recentStops || [];
+  const key=s=>s.id || s.name;
+  const pool=spots.filter(s=>!recent.includes(key(s)));
+  const north=pool.filter(s=>s.north);
+  const same=s=>Math.abs(s.y-origin.y)<9 && (s.x<66)===(origin.x<66);
+  const local=pool.filter(same);
+  const remote=pool.filter(s=>!same(s));
+  const first=manager.southernRun>=2 && north.length ? north :
+    local.length && random()<.03 ? local : remote;
+  const result=pickDestinations(origin,first,1,random);
+  if(count>1) result.push(...pickDestinations(origin,remote.filter(s=>!result.includes(s)),count-1,random));
+  manager.recentStops=[...recent,...result.map(key)].slice(-4);
+  manager.southernRun=result.some(s=>s.north)?0:(manager.southernRun||0)+1;
+  return result;
 }

@@ -117,7 +117,7 @@ export class MinimapRenderer {
       ctx.fillRect(sx(br.x + br.w - 1), sy(550), Math.max(1.5, 5 * scale), 174 * scale);
     }
 
-    // Subtle High St / Bateson Rd & South Embankment centre dashes
+    // Subtle High St / Baitman Street & South Embankment centre dashes
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
@@ -129,7 +129,7 @@ export class MinimapRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Bateson Park greenery + Yorkstone cross paths
+    // Baitman Park greenery + Yorkstone cross paths
     ctx.fillStyle = '#23533a';
     ctx.fillRect(sx(-596), sy(208), 252 * scale, 188 * scale);
     ctx.strokeStyle = '#488864';
@@ -139,7 +139,7 @@ export class MinimapRenderer {
     ctx.fillRect(sx(-480), sy(208), 20 * scale, 188 * scale);
     ctx.fillRect(sx(-596), sy(292), 252 * scale, 20 * scale);
 
-    // 3D Brick divider walls (Bateson Cul-de-Sac & South Wharf Petrol/Car Park)
+    // 3D Brick divider walls (Baitman Cul-de-Sac & South Wharf Petrol/Car Park)
     ctx.fillStyle = '#8b5a42';
     ctx.fillRect(sx(-7), sy(322), Math.max(2, 14 * scale), 172 * scale);
     ctx.fillRect(sx(374), sy(956), Math.max(2, 10 * scale), 256 * scale);

@@ -4,14 +4,14 @@ import { pickDestinations, routeSeconds } from '../src/game/destinations.js';
 import { DeliveryManager, DELIVERY_SPOTS, CUSTOMER_LINES, customerMood } from '../src/game/cluckoff.js';
 import { LeroyHustleManager, LEROY_DOOR_OUTSIDE } from '../src/game/leroy.js';
 
-test('distance bands use 15/30/55 odds independent of list order', () => {
+test('distance bands use 5/20/75 odds independent of list order', () => {
   const spots = [6, 1, 3, 5, 2, 4].map(x => ({ x, y: 0 }));
   const counts = [0, 0, 0];
   for (let i = 0; i < 100; i++) {
     const [spot] = pickDestinations({ x: 0, y: 0 }, spots, 1, () => (i + 0.5) / 100);
     counts[Math.floor((spot.x - 1) / 2)]++;
   }
-  assert.deepEqual(counts, [15, 30, 55]);
+  assert.deepEqual(counts, [5, 20, 75]);
   assert.equal(spots.length, 6);
 });
 
@@ -35,7 +35,7 @@ test('Leroy gives distinct stops and allows either collection order', () => {
     if (!stops) continue;
     assert.notEqual(stops[0].id, stops[1].id);
     if (job.stashes) {
-      assert.ok(job.timeLimit >= 42);
+      assert.ok(job.timeLimit >= 36);
       for (const route of [stops, [...stops].reverse()]) {
         assert.ok(job.timeLeft >= routeSeconds(LEROY_DOOR_OUTSIDE, route));
       }
@@ -45,9 +45,9 @@ test('Leroy gives distinct stops and allows either collection order', () => {
 
 test('delivery deadlines reflect the street routes and exclude the lock-up gap', () => {
   assert.deepEqual(Object.fromEntries(DELIVERY_SPOTS.filter(s=>!s.north).map(s => [s.id, s.seconds])), {
-    pub: 8, books: 9, barbers: 9, launderette: 11, cafe: 12,
-    bateson_4: 10, bateson_12: 11, bateson_20: 12, bateson_44: 15, bateson_62: 18,
-    moorfields_a: 25, moorfields_b: 23, moorfields_c: 30, slopsburys: 27,
+    pub: 7, books: 7, barbers: 7, launderette: 9, cafe: 10,
+    bateson_4: 8, bateson_12: 9, bateson_20: 10, bateson_44: 12, bateson_62: 15,
+    moorfields_a: 21, moorfields_b: 19, moorfields_c: 25, slopsburys: 22,
   });
 });
 

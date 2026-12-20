@@ -26,7 +26,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
   const people=['Leroy','Craig'];
   const art=k=>assets['nk'+k];
   const img=(k,size=30)=>`<img alt="" width="${size}" src="${art(k)}">`;
-  modal.style.backgroundImage='url('+art('frame')+')';
+  by('nk-body').style.backgroundImage='url('+art('frame')+')';
   hud.innerHTML=img('key3',27)+'<b hidden></b>';
   by('nk-photo').src=art('face0');
   by('btn-answer-phone').innerHTML=img('key0',24)+' ANSWER';
@@ -42,11 +42,12 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
     modal.classList.add('leaving');
     // Keep gameplay paused until the phone has cleared the screen.
     setTimeout(()=>{
+      marker.after(hud);
       modal.close();
       modal.classList.remove('leaving');
       reset();
       if (then===map) map();
-    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:190);
+    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:265);
   }
   modal.oncancel=e=>{e.preventDefault();close();};
   modal.onclose=reset;
@@ -79,7 +80,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
         const list=nkChats.filter(([who],i)=>who===id&&data.chats[i]);
         if(!list.length)return;
         const unread=nkChats.some(([who],i)=>who===id&&data.chats[i]===1);
-        row(img('face'+id)+name+(unread?' •':'')+(page==='Contacts'?'<br>'+(id?'Cluck Off · High Street':'Mews Backstreet'):''),()=>show(name));
+        row(img('face'+id)+name+(unread?' •':'')+(page==='Contacts'?'<br>'+(id?'Cluck Off · High Street':'28 Baitman Street'):''),()=>show(name));
       });
       if(!data.chats.some(Boolean))row('No messages yet');
     } else if(people.includes(page)){
@@ -95,7 +96,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
       return;
     } else if(page==='Jobs'){
       row(save.mission1Done?'Cluck Off · High Street<br>Food deliveries':'First Shift · Follow your objective');
-      if(save.mission2Done)row('Leroy · Mews Backstreet<br>Local drops');
+      if(save.mission2Done)row('Leroy · 28 Baitman Street<br>Local drops');
       else if(save.leroyCalled)row('Green Run · Visit Leroy');
       if(save.mapIntro)row('Check mission pins on the map.');
       row('Open map',()=>{close(map);});
@@ -118,17 +119,12 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
   }
   function open(dest){
     if(!canOpen())return;
-    reset();time=0;alert.hidden=true;modal.showModal();show(dest);
+    reset();time=0;alert.hidden=true;modal.append(hud);modal.showModal();show(dest);
   }
-  // Modal dialogs make the background HUD inert. Mirror its button inside
-  // the top layer so the same thumb position closes any app.
-  const toggle=document.createElement('button');
-  toggle.id='nk-toggle';
-  toggle.setAttribute('aria-label','Put phone away');
-  toggle.innerHTML=img('key3',34);
-  modal.append(toggle);
-  toggle.onclick=()=>close();
-  hud.onclick=()=>open();
+  // Keep one live button in the modal top layer while the handset slides.
+  const marker=document.createComment('phone button');
+  hud.before(marker);
+  hud.onclick=()=>modal.open ? close() : open();
   alert.onclick=()=>open(people[nkChats[pending][0]]);
   by('nk-home').onclick=()=>show();
   by('nk-exit').onclick=()=>close();

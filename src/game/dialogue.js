@@ -83,7 +83,7 @@ export const LEROY_SELL_SCRIPT = [
     tag: 'MEWS BACKSTREET',
     accent: '#4de0b8',
     pitch: 185,
-    text: "Oh, and I've got a shitty lock-up garage over in Bateson you can use while you're getting back on your feet — just down in the cul-de-sac corner past the park.",
+    text: "Oh, and I've got a shitty lock-up garage over in Baitman you can use while you're getting back on your feet — just down in the cul-de-sac corner past the park.",
   },
 ];
 
@@ -93,7 +93,7 @@ export const LEROY_HOUSE_CALL_SCRIPT = [
     tag: 'INCOMING CALL',
     accent: '#c084fc',
     pitch: 185,
-    text: "Yo, it's Leroy. Saw you checking out that lock-up — not bad for a freebie, eh? I'm just round the corner at my gaff on Bateson Road, dark front door by the roadworks.",
+    text: "Yo, it's Leroy. Saw you checking out that lock-up — not bad for a freebie, eh? I'm just round the corner at my gaff on Baitman Street, dark front door by the roadworks.",
   },
   {
     speaker: 'LEROY',
@@ -117,7 +117,7 @@ export const LEROY_M2_BRIEF_SCRIPT = [
     tag: "LEROY'S HOUSE",
     accent: '#c084fc',
     pitch: 185,
-    text: "Got two bags of green that need dropping off. First punter's waiting inside Bateson Park by the fountain — second one's tucked in the cut-through alley across from Cluck Off.",
+    text: "Got two bags of green that need dropping off. First punter's waiting inside Baitman Park by the fountain — second one's tucked in the cut-through alley across from Cluck Off.",
   },
   {
     speaker: 'YOU',
@@ -138,7 +138,7 @@ export const LEROY_M2_BRIEF_SCRIPT = [
 export const M2_PARK_DROP_SCRIPT = [
   {
     speaker: 'PARK BUYER',
-    tag: 'BATESON PARK',
+    tag: 'BAITMAN PARK',
     accent: '#4de0b8',
     pitch: 215,
     text: "Safe, Leroy's lad? Been freezing my nuts off by this fountain. Here's two-fifty, all there.",

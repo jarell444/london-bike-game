@@ -20,6 +20,7 @@ const TEXTURE_FILES = [
   'parkedBike.png',
   'riderWalk.png',
   'riderIndoorWalk.png',
+  'riderSide.png',
   'cast.png',
   'front.png',
   'shopPub.png',

@@ -1,7 +1,7 @@
 import { chooseLook, paintCivilian, drawCivilian } from './civilians.js';
-import { pickDestinations, routeSeconds, northernStops } from './destinations.js';
+import { jobStops, routeSeconds, northernStops } from './destinations.js';
 
-// Enterable Leroy's House Interior (No. 28 Bateson Rd), Mission 2 ("Green Run") & Repeatable Side Hustles
+// Enterable Leroy's House Interior (No. 28 Baitman Street), Mission 2 ("Green Run") & Repeatable Side Hustles
 
 export const LEROY_DOOR_OUTSIDE = { x: -397, y: 74 };
 
@@ -108,7 +108,7 @@ export class LeroyInterior {
       return { id: 'desk', verb: 'TALK', sub: 'LEROY', label: 'TALK TO LEROY' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
-      return { id: 'exit', verb: 'EXIT', sub: 'BATESON RD', label: 'EXIT TO BATESON RD' };
+      return { id: 'exit', verb: 'EXIT', sub: 'BAITMAN STREET', label: 'EXIT TO BAITMAN STREET' };
     }
     return null;
   }
@@ -278,7 +278,7 @@ export class GreenRunMission {
     this.drops = [
       {
         id: 'park',
-        name: 'Bateson Park',
+        name: 'Baitman Park',
         x: -440,
         y: 268,
         cash: 250,
@@ -336,7 +336,7 @@ export class GreenRunMission {
   getObjectiveText() {
     if (this.status === 'active_drops') {
       const rem = this.getRemainingDrops();
-      if (rem.length === 2) return 'Drop bags: Bateson Park & Cluck Off Alley (0/2)';
+      if (rem.length === 2) return 'Drop bags: Baitman Park & Cluck Off Alley (0/2)';
       if (rem.length === 1) return `Drop last bag: ${rem[0].name} (1/2)`;
     }
     if (this.status === 'return_cash') {
@@ -426,16 +426,16 @@ export class GreenRunMission {
 
 // === Repeatable Leroy Random Side Hustles (Post-Mission 2) ===
 
-const HUSTLE_DROP_SPOTS = [
+export const HUSTLE_DROP_SPOTS = [
   ...northernStops,
-  { id: 'park_fountain', name: 'Bateson Park Fountain', x: -440, y: 268, heading: Math.PI * 0.72 },
-  { id: 'park_south', name: 'Bateson Park South', x: -512, y: 344, heading: -Math.PI * 0.3 },
+  { id: 'park_fountain', name: 'Baitman Park Fountain', x: -440, y: 268, heading: Math.PI * 0.72 },
+  { id: 'park_south', name: 'Baitman Park South', x: -512, y: 344, heading: -Math.PI * 0.3 },
   { id: 'cut_alley', name: 'Station Cut-Through', x: 380, y: 274, heading: -Math.PI / 2 },
-  { id: 'north_spur', name: 'Bateson North Spur', x: -518, y: -24, heading: Math.PI / 2 },
+  { id: 'north_spur', name: 'Baitman North Spur', x: -562, y: -24, heading: Math.PI / 2 },
   { id: 'west_lane', name: 'West Lane Corner', x: 112, y: 278, heading: Math.PI },
-  { id: 'east_lane', name: 'East Lane', x: 644, y: 282, heading: 0 },
+  { id: 'east_lane', name: 'East Lane', x: 646, y: 204, heading: 0 },
   { id: 'mews_east', name: 'Mews East Corner', x: 562, y: 448, heading: -Math.PI / 2 },
-  { id: 'culdesac', name: 'Bateson Cul-de-Sac', x: -56, y: 452, heading: Math.PI },
+  { id: 'culdesac', name: 'Baitman Cul-de-Sac', x: -17, y: 452, heading: Math.PI },
   // South Expansion — Car Park, Petrol Forecourt, Kebab Van & Moorfields Estate!
   { id: 'wharf_carpark', name: 'South Wharf Car Park', x: 512, y: 1126, heading: Math.PI },
   { id: 'bossman_kiosk', name: 'Bossman Fuels Forecourt', x: 247, y: 956, heading: Math.PI / 2 },
@@ -444,32 +444,36 @@ const HUSTLE_DROP_SPOTS = [
   { id: 'slopsburys', name: 'Outside Slopsburys', x: -185, y: 1278, heading: Math.PI / 2 },
 ];
 
-const SNATCH_PATROLS = [
-  { name: 'Sodden Green High St', y: 78, minX: 430, maxX: 675, vertical: false },
-  { name: 'Bateson Road West', y: 78, minX: -820, maxX: -480, vertical: false },
+export const SNATCH_PATROLS = [
+  { name:'Old Market Road', y:-390,minX:95,maxX:505,north:true },
+  { name:'Ditton Estate', y:-944,minX:-765,maxX:-275,north:true },
+  { name:'Loading Yard', y:-926,minX:24,maxX:580,north:true },
+  { name:'Grey Hill Road', y:-570,minX:-275,maxX:395,north:true },
+  { name: 'Sodden Green High St', y: 78, minX: 430, maxX: 642, vertical: false },
+  { name: 'Baitman Street West', y: 78, minX: -820, maxX: -570, vertical: false },
   { name: 'Mews Backstreet', y: 450, minX: 155, maxX: 595, vertical: false },
-  { name: 'Bateson Park South Rd', y: 404, minX: -610, maxX: -345, vertical: false },
+  { name: 'Baitman Park South Rd', y: 404, minX: -600, maxX: -345, vertical: false },
   // South Expansion patrols along South Embankment, Riverside Way & Moorfields South Ring
   { name: 'South Embankment', y: 826, minX: -780, maxX: -40, vertical: false },
   { name: 'Riverside Way', y: 826, minX: 140, maxX: 610, vertical: false },
   { name: 'Moorfields South Ring', y: 1310, minX: -760, maxX: -60, vertical: false },
-];
+].map(s=>({...s,x:(s.minX+s.maxX)/2}));
 
-const STASH_SPOTS = [
+export const STASH_SPOTS = [
   ...northernStops,
   { id: 'st_alley', name: 'Cut-Through Alley', x: 380, y: 298 },
-  { id: 'st_spur', name: 'North Spur Barrier', x: -518, y: -56 },
-  { id: 'st_park_nw', name: 'Bateson Park Bench', x: -548, y: 252 },
-  { id: 'st_park_se', name: 'Bateson Park Oak', x: -392, y: 346 },
-  { id: 'st_mews_w', name: 'Mews West Corner', x: 146, y: 452 },
-  { id: 'st_east_s', name: 'East Lane South', x: 694, y: 472 },
+  { id: 'st_spur', name: 'North Spur Pavement', x: -562, y: -64 },
+  { id: 'st_park_nw', name: 'Baitman Park Bench', x: -548, y: 252 },
+  { id: 'st_park_se', name: 'Baitman Park Oak', x: -392, y: 346 },
+  { id: 'st_mews_w', name: 'Mews West Corner', x: 146, y: 445 },
+  { id: 'st_east_s', name: 'East Lane South', x: 640, y: 447 },
   { id: 'st_station', name: 'Behind Station Sign', x: 256, y: 76 },
-  { id: 'st_bateson_e', name: 'Bateson Park East', x: -244, y: 302 },
+  { id: 'st_bateson_e', name: 'Baitman Park East', x: -244, y: 302 },
   // South Expansion hidden envelopes
   { id: 'st_estate_mid', name: 'Moorfields Courtyard', x: -410, y: 1068 },
   { id: 'st_wharf_wall', name: 'South Wharf Car Park', x: 398, y: 1158 },
   { id: 'st_bossman', name: 'Bossman Fuels Totem', x: 332, y: 1256 },
-  { id: 'st_west_ring', name: 'Western Ring Riverbank', x: -840, y: 744 },
+  { id: 'st_west_ring', name: 'Western Ring Riverbank', x: -828, y: 830 },
 ];
 
 const SNATCH_SHOUTS = [
@@ -508,7 +512,7 @@ export class LeroyHustleManager {
     this.lastType = chosen;
 
     if (chosen === 'bag_run') {
-      const spots = pickDestinations(LEROY_DOOR_OUTSIDE, HUSTLE_DROP_SPOTS, 2);
+      const spots = jobStops(this,LEROY_DOOR_OUTSIDE, HUSTLE_DROP_SPOTS, 2);
       const firstLook = chooseLook(spots[0], this.residents);
       const basePay = 165 + Math.floor(Math.random() * 55) + spots.filter(s=>s.north).length*25;
       this.active = {
@@ -534,7 +538,7 @@ export class LeroyHustleManager {
     }
 
     if (chosen === 'phone_snatch') {
-      const patrol = SNATCH_PATROLS[Math.floor(Math.random() * SNATCH_PATROLS.length)];
+      const [patrol] = jobStops(this,LEROY_DOOR_OUTSIDE,SNATCH_PATROLS);
       const pay = 225 + Math.floor(Math.random() * 76); // £225–£300
       const startX = (patrol.minX + patrol.maxX) * 0.5;
       this.active = {
@@ -572,9 +576,9 @@ export class LeroyHustleManager {
     }
 
     // stash_sweep
-    const picks = pickDestinations(LEROY_DOOR_OUTSIDE, STASH_SPOTS, 2);
+    const picks = jobStops(this,LEROY_DOOR_OUTSIDE, STASH_SPOTS, 2);
     // Either envelope can be collected first. The return trip is untimed.
-    const timeLimit = Math.max(42, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
+    const timeLimit = Math.max(36, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
       routeSeconds(LEROY_DOOR_OUTSIDE, [...picks].reverse()));
     const pay = 185 + Math.floor(Math.random() * 76) + picks.filter(s=>s.north).length*25;
     this.active = {
@@ -604,7 +608,7 @@ export class LeroyHustleManager {
     let subtitle = '';
 
     if (job.type === 'bag_run') {
-      bonus = job.elapsed < 26 ? 40 : job.elapsed < 40 ? 20 : 0;
+      bonus = job.elapsed < 22 ? 40 : job.elapsed < 34 ? 20 : 0;
       total = job.basePay + bonus;
       subtitle = bonus > 0 ? `+£${total} (+£${bonus} FAST RUN)` : `+£${total} · BAG RUN`;
     } else if (job.type === 'phone_snatch') {

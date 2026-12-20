@@ -21,7 +21,7 @@
       <button id="skip-train" class="hud-btn">SKIP ›</button>
     </section>
     <div id="title-screen" class="overlay">
-      <div class="title-scrim"></div><small id="version">v2.0-beta.23</small>
+      <div class="title-scrim"></div><small id="version">v2.0-beta.24</small>
       <div class="title-content">
         <div class="title-logo" aria-label="Sodden Green London">
           <span class="title-word">SODDEN</span>
@@ -134,7 +134,7 @@
           <input type="file" accept=".json" id="save-file" hidden>
         </div>
         <div id="backup-status" role="status" hidden></div>
-        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.23</div><button id="update-check" class="toggle-btn">CHECK</button></div>
+        <div class="setting-row"><div class="setting-title">Game updates · v2.0-beta.24</div><button id="update-check" class="toggle-btn">CHECK</button></div>
         <div id="update-result" role="status" hidden></div>
         <div class="setting-row"><div><div class="setting-title">Check on startup</div><div class="setting-desc">Notify me when a newer build is available</div></div><button id="auto-check" class="toggle-btn">OFF</button></div>
         <div class="modal-footer">
@@ -178,15 +178,17 @@
       <button id="nk-alert" hidden></button>
     </header>
     <dialog id="nokoff" aria-label="NOKOFF phone">
+      <div id="nk-body">
       <section id="nk-view"></section>
       <nav><button id="nk-back">‹</button><button id="nk-home">Home</button><button id="nk-exit">Close</button></nav>
+      </div>
     </dialog>
 
     <!-- Tap-to-Expand Full Map Overlay -->
     <div id="fullmap-modal" class="fullmap-modal" hidden>
-      <div class="fullmap-card" role="dialog" aria-label="Sodden Green and Bateson Map">
+      <div class="fullmap-card" role="dialog" aria-label="Sodden Green and Baitman Map">
         <div class="fullmap-head">
-          <span>SODDEN GREEN &amp; BATESON · MAP</span>
+          <span>SODDEN GREEN &amp; BAITMAN · MAP</span>
           <span class="fullmap-close-hint">TAP PIN FOR INFO · TAP ELSEWHERE TO CLOSE</span>
         </div>
         <div class="fullmap-body">
@@ -238,7 +240,7 @@
     <!-- Live Cluck Off Hot-Food Delivery Timer -->
     <div id="delivery-hud" class="delivery-hud" hidden>
       <div class="chase-head">
-        <span id="delivery-dest" class="delivery-dest">DELIVER TO NO. 20 BATESON RD</span>
+        <span id="delivery-dest" class="delivery-dest">DELIVER TO NO. 20 BAITMAN STREET</span>
         <span id="delivery-time" class="delivery-time">0:32</span>
       </div>
       <div class="chase-track"><div id="delivery-fill" class="delivery-fill"></div></div>
@@ -254,7 +256,7 @@
       <div class="mb-sub" id="mission-banner-sub">+£300 · LOCK-UP UNLOCKED</div>
     </div>
 
-    <!-- Shared One Plop / Bateson Lock-Up Modal -->
+    <!-- Shared One Plop / Baitman Lock-Up Modal -->
     <div id="shop-modal" class="modal-backdrop" hidden>
       <div class="modal-card shop-card" role="dialog" aria-label="Shop & Garage">
         <div class="modal-head">

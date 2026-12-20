@@ -7,13 +7,13 @@ export const EAST_TERRACES = [
 
 export const FUEL_CANOPY_Y = 990;
 const baseRoads = [
-  { x: -936, y: 92, w: 1672, h: 104 },   // Bateson Rd (extended west) + Sodden Green High St
+  { x: -936, y: 92, w: 1672, h: 104 },   // Baitman Street (extended west) + Sodden Green High St
   { x: -936, y: 92, w: 92, h: 1312, tint: [-936,196,92,1208] },    // Western Ring Road + West Link Bridge
-  { x: -560, y: -78, w: 84, h: 170, paint: [-560,-88,84,180] },    // Bateson North WIP Spur
-  { x: -692, y: 196, w: 84, h: 284 },    // Bateson Park West Rd
-  { x: -332, y: 196, w: 84, h: 284 },    // Bateson Park East Rd
-  { x: -692, y: 408, w: 444, h: 72 },    // Bateson Park South Rd
-  { x: -248, y: 424, w: 230, h: 56 },    // Bateson Cul-de-Sac
+  { x: -560, y: -78, w: 84, h: 170, paint: [-560,-88,84,180] },    // Baitman North WIP Spur
+  { x: -692, y: 196, w: 84, h: 284 },    // Baitman Park West Rd
+  { x: -332, y: 196, w: 84, h: 284 },    // Baitman Park East Rd
+  { x: -692, y: 408, w: 444, h: 72 },    // Baitman Park South Rd
+  { x: -248, y: 424, w: 230, h: 56 },    // Baitman Cul-de-Sac
   { x: 24, y: 92, w: 84, h: 1312, tint: [24,196,84,1208] },      // West Lane + West Bridge + Estate Spine Rd
   { x: 652, y: 92, w: 84, h: 1312, tint: [652,196,84,1208] },     // East Lane + East Bridge + East Wharf Rd
   { x: 24, y: 368, w: 712, h: 76 },      // Mews Backstreet
@@ -71,11 +71,11 @@ function baseZone(x, y) {
   }
   // Western Ring Road north of river
   if (x < -836) return 'WESTERN RING RD';
-  // Bateson (west of Sodden Green West Lane)
+  // Baitman (west of Sodden Green West Lane)
   if (x < 18) {
-    if (x >= -598 && x <= -342 && y >= 206 && y <= 398) return 'BATESON PARK';
-    if (x >= -246 && x <= -12 && y >= 412) return 'BATESON · LOCK-UP';
-    return 'BATESON';
+    if (x >= -598 && x <= -342 && y >= 206 && y <= 398) return 'BAITMAN PARK';
+    if (x >= -246 && x <= -12 && y >= 412) return 'BAITMAN · LOCK-UP';
+    return 'BAITMAN';
   }
   // Sodden Green
   if (y < 196 && x > 60 && x < 680) {
@@ -91,8 +91,8 @@ function baseZone(x, y) {
 }
 
 const baseLabels = [
-  ['BATESON RD', -350, 144, 'rgba(245, 236, 215, 0.78)'],
-  ['BATESON PARK', -470, 262, 'rgba(245, 236, 215, 0.78)'],
+  ['BAITMAN STREET', -350, 144, 'rgba(245, 236, 215, 0.78)'],
+  ['BAITMAN PARK', -470, 262, 'rgba(245, 236, 215, 0.78)'],
   ['SODDEN GREEN', 468, 144, 'rgba(245, 236, 215, 0.78)'],
   ['MEWS ST', 524, 406, 'rgba(245, 236, 215, 0.78)'],
   ['RIVER SCAM', -380, 636, 'rgba(125, 211, 252, 0.88)'],
@@ -110,7 +110,7 @@ export function inRect(r,x,y) {
 }
 
 const baseDistrict = {
-  name:'Sodden Green & Bateson', bounds:{minX:-964,maxX:876,minY:-88,maxY:1432},
+  name:'Sodden Green & Baitman', bounds:{minX:-964,maxX:876,minY:-88,maxY:1432},
   roads:baseRoads, footprints:baseFootprints, labels:baseLabels, zoneAt:baseZone,
   surfaces:[{x:120,y:826,w:524,h:488}], // Forecourt and car park
 };
@@ -130,7 +130,7 @@ export function createCity(extensions=[]) {
   const northClosed=!extensions.some(d=>d.connectBatesonSpur);
   if (!northClosed && !extensions.some(d=>d.connectBatesonSpur && d.bounds.minY < -120 &&
       d.roads?.some(r=>!r.path && r.y < -120 && inRect(r,-518,-78)))) {
-    throw new Error('Bateson connection needs a road through the barrier');
+    throw new Error('Baitman connection needs a road through the barrier');
   }
   const roads=districts.flatMap(d=>d.roads || []);
   const streets=roads.filter(r=>!r.path);

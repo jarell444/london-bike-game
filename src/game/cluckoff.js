@@ -1,5 +1,5 @@
 import { chooseLook, paintCivilian } from './civilians.js';
-import { pickDestinations, northernStops, streetDistance } from './destinations.js';
+import { jobStops, northernStops, streetDistance } from './destinations.js';
 
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
 
@@ -13,21 +13,21 @@ export const DELIVERY_SPOTS = [
   { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 546, y: 74, doorX: 546, doorY: 62 },
   { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 589, y: 74, doorX: 589, doorY: 62 },
   // Sodden Green Mews Backstreet
-  { id: 'barbers', seconds: 9, name: 'Sodden Barbers · Mews', x: 154, y: 358, doorX: 154, doorY: 347 },
-  { id: 'launderette', seconds: 11, name: 'Coin Launderette · Mews', x: 472, y: 358, doorX: 472, doorY: 347 },
-  { id: 'cafe', seconds: 12, name: 'Sodden Cafe · Mews', x: 614, y: 358, doorX: 614, doorY: 347 },
-  // Bateson Road Semi-Detached Houses (including Western extension)
-  { id: 'bateson_4', seconds: 10, name: 'No. 4 Bateson Road', x: -4, y: 74, doorX: -4, doorY: 62 },
-  { id: 'bateson_12', seconds: 11, name: 'No. 12 Bateson Road', x: -136, y: 74, doorX: -136, doorY: 62 },
-  { id: 'bateson_20', seconds: 12, name: 'No. 20 Bateson Road', x: -270, y: 74, doorX: -270, doorY: 62 },
-  { id: 'bateson_44', seconds: 15, name: 'No. 44 Bateson Road', x: -654, y: 74, doorX: -654, doorY: 62 },
-  { id: 'bateson_62', seconds: 18, name: 'No. 62 Bateson Road', x: -888, y: 74, doorX: -888, doorY: 62 },
+  { id: 'barbers', seconds: 9, name: 'Sodden Barbers · Mews', x: 154, y: 362, doorX: 154, doorY: 347 },
+  { id: 'launderette', seconds: 11, name: 'Coin Launderette · Mews', x: 472, y: 362, doorX: 472, doorY: 347 },
+  { id: 'cafe', seconds: 12, name: 'Sodden Cafe · Mews', x: 614, y: 362, doorX: 614, doorY: 347 },
+  // Baitman Street Semi-Detached Houses (including Western extension)
+  { id: 'bateson_4', seconds: 10, name: 'No. 4 Baitman Street', x: -4, y: 74, doorX: -4, doorY: 62 },
+  { id: 'bateson_12', seconds: 11, name: 'No. 12 Baitman Street', x: -136, y: 74, doorX: -136, doorY: 62 },
+  { id: 'bateson_20', seconds: 12, name: 'No. 20 Baitman Street', x: -270, y: 74, doorX: -270, doorY: 62 },
+  { id: 'bateson_44', seconds: 15, name: 'No. 44 Baitman Street', x: -654, y: 74, doorX: -654, doorY: 62 },
+  { id: 'bateson_62', seconds: 18, name: 'No. 62 Baitman Street', x: -888, y: 74, doorX: -888, doorY: 62 },
   // Moorfields Estate Council Flats & Slopsburys (visible residential/shop doors only — no car parks!)
-  { id: 'moorfields_a', seconds: 25, name: 'Moorfields Flats · Block A', x: -732, y: 1004, doorX: -732, doorY: 992 },
+  { id: 'moorfields_a', seconds: 25, name: 'Moorfields Flats · Block A', x: -718, y: 1004, doorX: -732, doorY: 992 },
   { id: 'moorfields_b', seconds: 23, name: 'Moorfields Flats · Block B', x: -282, y: 1004, doorX: -282, doorY: 992 },
   { id: 'moorfields_c', seconds: 30, name: 'Moorfields Flats · Block C', x: -732, y: 1274, doorX: -732, doorY: 1262 },
   { id: 'slopsburys', seconds: 27, name: 'Slopsburys · Moorfields', x: -185, y: 1274, doorX: -185, doorY: 1262 },
-];
+].map(s=>({...s,seconds:Math.round(s.seconds*.83)}));
 
 export class CluckOffInterior {
   constructor(textures) {
@@ -281,7 +281,7 @@ export class DeliveryManager {
 
   startRandomOrder() {
     const pool = DELIVERY_SPOTS.filter((s) => s.id !== this.lastSpotId);
-    const [spot] = pickDestinations(CLUCK_OFF_DOOR_OUTSIDE, pool);
+    const [spot] = jobStops(this,CLUCK_OFF_DOOR_OUTSIDE, pool);
     this.lastSpotId = spot.id;
 
     // Straight-line + street factor distance from Cluck Off (168, 74)

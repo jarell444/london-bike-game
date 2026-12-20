@@ -112,7 +112,7 @@ test('search splits by street then sends a foot team through Bateson Park',()=>{
   w.hasLineOfSight=()=>false;
   const p=new PoliceManager(w),b=rider(-470,144);
   p.reportCrime('test',1,false,b,{enabled:true});
-  const [a,c]=p.units;
+  const [a,c]=p.units.filter(u=>u.pursuing);
   for(let i=0;i<302;i++) p.update(1/60,b,true,true);
   assert.ok(a.assignment && c.assignment && a.assignment.point!==c.assignment.point);
   Object.assign(a,{fromNode:1,toNode:2,x:-480,y:170,angle:0,speed:50,turn:null,nextNode:null});

@@ -122,3 +122,9 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 - Happy Slapper shares the full convenience catalogue. Cluck Around sells meals and slush only. Keep jobs locked until the later story update.
 - northernStops supplies repeat deliveries. Run tests/barrenwell.test.js after moving doors, yard props or districtPeople routes. Keep the two industrial police lanes open and station officers in witness and arrest checks.
 - NOKOFF mirrors the HUD button inside the modal so tapping the same spot dismisses any app with the usual slide.
+
+### Beta 24 · Baitman and custody
+- Use Baitman, Baitman Street and Baitman Park in all player-facing text. Retain older save IDs. NOKOFF moves the original button into the modal and animates only nk-body.
+- riderSide.png contains two 24-frame rows, east then west. Keep the original north/south rows in riderIndoorWalk. Apply the wardrobe palette to both sheets.
+- jobStops tracks recent locations per giver across repeat job types. Keep all targets and patrol paths clear using tests/beta24.test.js.
+- Five regular patrols share two primary response slots. Maintain the van and backup thresholds, industrial alley coverage, £100 per star fine capped at wallet balance and four seconds of grace after station release.

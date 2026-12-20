@@ -95,8 +95,8 @@ const INNER_LOOP = [
   { x: 674, y: 387 },
 ];
 
-// Bateson Park Clockwise Residential Loop (UK left-hand lanes)
-const BATESON_LOOP = [
+// Baitman Park Clockwise Residential Loop (UK left-hand lanes)
+const BAITMAN_LOOP = [
   { x: -670, y: 118 },
   { x: -270, y: 118 },
   { x: -270, y: 460 },
@@ -127,7 +127,7 @@ const BRIDGE_LOOP = [
   { x: 674, y: 749 },
 ];
 
-// West Bridges Clockwise Loop (Bateson Rd E -> West Bridge S -> South Embankment W -> West Link Bridge N)
+// West Bridges Clockwise Loop (Baitman Street E -> West Bridge S -> South Embankment W -> West Link Bridge N)
 const WEST_BRIDGE_LOOP = [
   { x: -913, y: 118 },
   { x: 86, y: 118 },
@@ -183,7 +183,7 @@ export class TrafficManager {
     this.t = textures;
     this.outer = buildLoopMeta(OUTER_LOOP);
     this.inner = buildLoopMeta(INNER_LOOP);
-    this.bateson = buildLoopMeta(BATESON_LOOP);
+    this.bateson = buildLoopMeta(BAITMAN_LOOP);
     this.southRing = buildLoopMeta(SOUTH_RING_LOOP);
     this.southInner = buildLoopMeta(SOUTH_INNER_LOOP);
     this.bridgeLoop = buildLoopMeta(BRIDGE_LOOP);
@@ -204,7 +204,7 @@ export class TrafficManager {
       this._makeVehicle('compact', 'carCompact', this.inner, 780, 57, randomPaint()),
       this._makeVehicle('hatch', 'carHatchBlue', this.inner, 1280, 55, randomPaint()),
 
-      // Bateson residential loop
+      // Baitman residential loop
       this._makeVehicle('cab', 'carCab', this.bateson, 100, 52, null),
       this._makeVehicle('saloon', 'carSaloon', this.bateson, 640, 53, randomPaint()),
       this._makeVehicle('compact', 'carCompact', this.bateson, 1120, 51, randomPaint()),
@@ -227,7 +227,7 @@ export class TrafficManager {
       this._makeVehicle('hatch', 'carHatchBlue', this.bridgeLoop, 1120, 56, randomPaint()),
       this._makeVehicle('saloon', 'carSaloon', this.bridgeLoop, 1920, 58, randomPaint()),
 
-      // West Link Bridge & Bateson Rd commuters (connects West Link Bridge & South Embankment!)
+      // West Link Bridge & Baitman Street commuters (connects West Link Bridge & South Embankment!)
       this._makeVehicle('suv', 'carSuv', this.westBridge, 420, 55, randomPaint()),
       this._makeVehicle('compact', 'carCompact', this.westBridge, 1520, 57, randomPaint()),
       this._makeVehicle('cab', 'carCab', this.westBridge, 2640, 54, null),
@@ -237,7 +237,7 @@ export class TrafficManager {
       this._makeVehicle('hatch', 'carHatchBlue', this.spineLoop, 1840, 56, randomPaint()),
     ];
 
-    // Strolling London locals on the pavements, Moorfields Estate, South Wharf & Bateson Park
+    // Strolling London locals on the pavements, Moorfields Estate, South Wharf & Baitman Park
     this.peds = [
       ...[[-395,-396,-435,-65],[344,-395,280,552],[-628,-941,-803,-255],[310,-672,256,613],[0,-564,-213,70]].map(([x,y,min,max],i)=>({x,y,min,max,axis:"x",dir:1,speed:16+i,stride:0,startle:0})),
       { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, stride: 0, startle: 0 },
@@ -245,7 +245,7 @@ export class TrafficManager {
       { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, stride: 8, startle: 0 },
       { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, stride: 12, startle: 0 },
       { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, stride: 6, startle: 0 },
-      // Bateson street local
+      // Baitman street local
       { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, stride: 2, startle: 0 },
       // Moorfields Estate Courtyard, Flats & Slopsburys locals
       { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, stride: 5, startle: 0 },
@@ -260,7 +260,7 @@ export class TrafficManager {
       { x: 240, y: 950, min: 162, max: 325, axis: 'x', dir: 1, speed: 14, stride: 3, startle: 0 },
       { x: 568, y: 922, min: 545, max: 615, axis: 'x', dir: 1, speed: 11, stride: 2, startle: 0 },
       { x: 470, y: 1304, min: 392, max: 620, axis: 'x', dir: -1, speed: 15, stride: 10, startle: 0 },
-      // Bateson Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
+      // Baitman Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
       {
         mode: 'park',
         node: 0,
@@ -380,10 +380,31 @@ export class TrafficManager {
         }
       }
 
+      // Look along the actual exit lane, including bends, before committing.
+      const exit=sampleLoop(v.loop,v.dist+62);
+      const blocked=fleet.some(o=>o!==v && o.active!==false && o.speed<5 &&
+        Math.hypot(o.x-exit.x,o.y-exit.y)<24 && Math.cos(o.angle-exit.angle)>.8);
+      if (blocked && !v.priority) targetSpeed=0;
+      v.priority=Math.max(0,(v.priority||0)-dt);
+      if (v.waiting>2.5 && !blocked && !fleet.some(o=>o!==v && o.priority &&
+          Math.hypot(o.x-v.x,o.y-v.y)<100)) v.priority=1.4;
       const safe=yieldSpeed(v,fleet,targetSpeed);
       if (safe<targetSpeed) v.braking=true;
       targetSpeed=safe;
       v.waiting=v.braking && v.speed<3 ? (v.waiting||0)+dt : 0;
+      // Break a persistent unseen queue only where both ends are out of view.
+      if (v.waiting>7 && Math.hypot(v.x-bike.x,v.y-bike.y)>540) {
+        for(let gap=110;gap<500;gap+=55) {
+          const next=sampleLoop(v.loop,v.dist+gap);
+          if (Math.hypot(next.x-bike.x,next.y-bike.y)<540 ||
+              fleet.some(o=>o!==v && o.active!==false && Math.hypot(next.x-o.x,next.y-o.y)<90)) continue;
+          v.dist+=gap;
+          v.angle=next.angle;
+          v.waiting=0;
+          v.priority=0;
+          break;
+        }
+      }
       if (v.waiting>2 && v.hornCooldown<=0 && playerActive && Math.hypot(bike.x-v.x,bike.y-v.y)<130) {
         callbacks.onHorn?.();
         v.hornCooldown=6;
@@ -463,7 +484,7 @@ export class TrafficManager {
       }
     }
 
-    // 2. Update strolling pedestrians (street pavers + multi-waypoint Bateson Park visitors)
+    // 2. Update strolling pedestrians (street pavers + multi-waypoint Baitman Park visitors)
     for (const p of this.peds) {
       if (p.startle > 0) p.startle -= dt;
       if (p.mode === 'park') {

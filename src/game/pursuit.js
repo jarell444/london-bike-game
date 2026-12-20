@@ -48,7 +48,7 @@ export function runOfficer(world, officer, goal, dt) {
   if (!next) return;
   const dx=next.x-officer.x, dy=next.y-officer.y;
   const d=Math.hypot(dx,dy);
-  const step=Math.min(d,(officer.returning?48:67)*dt);
+  const step=Math.min(d,(officer.returning?48:74)*dt);
   officer.heading=Math.atan2(dy,dx);
   officer.stride+=step;
   officer.walking=step>0;
@@ -82,9 +82,10 @@ export function yieldSpeed(v, others, desired) {
     const occupied=Math.abs(their)<(o.length+v.width)/2+2;
     if (occupied && !o.pursuing && (ours<their-.5 ||
         (Math.abs(ours-their)<=.5 && others.indexOf(v)<others.indexOf(o)))) continue;
-    if (!occupied && !o.pursuing && (otherEta>eta+.08 ||
+    if (!occupied && v.priority && !o.pursuing && o.speed<4) continue;
+    if (!occupied && !o.priority && !o.pursuing && (otherEta>eta+.08 ||
         (Math.abs(otherEta-eta)<=.08 && others.indexOf(v)<others.indexOf(o)))) continue;
-    if (!occupied && otherEta>1.6) continue;
+    if (!occupied && !o.priority && otherEta>1.6) continue;
     limit=Math.min(limit,Math.max(0,(ours-clearance)*2.5));
   }
   return limit;

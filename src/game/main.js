@@ -511,11 +511,13 @@ async function boot() {
     riderBike: textures.riderBike,
     riderWalk: textures.riderWalk,
     riderIndoorWalk: textures.riderIndoorWalk,
+    riderSide: textures.riderSide,
   };
   function refreshRiderAppearance() {
     styledSprites = buildStyledRiderSprites(textures, saveData.activeOutfit, saveData.activeBike);
     world.styledWalk = styledSprites.riderWalk;
     world.styledIndoorWalk = styledSprites.riderIndoorWalk;
+    world.styledSide = styledSprites.riderSide;
   }
   refreshRiderAppearance();
 
@@ -798,8 +800,8 @@ async function boot() {
         touchLayer.hidden = false;
       }
       showMissionPassedBanner(payout);
-      hudObjective.textContent = 'Check out your Bateson Lock-Up (G) · or Cluck Off';
-      showToast('Bateson Lock-Up (G) unlocked! Head over to check it out, or hit Cluck Off.', 4.6);
+      hudObjective.textContent = 'Check out your Baitman Lock-Up (G) · or Cluck Off';
+      showToast('Baitman Lock-Up (G) unlocked! Head over to check it out, or hit Cluck Off.', 4.6);
     },
   });
   mission.wallet = saveData.wallet;
@@ -854,7 +856,7 @@ async function boot() {
       audio.updatePoliceSiren(false, 999, 0.016);
       showToast('Laying low · Change outfit to lose the Feds', 3.2);
     } else {
-      showToast('Welcome to your Bateson Lock-Up! Swap outfits or bikes inside.', 3.2);
+      showToast('Welcome to your Baitman Lock-Up! Swap outfits or bikes inside.', 3.2);
     }
     audio.playShopBell();
     audio.setIndoorMode(true);
@@ -874,7 +876,7 @@ async function boot() {
     input.reset();
     audio.playShopBell();
     audio.setIndoorMode(false);
-    showToast(police.heat ? 'Still wanted! Lose the Feds.' : 'Back out in Bateson Cul-de-Sac!', 2.0);
+    showToast(police.heat ? 'Still wanted! Lose the Feds.' : 'Back out in Baitman Cul-de-Sac!', 2.0);
   }
 
   function enterCluckOff() {
@@ -924,7 +926,7 @@ async function boot() {
       hudObjective.textContent = greenRun.getObjectiveText();
       await fadeScene(() => { leroyScene.hidden = true; });
       touchLayer.hidden = false;
-      showToast('Two bags picked up! Check your map for Bateson Park & Cluck Off Alley.', 3.8);
+      showToast('Two bags picked up! Check your map for Baitman Park & Cluck Off Alley.', 3.8);
     }, 'TAKE BAGS');
   }
 
@@ -950,7 +952,7 @@ async function boot() {
       showToast(rival.stage==='done' ? 'Leroy: You see that white motor again, give us a bell, yeah?' :
         'Leroy: Got another little earner if you fancy it.', 3.5);
     } else {
-      showToast("Welcome to Leroy's House — No. 28 Bateson Rd.", 2.6);
+      showToast("Welcome to Leroy's House — No. 28 Baitman Street.", 2.6);
     }
   }
 
@@ -973,11 +975,11 @@ async function boot() {
       return;
     }
     if (greenRun.status === 'active_drops') {
-      showToast('Check your radar — drop the bags in Bateson Park & Cluck Off Alley!', 3.6);
+      showToast('Check your radar — drop the bags in Baitman Park & Cluck Off Alley!', 3.6);
     } else if (hustle.active && hustle.active.stage !== 'return') {
       showToast(hustle.getObjectiveText() || 'Check your radar for Leroy’s hustle!', 3.4);
     } else {
-      showToast('Back out on Bateson Road!', 2.0);
+      showToast('Back out on Baitman Street!', 2.0);
     }
   }
 
@@ -1137,7 +1139,7 @@ async function boot() {
 
   function renderWardrobeItems() {
     syncWalletUI();
-    shopTitleEl.textContent = 'BATESON LOCK-UP · WARDROBE';
+    shopTitleEl.textContent = 'BAITMAN LOCK-UP · WARDROBE';
     shopSubEl.textContent = 'Fresh London tracksuits · Black balaclava included';
     shopItemsEl.innerHTML = '';
 
@@ -1196,7 +1198,7 @@ async function boot() {
 
   function renderBikeBayItems() {
     syncWalletUI();
-    shopTitleEl.textContent = 'BATESON LOCK-UP · BIKE BAY';
+    shopTitleEl.textContent = 'BAITMAN LOCK-UP · BIKE BAY';
     shopSubEl.textContent = 'Buy faster e-bikes & swap rides · Each bike keeps its own upgrades';
     shopItemsEl.innerHTML = '';
 
@@ -1885,9 +1887,9 @@ async function boot() {
       touchLayer.hidden = false;
       hudObjective.textContent =
         greenRun.status === 'invite_open'
-          ? "Visit Leroy's House (L) on Bateson Rd"
+          ? "Visit Leroy's House (L) on Baitman Street"
           : !saveData.visitedLockup
-            ? 'Check out your Bateson Lock-Up (G) · or Cluck Off'
+            ? 'Check out your Baitman Lock-Up (G) · or Cluck Off'
             : 'Free Ride · Leroy Hustles / Cluck Off / One Plop';
       if (rival.active) hudObjective.textContent = rival.objective;
       welcome();
@@ -1956,7 +1958,7 @@ async function boot() {
   }
 
   function isNearLockupDoor() {
-    // You can duck into Bateson Lock-Up even while wanted, as long as no cop currently has line-of-sight!
+    // You can duck into Baitman Lock-Up even while wanted, as long as no cop currently has line-of-sight!
     if (locationMode !== 'street' || mission.state === 'chase' || rival.chasing || hustle.isChasing() || police.spotted || mission.isPlayerControlLocked()) return false;
     return Math.hypot(bike.x - LOCKUP_DOOR_OUTSIDE.x, bike.y - LOCKUP_DOOR_OUTSIDE.y) < 38;
   }
@@ -2239,7 +2241,7 @@ async function boot() {
               showBanner('BAG DROPPED', `£${res.drop.cash} COLLECTED · 1 LEFT`, 2.6, { slim: true, sfx: 'delivery' });
             } else {
               showBanner('ALL DROPPED', `RETURN £${res.cashHeld} TO LEROY`, 3.0, { slim: true, sfx: 'delivery' });
-              showToast("All cash collected! Head back to Leroy's House (L) on Bateson Rd.", 3.6);
+              showToast("All cash collected! Head back to Leroy's House (L) on Baitman Street.", 3.6);
             }
             if (handlePoliceCrime('bag_drop', res.drop)) greenRun.witnessed = true;
           }
@@ -2263,7 +2265,7 @@ async function boot() {
         showBanner(res.onTime ? 'DELIVERED' : 'LATE · HALF PAY', `+£${res.total}${tipPart}${quality}`, 2.8, { slim: true, sfx: 'delivery' });
         hudObjective.textContent =
           greenRun.status === 'invite_open'
-            ? "Visit Leroy's House (L) on Bateson Rd"
+            ? "Visit Leroy's House (L) on Baitman Street"
             : greenRun.status === 'complete'
               ? 'Free Ride · Leroy Hustles / Cluck Off / One Plop'
               : 'Free Ride · Cluck Off / One Plop / Lock-Up';
@@ -2444,6 +2446,45 @@ async function boot() {
     }
   }
 
+  async function custodyRelease(fine) {
+    fading=true;
+    input.reset();
+    audio.playBusted();
+    audio.setChaseMode(false);
+    audio.updatePoliceSiren(false,999,.016);
+    const cover=document.getElementById('blackout');
+    const title=document.createElement('strong');
+    title.id='nicked';
+    title.textContent='NICKED';
+    cover.append(title);
+    cover.hidden=false;
+    cover.style.background='transparent';
+    title.animate([{opacity:0,offset:0},{opacity:0,offset:.23},{opacity:1,offset:.31},
+      {opacity:1,offset:.77},{opacity:0,offset:1}],3600);
+    await cover.animate([{background:'transparent'},{background:'#020409b0',offset:.28},
+      {background:'#020409b0',offset:.78},{background:'black'}],3600).finished;
+    cover.style.background='';
+    title.remove();
+    bike.reset(-712,-390);
+    bike.angle=0;
+    view.x=bike.x;
+    view.y=bike.y;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await cover.animate([{opacity:1},{opacity:0}],950).finished;
+    cover.hidden=true;
+    police.grace=4;
+    fading=false;
+    input.reset();
+    const note=document.createElement('div');
+    note.className='custody-note';
+    note.innerHTML='<strong>RELEASED FROM CUSTODY</strong>Barrenwell Police Station';
+    const amount=document.createElement('span');
+    amount.textContent=fine?'£'+fine+' fine paid':'Warning issued';
+    note.append(amount);
+    hud.append(note);
+    setTimeout(()=>note.remove(),3200);
+  }
+
   function policeCallbacks() {
     return {
       enabled: mission.state === 'complete',
@@ -2472,23 +2513,10 @@ async function boot() {
         hustle.cancel();
         delivery.cancel();
         deliveryHud.hidden = true;
-        bike.reset(364, 84);
-        bike.angle = Math.PI / 2;
-        view.x = bike.x;
-        view.y = bike.y;
-        audio.playBusted();
-        audio.setChaseMode(false);
-        audio.updatePoliceSiren(false, 999, 0.016);
-        shake = 7;
-        showBanner(
-          'BUSTED',
-          actualFine > 0 ? `-£${actualFine} FINE · RELEASED AT STATION` : 'WARNING ISSUED · RELEASED AT STATION',
-          3.6,
-          { slim: false, sfx: 'none' }
-        );
+        custodyRelease(actualFine);
         hudObjective.textContent =
           greenRun.status === 'invite_open'
-            ? "Visit Leroy's House (L) on Bateson Rd"
+            ? "Visit Leroy's House (L) on Baitman Street"
             : greenRun.status === 'complete'
               ? 'Free Ride · Leroy Hustles / Cluck Off / One Plop'
               : 'Free Ride · Cluck Off / One Plop / Lock-Up';
@@ -2579,11 +2607,11 @@ async function boot() {
       hudSpeed.textContent = '0';
       hudZone.textContent =
         locationMode === 'lockup'
-          ? 'BATESON LOCK-UP · SAFE HOUSE'
+          ? 'BAITMAN LOCK-UP · SAFE HOUSE'
           : locationMode === 'cluck_off'
             ? 'CLUCK OFF · TAKEAWAY'
             : locationMode === 'leroy_house'
-              ? "LEROY'S HOUSE · BATESON"
+              ? "LEROY'S HOUSE · BAITMAN"
               : `${interior.shop.name.toUpperCase()} · INTERIOR`;
       hudBoostBar.style.width = `${Math.round(bike.boostEnergy * 100)}%`;
       hudBoostBar.classList.remove('boosting');
@@ -2751,7 +2779,7 @@ async function boot() {
       return;
     }
 
-    if (!nokoff.modal.open) {
+    if (!nokoff.modal.open && !fading) {
       nokoff.tick(dt,locationMode==='street' && !replay && !police.heat && !police.report && !rival.active && !document.hidden &&
         !bannerTimer && !delivery.active && !hustle.active,
         ['snatch_target','chase','sell_to_leroy'].includes(mission.state));
@@ -2863,7 +2891,7 @@ async function boot() {
           onCrime: handlePoliceCrime,
         });
 
-        // Trigger Leroy's pop-up phone call inviting you to his Bateson House after first visiting Lock-Up
+        // Trigger Leroy's pop-up phone call inviting you to his Baitman House after first visiting Lock-Up
         const canRingLeroy =
           mission.state === 'complete' &&
           !delivery.active &&
@@ -2881,8 +2909,8 @@ async function boot() {
               if (screen === 'play' && !settingsOpen && !shopOpen && !bagOpen && !fullMapOpen) {
                 touchLayer.hidden = false;
               }
-              hudObjective.textContent = "Visit Leroy's House (L) on Bateson Rd";
-              showToast("Leroy's House (L) pinned on your radar — No. 28 Bateson Rd!", 3.8);
+              hudObjective.textContent = "Visit Leroy's House (L) on Baitman Street";
+              showToast("Leroy's House (L) pinned on your radar — No. 28 Baitman Street!", 3.8);
             },
           });
         }

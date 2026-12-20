@@ -267,7 +267,8 @@ export class CornerShopInterior {
       this.player.y,
       this.player.heading,
       this.player.stride,
-      this.player.walking
+      this.player.walking,
+      ["ashrafInterior","chickenInterior"].includes(this.shop.texture) ? 1.25 : 1
     );
 
     if (this.shop.texture==='ashrafInterior' && p.y<151) {
