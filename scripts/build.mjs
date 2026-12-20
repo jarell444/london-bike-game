@@ -52,7 +52,6 @@ const TEXTURE_FILES = [
   'cluckOffInterior.png',
   'leroyInterior.png',
   'leroyStanding.png',
-  'deliveryCustomers.png',
   'stationWall.png',
   'stationWallOpen.png',
   'glassCanopy.png',
@@ -106,7 +105,7 @@ function buildAssetMap() {
       assets[key] = toDataUri(full, 'image/png');
     }
   }
-  for (const name of ['salbo', 'pedestrians', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
+  for (const name of ['salbo', 'pedestrians', 'pedestriansExtra', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
   for (const name of ['places', 'missions']) assets[name] = toDataUri(path.join(artDir, name + '.png'), 'image/png');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
   assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");
@@ -125,6 +124,7 @@ const JS_MODULES = [
   'src/game/physics.js',
   'src/game/barrenwell.js',
   'src/game/city.js',
+  'src/game/civilians.js',
   'src/game/world.js',
   'src/game/pursuit.js',
   'src/game/traffic.js',

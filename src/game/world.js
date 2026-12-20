@@ -1,4 +1,4 @@
-import { drawBarrenwell } from './barrenwell.js';
+import { drawBarrenwell, drawStreetPosts } from './barrenwell.js';
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
 
@@ -41,7 +41,7 @@ export class World {
       { x: -980, y: -60, w: 406, h: 124, kind: 'north-west-row' },
       // Bateson North Spur outer walls & roadworks barrier
       { x: -660, y: -180, w: 86, h: 244, kind: 'spur-west' },
-      { x: -464, y: -180, w: 86, h: 244, kind: 'spur-east' },
+      { x: -464, y: -156, w: 90, h: 220, kind: 'spur-east' },
       ...(city.northClosed ? [{ x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' }] : []),
 
       ...EAST_TERRACES.map(row => ({ ...row, kind: 'east-row' })),
@@ -1445,6 +1445,8 @@ export class World {
       visible.push({ b, ox, oy, rx: b.x + ox, ry: b.y + oy, distSq });
     }
 
+    if (this.city.barrenwell) drawStreetPosts(ctx,this.t,view,this.city.barrenwell.posts);
+
     // Pass 1: Soft directional ground drop shadows
     for (const { b } of visible) {
       const sh = Math.round(b.height * 0.24);
@@ -2021,9 +2023,6 @@ export class World {
     ctx.restore();
   }
 
-  drawAnimatedNPC(ctx, x, y, heading, stride, walking, style, scale = 1) {
-    drawPerson(ctx, x, y, heading, stride, walking, style, scale);
-  }
 
   drawAtmosphere(ctx, view, dt, bike) {
     ctx.save();

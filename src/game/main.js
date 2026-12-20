@@ -1,3 +1,4 @@
+import { paintCivilian } from './civilians.js';
 import { clampCamera } from './city.js';
 import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
 import { setupGuide } from './guide.js';
@@ -2164,7 +2165,7 @@ async function boot() {
         showToast('Lose the Feds before meeting the buyer.',2.4);
         return true;
       }
-      const p = {...rival.target(),variant:1};
+      const p = {...rival.target(),variant:4};
       if (rival.stage==='drop') {
         rivalTalk([{speaker:'BUYER',tag:'BLOCK A',pitch:160,accent:'#ff9066',
           text:"You’re Leroy’s new lad? Watch yourself over by the petrol station."}],()=>{
@@ -2505,16 +2506,13 @@ async function boot() {
   }
 
   function drawFleeingBuyers() {
-    const sheet = textures.deliveryCustomers;
-    const w = sheet.width / 4;
     for (const d of fleeingBuyers) {
       const run = d.age * d.distance;
-      const stride = Math.sin(30 * d.age);
       ctx.save();
       ctx.globalAlpha = Math.min(1, (1 - d.age) * 4);
       ctx.translate(d.x + Math.cos(d.heading) * run, d.y + Math.sin(d.heading) * run);
-      ctx.rotate(d.heading + Math.PI / 2 + stride * 0.14);
-      ctx.drawImage(sheet, d.variant * w, 0, w, sheet.height, -11, -11 - Math.abs(stride) * 2, 22, 22);
+      ctx.rotate(d.heading);
+      paintCivilian(ctx, textures, d.variant, run);
       ctx.restore();
     }
   }

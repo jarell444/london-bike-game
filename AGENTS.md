@@ -86,3 +86,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 14 · Railway and lights
 - The viaduct shares one camera projection anchored at y=-190. drawPortal cuts the road or path out of the wall. spanOpacity fades only the occupied crossing based on rider distance. Keep street posts decorative and their lamp heads projected over the kerb. The Old Market Road postbox collides only at its base.
+
+### Beta 15 · Civilian animation
+- civilians.js uses two east-facing 3×2 sheets. Keep the same variant from handover through escape or doorway entry. Pass distance travelled for the walking cycle and zero at rest. Keep the route south of Dodgy Dave's clear and draw street posts before roofs.

@@ -94,8 +94,8 @@ function makeBarrenwell() {
     if(face) buildings.push({...rect(x,-266,w,76),railPier:true});
     else lights.push({x:x+w/2,y:-195,r:56,color:'255,184,85',alpha:.23});
   }
-  prop('Street10',-324,-173,32,18,true);
-  prop('Street11',-357,-174,20,14);
+  prop('Street10',-316,-108,32,18,true);
+  prop('Street11',-318,-132,20,14);
 
   // Different garden widths and gaps, with a clear rear access route.
   for(const [i,x,y] of [[0,-924,-139],[1,-810,-126],[2,-291,-133],
@@ -113,7 +113,7 @@ function makeBarrenwell() {
     lights.push({x,y:y+dir*20,r:55,color:led?'189,232,255':'255,183,74',alpha:led ? .31 : .38});
   }
   for(const x of [-808,-627,-411,-249,17,157,357,588])post(x,-674,x>0);
-  for(const x of [-740,-332,20,310,568])post(x,-1206,x>0,-1);
+  for(const x of [-740,-486,20,310,568])post(x,-1206,x>0,-1);
   for(const x of [-721,-385,128,484])post(x,-289,false,-1);
   lamp(368,-700,4);
   lamp(589,-989,5);
@@ -194,7 +194,7 @@ function drawPortal(ctx,t,mid,width) {
   }
 }
 
-function drawStreetPosts(ctx,t,view,posts) {
+export function drawStreetPosts(ctx,t,view,posts) {
   function line(x,y,u,v,size,color){
     ctx.beginPath();
     ctx.moveTo(x,y);
@@ -229,7 +229,6 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
   const t=world.t;
   ctx.save();
   if(over) {
-    drawStreetPosts(ctx,t,view,world.city.barrenwell.posts);
     // The whole deck shares one offset. Shear every face back to its fixed foot.
     const dx=Math.round(Math.max(-12,Math.min(12,(210-view.x)*.016)));
     const height=Math.round(Math.max(13,Math.min(32,22+(view.y+245)*.075)));
@@ -286,12 +285,13 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
 
   tile(t.bwGround5,188,-578,44,196);
   tile(t.bwGround5,188,-298,44,390);
-  tile(t.riverWater,796,-1500,300,1370);
+  tile(t.riverWater,786,-1500,300,1370);
   ctx.save();
   ctx.translate(810,-130);
   ctx.rotate(-Math.PI/2);
-  for(let i=0;i<1400;i+=320)ctx.drawImage(t.bwBank,i,-60,320,60);
+  for(let i=0;i<1400;i+=320)ctx.drawImage(t.bwBank,0,0,t.bwBank.width,17,i,-60,320,36);
   ctx.restore();
+  drawBankRail(ctx,view,786,-130,-1360);
   const visible=(x,y)=>Math.abs(view.x-x)<ctx.canvas.width/2+105 &&
     Math.abs(view.y-y)<ctx.canvas.height/2+55;
   for(const m of world.city.barrenwell.marks) {
@@ -326,4 +326,35 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
     ctx.drawImage(t[key],left,top,w,h);
   }
   ctx.restore();
+}
+
+// Anchor the feet to the bank and project only the top of each upright.
+function drawBankRail(ctx,view,x,start,end) {
+  const half=ctx.canvas.height/2+32;
+  if(Math.abs(x-view.x)>ctx.canvas.width/2+48 || view.y-half>start || view.y+half<end)return;
+  const top=x+Math.round(11+(x-view.x)*.055);
+  const lift=y=>y-4+Math.round((y-view.y)*.06);
+  function line(a,b,c,d,width,color) {
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.beginPath();
+    ctx.moveTo(a,b);
+    ctx.lineTo(c,d);
+    ctx.stroke();
+  }
+  line(x-1,start,x-1,end,5,'#4f5149');
+  line(x-6,start,x-6,end,5,'#11151c50');
+  for(let y=start;y>=end;y-=6) {
+    if(Math.abs(y-view.y)>half)continue;
+    const post=(start-y)%48===0;
+    line(x,y,top,lift(y),post?4:1.5,'#10161c');
+    if(post) {
+      ctx.fillStyle='#0d1118';
+      ctx.fillRect(top-3,lift(y)-3,6,6);
+      ctx.fillStyle='#879398';
+      ctx.fillRect(top-2,lift(y)-2,2,1);
+    }
+  }
+  line(top,lift(start),top,lift(end),3,'#0b0f13');
+  line(top-1,lift(start),top-1,lift(end),1,'#76838b');
 }

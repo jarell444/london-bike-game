@@ -1,6 +1,6 @@
+import { drawCivilian } from './civilians.js';
 import {yieldSpeed} from './pursuit.js';
 // Two-Way UK Left-Hand London Traffic & Ambient Strolling Pedestrians
-import { drawPerson } from './world.js';
 
 // Curated 7-colour London vehicle paint palette (keeps windows, lights, roof rails & Mini roof crisp!)
 export const VEHICLE_PALETTE = {
@@ -238,38 +238,28 @@ export class TrafficManager {
     ];
 
     // Strolling London locals on the pavements, Moorfields Estate, South Wharf & Bateson Park
-    const PED_STYLES = [
-      { coatDark: '#364532', coatMid: '#4f6349', coatHi: '#6b8264', hand: '#d8a982', hair: '#2c221b', hairHi: '#4a392d', collar: '#242e21', shoe: '#262a30', shoeTip: '#8e96a0' },
-      { coatDark: '#4d2b3a', coatMid: '#6e3f53', coatHi: '#8f556e', hand: '#e0b896', hair: '#593324', hairHi: '#804c37', collar: '#c4b89e', shoe: '#241e1d', shoeTip: '#4d413f' },
-      { coatDark: '#26364d', coatMid: '#395070', coatHi: '#526f96', hand: '#8a6046', hair: '#2e333b', hairHi: '#4d5561', capPeak: true, collar: '#1a2536', shoe: '#232830', shoeTip: '#d8dfe8' },
-      { coatDark: '#6b5026', coatMid: '#947036', coatHi: '#b88f4b', hand: '#d9ac84', hair: '#231f24', hairHi: '#423a44', collar: '#4a371a', shoe: '#2b241f', shoeTip: '#54473d' },
-      { coatDark: '#233b40', coatMid: '#34575e', coatHi: '#4a7780', hand: '#c99770', hair: '#7a5c38', hairHi: '#a37e50', hatRim: '#543e24', collar: '#1a2b2e', shoe: '#262a30', shoeTip: '#cfd6df' },
-      { coatDark: '#3c3147', coatMid: '#564766', coatHi: '#736087', hand: '#e0b592', hair: '#2c231e', hairHi: '#4f4037', collar: '#8c3b46', shoe: '#1f2228', shoeTip: '#484e59' },
-      { coatDark: '#2d4736', coatMid: '#42664f', coatHi: '#5b876b', hand: '#91674c', hair: '#4a3728', hairHi: '#6e523c', collar: '#203327', shoe: '#282c33', shoeTip: '#d0d7e0' },
-      { coatDark: '#593b29', coatMid: '#7d543c', coatHi: '#9e6d50', hand: '#d9ae89', hair: '#1e1c20', hairHi: '#3d3942', capPeak: true, collar: '#3d281c', shoe: '#24201d', shoeTip: '#594e47' },
-    ];
     this.peds = [
-      ...[[-395,-396,-435,-65],[344,-395,280,552],[-628,-941,-803,-255],[310,-672,256,613],[0,-564,-213,70]].map(([x,y,min,max],i)=>({x,y,min,max,axis:"x",dir:1,speed:16+i,style:PED_STYLES[i],stride:0,startle:0})),
-      { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[0], stride: 0, startle: 0 },
-      { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, style: PED_STYLES[1], stride: 4, startle: 0 },
-      { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[2], stride: 8, startle: 0 },
-      { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, style: PED_STYLES[3], stride: 12, startle: 0 },
-      { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, style: PED_STYLES[4], stride: 6, startle: 0 },
+      ...[[-395,-396,-435,-65],[344,-395,280,552],[-628,-941,-803,-255],[310,-672,256,613],[0,-564,-213,70]].map(([x,y,min,max],i)=>({x,y,min,max,axis:"x",dir:1,speed:16+i,stride:0,startle:0})),
+      { x: 220, y: 79, min: 170, max: 350, axis: 'x', dir: 1, speed: 17, stride: 0, startle: 0 },
+      { x: 640, y: 78, min: 520, max: 715, axis: 'x', dir: -1, speed: 19, stride: 4, startle: 0 },
+      { x: 170, y: 451, min: 90, max: 340, axis: 'x', dir: 1, speed: 16, stride: 8, startle: 0 },
+      { x: 560, y: 451, min: 430, max: 660, axis: 'x', dir: -1, speed: 18, stride: 12, startle: 0 },
+      { x: 374, y: 245, min: 215, max: 342, axis: 'y', dir: 1, speed: 15, stride: 6, startle: 0 },
       // Bateson street local
-      { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[5], stride: 2, startle: 0 },
+      { x: -240, y: 78, min: -430, max: -60, axis: 'x', dir: 1, speed: 16, stride: 2, startle: 0 },
       // Moorfields Estate Courtyard, Flats & Slopsburys locals
-      { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[2], stride: 5, startle: 0 },
-      { x: -210, y: 1068, min: -350, max: -40, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[6], stride: 1, startle: 0 },
-      { x: -410, y: 920, min: 850, max: 1260, axis: 'y', dir: 1, speed: 14, style: PED_STYLES[4], stride: 9, startle: 0 },
-      { x: -560, y: 838, min: -790, max: -60, axis: 'x', dir: 1, speed: 16, style: PED_STYLES[1], stride: 4, startle: 0 },
-      { x: -220, y: 1286, min: -330, max: -70, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[0], stride: 3, startle: 0 },
-      { x: -640, y: 1286, min: -780, max: -480, axis: 'x', dir: 1, speed: 15, style: PED_STYLES[5], stride: 8, startle: 0 },
+      { x: -620, y: 1068, min: -790, max: -460, axis: 'x', dir: 1, speed: 15, stride: 5, startle: 0 },
+      { x: -210, y: 1068, min: -350, max: -40, axis: 'x', dir: -1, speed: 16, stride: 1, startle: 0 },
+      { x: -410, y: 920, min: 850, max: 1260, axis: 'y', dir: 1, speed: 14, stride: 9, startle: 0 },
+      { x: -560, y: 838, min: -790, max: -60, axis: 'x', dir: 1, speed: 16, stride: 4, startle: 0 },
+      { x: -220, y: 1286, min: -330, max: -70, axis: 'x', dir: -1, speed: 16, stride: 3, startle: 0 },
+      { x: -640, y: 1286, min: -780, max: -480, axis: 'x', dir: 1, speed: 15, stride: 8, startle: 0 },
       // South Embankment, Riverside Way, Bossman Fuels, Crystal Kebab & South Wharf locals
-      { x: -260, y: 830, min: -740, max: -40, axis: 'x', dir: 1, speed: 17, style: PED_STYLES[3], stride: 7, startle: 0 },
-      { x: 340, y: 832, min: 130, max: 520, axis: 'x', dir: -1, speed: 16, style: PED_STYLES[2], stride: 6, startle: 0 },
-      { x: 240, y: 950, min: 162, max: 325, axis: 'x', dir: 1, speed: 14, style: PED_STYLES[4], stride: 3, startle: 0 },
-      { x: 568, y: 922, min: 545, max: 615, axis: 'x', dir: 1, speed: 11, style: PED_STYLES[7], stride: 2, startle: 0 },
-      { x: 470, y: 1304, min: 392, max: 620, axis: 'x', dir: -1, speed: 15, style: PED_STYLES[0], stride: 10, startle: 0 },
+      { x: -260, y: 830, min: -740, max: -40, axis: 'x', dir: 1, speed: 17, stride: 7, startle: 0 },
+      { x: 340, y: 832, min: 130, max: 520, axis: 'x', dir: -1, speed: 16, stride: 6, startle: 0 },
+      { x: 240, y: 950, min: 162, max: 325, axis: 'x', dir: 1, speed: 14, stride: 3, startle: 0 },
+      { x: 568, y: 922, min: 545, max: 615, axis: 'x', dir: 1, speed: 11, stride: 2, startle: 0 },
+      { x: 470, y: 1304, min: 392, max: 620, axis: 'x', dir: -1, speed: 15, stride: 10, startle: 0 },
       // Bateson Park varied multi-waypoint strollers (wander cross paths, diagonal shortcuts & pause by fountain/benches!)
       {
         mode: 'park',
@@ -281,7 +271,6 @@ export class TrafficManager {
         heading: 0,
         speed: 13.5,
         pauseTimer: 0,
-        style: PED_STYLES[6],
         stride: 3,
         startle: 0,
       },
@@ -295,7 +284,6 @@ export class TrafficManager {
         heading: Math.PI * 0.6,
         speed: 15,
         pauseTimer: 1.4,
-        style: PED_STYLES[7],
         stride: 8,
         startle: 0,
       },
@@ -309,11 +297,13 @@ export class TrafficManager {
         heading: -Math.PI / 2,
         speed: 12.2,
         pauseTimer: 0.6,
-        style: PED_STYLES[1],
         stride: 1,
         startle: 0,
       },
     ];
+
+    const offset = Math.floor(Math.random() * 12);
+    this.peds.forEach((p, i) => { p.variant = (offset + i * 5) % 12; });
 
     this.parkNodes = [
       { x: -574, y: 302, adj: [4, 8, 9], pause: 0.35 },        // 0: West Gate
@@ -548,7 +538,7 @@ export class TrafficManager {
             ? (p.dir > 0 ? 0 : Math.PI)
             : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
       const isWalking = p.mode === 'park' ? Boolean(p.walking) : true;
-      drawPerson(ctx, p.x, p.y, heading, p.stride, isWalking, p.style, p.startle > 0 ? 1.25 : 0.95);
+      drawCivilian(ctx, this.t, p, heading, isWalking);
     }
   }
 

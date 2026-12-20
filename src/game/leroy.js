@@ -1,3 +1,4 @@
+import { paintCivilian, drawCivilian } from './civilians.js';
 import { pickDestinations, routeSeconds } from './destinations.js';
 
 // Enterable Leroy's House Interior (No. 28 Bateson Rd), Mission 2 ("Green Run") & Repeatable Side Hustles
@@ -281,7 +282,7 @@ export class GreenRunMission {
         x: -440,
         y: 268,
         cash: 250,
-        variant: 1,
+        variant: 7,
         heading: Math.PI * 0.72,
         done: false,
       },
@@ -291,7 +292,7 @@ export class GreenRunMission {
         x: 380,
         y: 274,
         cash: 300,
-        variant: 3,
+        variant: 9,
         heading: -Math.PI / 2,
         done: false,
       },
@@ -362,7 +363,7 @@ export class GreenRunMission {
   drawWorld(ctx, t, textures, activeMarker = null) {
     if (this.status !== 'active_drops') return;
     const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
-    const sheet = textures && textures.deliveryCustomers;
+    const sheet = textures;
 
     for (const d of this.drops) {
       if (d.done) continue;
@@ -392,12 +393,10 @@ export class GreenRunMission {
       ctx.fill();
 
       if (sheet) {
-        const fw = Math.floor(sheet.width / 4);
-        const fh = sheet.height;
         const bob = Math.sin(t * 3.8 + d.variant) * 0.45;
         ctx.translate(Math.round(d.x), Math.round(d.y + bob));
-        ctx.rotate(d.heading + Math.PI / 2);
-        ctx.drawImage(sheet, d.variant * fw, 0, fw, fh, -11, -11, 22, 22);
+        ctx.rotate(d.heading);
+        paintCivilian(ctx, sheet, d.variant);
       } else {
         ctx.fillStyle = '#4de0b8';
         ctx.beginPath();
@@ -515,7 +514,7 @@ export class LeroyHustleManager {
         elapsed: 0,
         drops: spots.map((s, i) => ({
           ...s,
-          variant: (i * 2 + Math.floor(Math.random() * 2)) % 4,
+          variant: (i * 3 + Math.floor(Math.random() * 3)) % 12,
           done: false,
         })),
       };
@@ -547,7 +546,7 @@ export class LeroyHustleManager {
           dir: Math.random() < 0.5 ? 1 : -1,
           heading: 0,
           stride: 0,
-          variant: Math.floor(Math.random() * 4),
+          variant: Math.floor(Math.random() * 12),
         },
         chaseElapsed: 0,
         escapeProgress: 0,
@@ -869,7 +868,7 @@ export class LeroyHustleManager {
     if (!this.active) return;
     const j = this.active;
     const pulse = 0.5 + 0.5 * Math.sin(t * 5.4);
-    const sheet = textures && textures.deliveryCustomers;
+    const sheet = textures;
 
     if (j.type === 'bag_run' && j.stage === 'work') {
       for (const d of j.drops) {
@@ -885,13 +884,6 @@ export class LeroyHustleManager {
       const tgt = j.target;
       const col = j.stage === 'chase' ? '#f05a5a' : '#f6c445';
       const rgb = j.stage === 'chase' ? '240, 90, 90' : '246, 196, 69';
-      const SNATCH_STYLES = [
-        { coatDark: '#7a2029', coatMid: '#ab2e3a', coatHi: '#cf4856', hand: '#e0b896', hair: '#231e1a', hairHi: '#423932', collar: '#1a1d24', shoe: '#23262e', shoeTip: '#e2e8f0' }, // Red designer puffer
-        { coatDark: '#7a5c1d', coatMid: '#ab822b', coatHi: '#cfa242', hand: '#8a6046', hair: '#1d1b20', hairHi: '#3d3944', capPeak: true, collar: '#2a2216', shoe: '#22242a', shoeTip: '#d8dfe8' }, // Mustard bomber + cap
-        { coatDark: '#1e3554', coatMid: '#2d4f7a', coatHi: '#4470a8', hand: '#d8a982', hair: '#6b4d2c', hairHi: '#946d42', collar: '#e2d7be', shoe: '#1f1d1c', shoeTip: '#524b47' }, // Navy trench + cream scarf
-        { coatDark: '#7a7568', coatMid: '#a8a291', coatHi: '#ccc6b4', hand: '#c99770', hair: '#2a221c', hairHi: '#4a3d33', collar: '#32363d', shoe: '#242830', shoeTip: '#ffffff' }, // Flash cream tracksuit
-      ];
-      const style = SNATCH_STYLES[tgt.variant % SNATCH_STYLES.length];
       const isChasing = j.stage === 'chase';
       const alreadyMarked =
         !isChasing && activeMarker && Math.hypot(activeMarker.x - tgt.x, activeMarker.y - tgt.y) < 4;
@@ -915,10 +907,7 @@ export class LeroyHustleManager {
         ctx.restore();
       }
 
-      // Animated overhead walking (or 1.25x sprinting!) character — zero floating!
-      if (this.world.drawAnimatedNPC) {
-        this.world.drawAnimatedNPC(ctx, tgt.x, tgt.y, tgt.heading, tgt.stride, true, style, isChasing ? 1.25 : 1.0);
-      }
+      drawCivilian(ctx, textures, tgt, tgt.heading, true);
 
       // Tiny glowing smartphone in their hand before you snatch it!
       if (!isChasing) {
@@ -1023,12 +1012,10 @@ export class LeroyHustleManager {
     ctx.fill();
 
     if (sheet) {
-      const fw = Math.floor(sheet.width / 4);
-      const fh = sheet.height;
       const bob = Math.sin(t * 4.2 + variant) * 0.45;
       ctx.translate(Math.round(x), Math.round(y + bob));
-      ctx.rotate(heading + Math.PI / 2);
-      ctx.drawImage(sheet, variant * fw, 0, fw, fh, -11, -11, 22, 22);
+      ctx.rotate(heading);
+      paintCivilian(ctx, sheet, variant);
     } else {
       ctx.fillStyle = hex;
       ctx.beginPath();

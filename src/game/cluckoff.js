@@ -1,3 +1,4 @@
+import { paintCivilian } from './civilians.js';
 import { pickDestinations } from './destinations.js';
 
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
@@ -293,7 +294,7 @@ export class DeliveryManager {
 
     this.active = {
       spot,
-      customerIdx: Math.floor(Math.random() * 4),
+      customerIdx: Math.floor(Math.random() * 12),
       basePay,
       maxTip,
       timeLimit,
@@ -388,9 +389,6 @@ export class DeliveryManager {
   }
 
   draw(ctx, textures, t, bike, world) {
-    const sheet = textures.deliveryCustomers;
-    const cell = 28;
-    const size = 22;
 
     // 1. Waiting hungry customer standing outside their visible front door
     if (this.active) {
@@ -420,9 +418,7 @@ export class DeliveryManager {
 
       ctx.translate(Math.round(s.x), Math.round(s.y + bob));
       ctx.rotate(heading);
-      if (sheet) {
-        ctx.drawImage(sheet, this.active.customerIdx * cell, 0, cell, cell, -size / 2, -size / 2, size, size);
-      }
+      paintCivilian(ctx, textures, this.active.customerIdx);
       ctx.restore();
 
       if (dist < 115 && world) {
@@ -438,7 +434,6 @@ export class DeliveryManager {
       const walkT = Math.max(0, Math.min(1, (p - 0.18) / 0.68));
       const curX = e.x + (e.doorX - e.x) * walkT;
       const curY = e.startY + (e.doorY - e.startY) * walkT;
-      const sway = walkT > 0 && walkT < 1 ? Math.sin(p * 26) * 0.16 : 0;
       const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
 
       // Warm indoor doorway light spilling onto the doorstep as they open their front door!
@@ -461,10 +456,8 @@ export class DeliveryManager {
       ctx.fill();
 
       // Facing north (-PI/2) into their doorway
-      ctx.rotate(-Math.PI / 2 + sway);
-      if (sheet) {
-        ctx.drawImage(sheet, e.customerIdx * cell, 0, cell, cell, -size / 2, -size / 2, size, size);
-      }
+      ctx.rotate(Math.atan2(e.doorY - e.startY, e.doorX - e.x));
+      paintCivilian(ctx, textures, e.customerIdx, walkT > 0 && walkT < 1 ? walkT * Math.hypot(e.doorX-e.x, e.doorY-e.startY) : 0);
 
       // Little brown Cluck Off takeaway bag in their right hand!
       ctx.fillStyle = '#181410';
