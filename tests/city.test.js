@@ -81,3 +81,28 @@ test('Barrenwell opens both road bridges and the station passage',()=>{
   assert.ok(!world.hasLineOfSight(250,90,250,-280));
   assert.ok(world.isPavement(-230,416) && world.isPavement(-230,484));
 });
+
+test('Ditton paths reach all four doors with room to approach off-centre',()=>{
+  const world=new World({});
+  const {entrances}=CITY.barrenwell;
+  assert.equal(entrances.length,4);
+  for(const {x,y,joinY} of entrances){
+    assert.ok(CITY.roads.some(r=>r.path && r.x===x-17 && r.y===y && r.w===34 && r.h===joinY-y));
+    assert.ok(world.resolveCircle(x,y,9).collided);
+    for(let py=y+10;py<=joinY;py++)
+      for(const dx of [-8,0,8])
+        assert.ok(!world.resolveCircle(x+dx,py,9).collided, [x+dx,py].join(','));
+  }
+});
+
+test('railway spans meet, and only openings permit passage',()=>{
+  const world=new World({});
+  let edge=-964;
+  for(const [x,w,face] of CITY.barrenwell.railway){
+    assert.equal(x,edge);
+    edge+=w;
+    assert.equal(world.resolveCircle(x+w/2,-228,9).collided,!!face);
+  }
+  assert.equal(edge,786);
+  assert.ok(!world.buildings.some(b=>b.railPier));
+});

@@ -19,34 +19,42 @@ function makeBarrenwell() {
       wall:'bwWall'+wall,height,facadeLift:lift,kit});
   }
   function prop(key,x,y,w,h,solid=false) {
-    props.push({key:'bw'+key,x,y,w,h});
+    props.push({solid,key:'bw'+key,x,y,w,h});
     if(solid) colliders.push({...rect(x-w*.42,y-h*.32,w*.84,h*.7),kind:'furniture'});
   }
   function lamp(x,y,i) {
     prop('Light'+i,x,y,14,9);
     lights.push({x,y,r:74,color:i===0||i===3?'255,184,85':'193,224,255',alpha:.23});
   }
-  // Courtyard and cross paths
-  for(const [i,x,y] of [[0,-806,-1164],[1,-452,-1164],[2,-806,-854],[3,-452,-854]]) {
-    block(x,y,210,126,'flatsFacade','Roof'+(i%2?2:3),i,40,26,[i,6+i]);
-    prop('Street0',x+22,y+142,30,17,true);
-    prop('Green'+(i%3),x+192,y+158,54,50);
-    lamp(x+100,y+136,0);
+  // Door centres follow the coloured stairwells in the four facade crops.
+  const entrances=[],trees=[];
+  for(const [i,x,y,offset] of [[0,-806,-1194,77],[1,-452,-1194,133],
+    [2,-806,-854,105],[3,-452,-854,72]]) {
+    block(x,y,210,126,'bwDitton'+i,'Top'+i,0,40,36);
+    const door={x:x+offset,y:y+126,joinY:i<2?-940:-662};
+    entrances.push(door);
+    street(door.x-17,door.y,34,door.joinY-door.y,true);
+    prop('Street0',i===0?-829:x+(i===1?182:19),y+141,26,15,true);
+    lamp(door.x+23,door.y+4,3);
   }
-  for(const [i,x,y] of [[0,-687,-987],[1,-777,-991],[2,-610,-985],[3,-340,-992],[4,-782,-905],[5,-400,-902]])
-    prop('Park'+i,x,y,38,i===4?16:36,true);
-  for(let i=0;i<6;i++) {
-    prop('Green3',-789+i*104,-1196,76,16);
-    prop('Green'+(i%3),-824+i*106,-1328,48,43);
-  }
-  // Loading court
+  for(const [x,y,r] of [[-822,-1000,19],[-566,-1017,18],[-237,-980,21],
+    [-708,-885,24],[-321,-888,19],[-826,-698,16],[-272,-695,20],
+    [-810,-1324,20],[-677,-1322,16],[-618,-1330,22],[-320,-1321,21]])
+    trees.push({x,y,r});
+  for(const [i,x,y,w,h] of [[0,-668,-1017,38,38],[1,-779,-1014,41,36],
+    [2,-615,-1016,22,47],[3,-399,-1040,19,21],[4,-756,-900,38,16],[5,-405,-897,39,35]])
+    prop('Park'+i,x,y,w,h,true);
+  // A continuous loading apron with a clear, marked route through the middle.
   for(const [i,x] of [-86,154,398].entries()) {
     block(x,-1150,204,164,'bwDepot'+i,'Roof'+[5,4,2][i],5,38,46,[4+i,10]);
-    prop('Van'+i,x+(i===1?116:66),-952,54,26,true);
-    prop('Street'+(i+4),x+174,-967,29,22,true);
-    lamp(x+90,-980,2);
-    prop('Paint1',x+(i===1?144:148),-917,40,44);
+    lamp(x+90,-989,2);
   }
+  for(const [i,x,y] of [[0,-35,-942],[1,294,-920],[2,455,-951],[2,553,-926]])
+    prop('Van'+i,x,y,79,36,true);
+  for(const [i,x,y,w,h] of [[0,43,-963,22,30],[1,65,-954,22,19],[2,91,-968,17,16],
+    [3,159,-950,15,13],[4,172,-971,22,21],[5,143,-969,15,11],
+    [6,549,-968,26,26],[7,581,-968,26,26],[8,397,-964,29,18]])
+    prop('Parcel'+i,x,y,w,h,i===0||i>=6);
   block(-88,-832,220,126,'bwWall5','Old4',5,30,8,[4,5]);
   block(272,-832,188,126,'bwShop3','Roof4',4,36,46,[6,11]);
   block(504,-832,106,126,'bwWall4','Old5',5,28,6);
@@ -67,32 +75,39 @@ function makeBarrenwell() {
   prop('Street8',32,-397,11,18,true);
   prop('Street9',-328,-566,57,20,true);
   prop('Paint0',-328,-598,52,34);
-  prop('Street2',602,-398,19,13);
-  prop('Mark9',576,-397,14,10);
+  for(const [i,x,y,size] of [[1,104,-388,13],[0,114,-399,9],[2,148,-391,8],
+    [3,462,-397,9],[4,553,-399,14],[7,565,-395,9],[6,399,-389,7],
+    [5,592,-400,11],[8,607,-399,17],[6,-361,-557,7],[0,-299,-564,8]])
+    prop('Litter'+i,x,y,size,size);
   prop('Street6',112,-552,18,15,true);
   prop('Paint3',210,-340,42,44);
   prop('Paint4',210,-472,26,20);
   prop('Paint5',674,-733,14,32);
-  // Railway piers leave three distinct clear spans.
-  for(const [x,w,face] of [[-964,390,2],[-462,190,3],[-272,180,2],[-92,266,3],[246,392,2],[750,36,2]])
-    block(x,-266,w,76,x===-462?'bwShop2':'bwArch'+face,'Roof2',1,24,31);
-  for(const x of [-518,210,694]) lamp(x,-174,3);
+  // One span table drives collision, map footprints, walls and track rendering.
+  const railway=[
+    [-964,390,'bwArch2'],[-574,112],[-462,190,'bwShop2'],[-272,180,'bwSteel1'],
+    [-92,266,'bwArch3'],[174,72],[246,172,'bwSteel2'],[418,220,'bwArch2'],
+    [638,112],[750,36,'bwArch2']
+  ];
+  for(const [x,w,face] of railway) {
+    if(face) buildings.push({...rect(x,-266,w,76),railPier:true});
+    else lights.push({x:x+w/2,y:-195,r:56,color:'255,184,85',alpha:.23});
+  }
   prop('Street10',-324,-173,32,18,true);
   prop('Street11',-357,-174,20,14);
   prop('Street3',-28,-170,42,24,true);
-  // Back gardens
-  for(const [i,x] of [-916,-780,-296,-154,8,316].entries()) {
-    block(x,-132,46,38,'bwYard'+i%3,'Shed'+i,1,12,8);
-    prop('Yard'+(6+i%3),x+76,-112,31,26,true);
-    prop('Yard'+(3+i%3),x+78,-75,48,14,true);
+  // Different garden widths and gaps, with a clear rear access route.
+  for(const [i,x,y] of [[0,-924,-139],[1,-810,-126],[2,-291,-133],
+    [3,-125,-141],[4,12,-125],[5,356,-137]]) {
+    block(x,y,46,38,'bwYard'+i%3,'Shed'+i,1,12,8);
+    if(i!==2)prop('Yard'+(6+i%3),x+72,y+18+i,30,24,true);
+    if(i!==4)prop('Yard'+(3+i%3),x+44,y+56,48,14,true);
   }
-  for(let i=0;i<11;i++) {
-    prop('Mark'+(i===5?0:i),-800+i*128,-648,16,14);
-    prop('Green'+(4+i%5),746,-1180+i*85,17,24);
-    lamp(-812+i*128,-674,i%2);
-  }
+  for(const [i,y] of [[4,-1180],[7,-1146],[8,-963],[6,-798],[5,-762],[4,-479],[8,-352]])
+    prop('Green'+i,748,y,17,24);
+  for(const x of [-808,-627,-411,-249,17,157,357,588])lamp(x,-674,x<0?0:1);
   lamp(368,-700,4);
-  lamp(522,-982,5);
+  lamp(589,-989,5);
   const marks=[];
   // Draw each edge only where the other roads leave it exposed.
   const streets=roads.filter(r=>!r.path);
@@ -110,7 +125,7 @@ function makeBarrenwell() {
       }
     }
   }
-  return {name:'Barrenwell',marks,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
+  return {name:'Barrenwell',marks,trees,entrances,railway,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
     connectBatesonSpur:true,roads,buildings,colliders,props,lights,
     surfaces:[rect(-118,-1218,770,556)],
     labels:[['GREY HILL RD',250,-1260],['DITTON ESTATE',-520,-940],
@@ -133,15 +148,20 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
   const t=world.t;
   ctx.save();
   if(over) {
-    // Fade only the span occupied by the rider.
-    for(const [x,w] of [[-964,390],[-574,112],[-462,636],[174,72],[246,392],[638,112],[750,36]]) {
-      const bridge=w===112||w===72;
-      ctx.globalAlpha=bridge && bike && bike.x>x-12 && bike.x<x+w+12 && Math.abs(bike.y+230)<84 ? .22 : 1;
-      for(let i=0;i<w;i+=180) {
-        const width=Math.min(180,w-i);
-        for(const y of [-295,-260])ctx.drawImage(bridge?t.bwBridge:t.bwTrack,x+i,y,width,35);
+    // Use a single fixed extrusion for the continuous viaduct. No per-block parallax.
+    for(const [x,w,face] of world.city.barrenwell.railway) {
+      ctx.globalAlpha=!face && bike && bike.x>x-12 && bike.x<x+w+12 &&
+        Math.abs(bike.y+230)<84 ? .22 : 1;
+      for(let i=0;i<w;i+=96) {
+        const width=Math.min(96,w-i);
+        for(const y of [-300,-268]) {
+          const img=face?t.bwTrack:t.bwBridge;
+          ctx.drawImage(img,0,0,img.width*width/96,img.height,x+i,y,width,32);
+        }
+        ctx.drawImage(t.bwSteel0,x+i,-236,width,9);
       }
-      if(bridge)ctx.drawImage(w===72?t.bwArch1:t.bwArch0,x,-226,w,36);
+      ctx.drawImage(face?t[face]:w===72?t.bwArch1:t.bwArch0,x,-227,w,37);
+      if(!face&&w===112)ctx.drawImage(t.bwSteel3,x,-227,w,5);
     }
     ctx.restore();
     return;
@@ -155,13 +175,25 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
   tile(t.parkGrass,-848,-1218,646,556);
   tile(t.bwGround4,-848,-962,646,44);
   tile(t.bwGround4,-540,-1218,44,556);
-  tile(t.bwGround2,-118,-1218,770,556);
+  for(const {x,y,joinY} of world.city.barrenwell.entrances)
+    tile(t.bwGround4,x-17,y,34,joinY-y);
+  for(const [x,width] of [[-808,59],[-708,117]]) {
+    ctx.drawImage(t.bwRubber,x,-1050,width,74);
+    ctx.fillStyle='#27303855';
+    ctx.fillRect(x,-1050,width,74);
+  }
+  ctx.drawImage(t.bwCourt,-456,-1056,114,86);
+  tile(t.bwYardSlab,-118,-1218,770,556);
+  ctx.globalAlpha=.45;
+  ctx.drawImage(t.bwPatch,275,-894,78,60);
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#f7ecd59c';
+  for(let y=-980;y<-662;y+=18)
+    for(const x of [188,230])ctx.fillRect(x,y,2,11);
   tile(t.bwGround3,-476,-578,1128,196);
-  tile(t.bwGround5,188,-936,44,274);
+
   tile(t.bwGround5,188,-578,44,196);
   tile(t.bwGround5,188,-298,44,390);
-  tile(t.bwGround0,-118,-903,250,58);
-  tile(t.bwGround1,488,-903,164,58);
   tile(t.riverWater,796,-1500,300,1370);
   ctx.save();
   ctx.translate(810,-130);
@@ -175,7 +207,20 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
     ctx.fillStyle=m.colour;
     ctx.fillRect(m.x,m.y,m.w,m.h);
   }
-  for(const {key,x,y,w,h} of world.city.barrenwell.props)
-    if(visible(x,y))ctx.drawImage(t[key],Math.round(x-w/2),Math.round(y-h/2),w,h);
+  for(const {key,x,y,w,h,solid} of world.city.barrenwell.props) {
+    if(!visible(x,y))continue;
+    const left=Math.round(x-w/2),top=Math.round(y-h/2);
+    if(solid) {
+      ctx.fillStyle='#0a10174d';
+      ctx.fillRect(left+3,top+4,w-1,h-2);
+    }
+    if(key.startsWith('bwLight')) {
+      ctx.fillStyle='#222a30';
+      ctx.fillRect(x-2,y,4,10);
+      ctx.fillStyle='#85898a';
+      ctx.fillRect(x-1,y,1,9);
+    }
+    ctx.drawImage(t[key],left,top,w,h);
+  }
   ctx.restore();
 }

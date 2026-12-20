@@ -144,7 +144,7 @@ export class World {
 
     // Unified 4-sided textured 3D buildings across Sodden Green, Bateson, Moorfields Estate & South Wharf
     this.buildings = [
-      ...city.buildings,
+      ...city.buildings.filter(b=>!b.railPier),
       // === SODDEN GREEN — North High Street ===
       { x: 68, y: -48, w: 120, h: 112, roof: 'roof', wall: 'side', southWall: 'front', height: 34, facadeLift: 22 },
       { x: 232, y: -48, w: 264, h: 112, roof: 'wingSlate', wall: 'side', southWall: 'stationWallOpen', height: 36, facadeLift: 20, isStation: true },
@@ -266,6 +266,7 @@ export class World {
 
     // Park & Estate oak trees (drawn over ground/rider for leafy canopy depth)
     this.parkTrees = [
+      ...(city.barrenwell?.trees || []),
       { x: -560, y: 242, r: 22 },
       { x: -380, y: 242, r: 24 },
       { x: -558, y: 358, r: 23 },

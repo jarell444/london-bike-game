@@ -79,3 +79,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 12 · Barrenwell
 - barrenwell.js defines the northern district, static props, road markings and railway spans. The two road links run at x=-518 and x=694. The x=210 gap west of the station is for bikes and pedestrians. Keep the railway fade tied to the rider. Buildings and shops here are exteriors for this map stage.
 - Keep police.js lane centres and traffic.js loops aligned with the painted streets. The bw PNGs are individual game-scale assets from the approved artwork. The build picks them up in sorted order. Check the old bookshop and pub drops after any East Lane edits.
+
+### Beta 13 · Ditton and Scabby Arches
+- Use BARRENWELL.entrances (NW, NE, SW, SE) for future door targets. Approach from positive Y. Leave the 34-unit paved routes unobstructed. Ditton remains exterior-only.
+- Railway spans share a fixed projection. railPier rectangles supply map and collision only. Keep them out of the general roof pass to avoid camera drift. Check the three individual fades.
