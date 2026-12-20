@@ -35,7 +35,7 @@ export function dressNeighbourhood(walkers, groups) {
 // Each pair of rows contains idle + 48 walking poses, then 48 running poses.
 // The source rig has a 25-unit canvas. Its 22.5-unit footprint brings
 // shoulders back to ~15 units. Scale the stride too, keeping planted feet still.
-function drawStride(ctx, sheet, row, distance, running) {
+export function drawStride(ctx, sheet, row, distance, running) {
   const scale = 0.9;
   const size = 25 * scale;
   const cycle = (running ? 26 : 18) * scale;

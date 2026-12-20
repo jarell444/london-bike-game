@@ -200,6 +200,8 @@ export class MinimapRenderer {
     const pins = state.pins || [];
     // Permanent locations share the legend sprite order.
     const pois = [
+      {code:'P',x:85,y:-397,col:'#38bdf8'},
+      {code:'C',x:585,y:-397,col:'#f6c445'},
       { code: 'C', x: 148, y: 68, col: '#f6c445' },
       { code: 'B', x: 247, y: 938, col: '#4ade80' },
       { code: 'P', x: 288, y: 350, col: '#38bdf8' },

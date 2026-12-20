@@ -23,7 +23,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
   const modal=by('nokoff'), view=by('nk-view'), hud=by('nk-open'), alert=by('nk-alert');
   const labels=['Messages','Contacts','Maps','Jobs','Gallery','Settings'];
   const walls=['Sodden Nights','Scabby Sunset','River Scam'];
-  const people=['Leroy','Cluck Off'];
+  const people=['Leroy','Craig'];
   const art=k=>assets['nk'+k];
   const img=(k,size=30)=>`<img alt="" width="${size}" src="${art(k)}">`;
   modal.style.backgroundImage='url('+art('frame')+')';
@@ -79,7 +79,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
         const list=nkChats.filter(([who],i)=>who===id&&data.chats[i]);
         if(!list.length)return;
         const unread=nkChats.some(([who],i)=>who===id&&data.chats[i]===1);
-        row(img('face'+id)+name+(unread?' •':'')+(page==='Contacts'?'<br>'+(id?'High Street':'Mews Backstreet'):''),()=>show(name));
+        row(img('face'+id)+name+(unread?' •':'')+(page==='Contacts'?'<br>'+(id?'Cluck Off · High Street':'Mews Backstreet'):''),()=>show(name));
       });
       if(!data.chats.some(Boolean))row('No messages yet');
     } else if(people.includes(page)){
@@ -120,6 +120,14 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
     if(!canOpen())return;
     reset();time=0;alert.hidden=true;modal.showModal();show(dest);
   }
+  // Modal dialogs make the background HUD inert. Mirror its button inside
+  // the top layer so the same thumb position closes any app.
+  const toggle=document.createElement('button');
+  toggle.id='nk-toggle';
+  toggle.setAttribute('aria-label','Put phone away');
+  toggle.innerHTML=img('key3',34);
+  modal.append(toggle);
+  toggle.onclick=()=>close();
   hud.onclick=()=>open();
   alert.onclick=()=>open(people[nkChats[pending][0]]);
   by('nk-home').onclick=()=>show();

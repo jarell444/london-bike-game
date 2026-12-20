@@ -1,8 +1,13 @@
+import { BARRENWELL } from './barrenwell.js';
 // Enterable One Plop Corner Shop Interior & E-Bike Upgrade Catalog
 
 export const CORNER_SHOPS = [
   { name: 'One Plop', x: 324, y: 360, texture: 'plopInterior', exit: 'MEWS ST', outside: 'Mews Backstreet' },
   { name: 'Bossman Fuels', prompt: 'BOSSMAN', x: 247, y: 952, texture: 'bossmanInterior', exit: 'FORECOURT', outside: 'the Bossman forecourt' },
+  { ...BARRENWELL.happySlapper, texture:'ashrafInterior', exit:'STREET', outside:'Old Market Road',
+    welcome:'Ashraf · Mind the crates, mate. Just had a delivery.', quote:'Ashraf · Card machine’s working today. Make the most of it.' },
+  { ...BARRENWELL.chicken, texture:'chickenInterior', exit:'STREET', outside:'Old Market Road',
+    welcome:'Cluck Around · Collecting? Orders at the till, mate.', quote:'Cluck Around · You after a shift? We’re full up. Can do you a curry though.' },
 ];
 
 export const UPGRADE_PRICES = [100, 175, 275, 400, 550];
@@ -140,6 +145,18 @@ export class CornerShopInterior {
       bench: { x: 298, y: 132, r: 30 },
       exit: { x: 304, y: 184, r: 22 },
     };
+    if (shop.welcome) {
+      const chicken=shop.texture==='chickenInterior';
+      this.colliders=(chicken ? [
+        [0,0,290,117],[290,0,94,69],[0,70,70,131],[330,70,54,102],[84,182,141,34]
+      ] : [
+        [0,0,195,94],[195,0,189,79],[285,75,99,18],[0,107,45,82],
+        [103,151,38,37],[209,151,38,37],[345,106,39,70]
+      ]).map(([x,y,w,h])=>({x,y,w,h}));
+      this.zones.till={x:chicken?112:115,y:chicken?133:111,r:25};
+      this.zones.exit.x=chicken?310:302;
+      this.zones.bench=null;
+    }
   }
 
   enter() {
@@ -187,11 +204,11 @@ export class CornerShopInterior {
 
   getActivePrompt() {
     const p = this.player;
-    if (Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r) {
+    if (this.zones.bench && Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r) {
       return { id: 'bench', verb: 'OPEN', sub: 'UPGRADES', key: 'E', label: 'OPEN E-BIKE UPGRADE BENCH' };
     }
     if (Math.hypot(p.x - this.zones.till.x, p.y - this.zones.till.y) < this.zones.till.r) {
-      return { id: 'till', verb: 'OPEN', sub: 'TILL', key: 'E', label: 'BROWSE TILL & DRINKS' };
+      return { id: 'till', verb: 'OPEN', sub: this.shop.keeper?.toUpperCase() || 'TILL', key: 'E', label: 'BROWSE TILL & DRINKS' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
       return { id: 'exit', verb: 'EXIT', sub: this.shop.exit, key: 'E', label: 'EXIT TO ' + this.shop.outside.toUpperCase() };
@@ -235,11 +252,11 @@ export class CornerShopInterior {
 
     // Sleek glowing floor pads for Till, Upgrade Bay, and Exit (HD labels rendered via DOM overlay)
     const p = this.player;
-    const nearBench = Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r;
+    const nearBench = this.zones.bench && Math.hypot(p.x - this.zones.bench.x, p.y - this.zones.bench.y) < this.zones.bench.r;
     const nearTill = Math.hypot(p.x - this.zones.till.x, p.y - this.zones.till.y) < this.zones.till.r;
     const nearExit = Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r;
 
-    this._drawFloorPad(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', t, nearBench);
+    if (this.zones.bench) this._drawFloorPad(ctx, this.zones.bench.x, this.zones.bench.y, '#4de0b8', '77, 224, 184', t, nearBench);
     this._drawFloorPad(ctx, this.zones.till.x, this.zones.till.y, '#f6c445', '246, 196, 69', t, nearTill);
     this._drawFloorPad(ctx, this.zones.exit.x, this.zones.exit.y, '#e2e8f0', '226, 232, 240', t, nearExit);
 
@@ -253,6 +270,9 @@ export class CornerShopInterior {
       this.player.walking
     );
 
+    if (this.shop.texture==='ashrafInterior' && p.y<151) {
+      for(const x of [103,209]) ctx.drawImage(this.t.ashrafInterior,x*2,276,76,26,x,138,38,13);
+    }
     // The raised shelf tops hide the rider's feet in the rear walkway.
     if (this.shop.texture === 'bossmanInterior' && p.y < 122) {
       for (const [x, w] of [[115, 29], [194, 27]]) {
@@ -269,7 +289,7 @@ export class CornerShopInterior {
     });
     return {
       till: { ...toNorm(this.zones.till.x, this.zones.till.y), active: nearTill },
-      upgrades: { ...toNorm(this.zones.bench.x, this.zones.bench.y), active: nearBench },
+      upgrades: this.zones.bench && { ...toNorm(this.zones.bench.x, this.zones.bench.y), active: nearBench },
       exit: { ...toNorm(this.zones.exit.x, this.zones.exit.y), active: nearExit },
     };
   }

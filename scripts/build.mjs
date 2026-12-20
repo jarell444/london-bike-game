@@ -104,7 +104,7 @@ function buildAssetMap() {
       assets[key] = toDataUri(full, 'image/png');
     }
   }
-  for (const name of ['salbo', 'strideCycles', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
+  for (const name of ['workers', 'ashrafInterior', 'chickenInterior', 'salbo', 'strideCycles', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
   for (const name of ['places', 'missions']) assets[name] = toDataUri(path.join(artDir, name + '.png'), 'image/png');
   for (const file of fs.readdirSync(path.join(artDir,'nokoff'))) assets['nk'+file.slice(0,-5)] = toDataUri(path.join(artDir,'nokoff',file),'image/webp');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");

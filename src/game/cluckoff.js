@@ -1,5 +1,5 @@
 import { chooseLook, paintCivilian } from './civilians.js';
-import { pickDestinations } from './destinations.js';
+import { pickDestinations, northernStops, streetDistance } from './destinations.js';
 
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
 
@@ -8,6 +8,7 @@ export const CLUCK_OFF_DOOR_OUTSIDE = { x: 168, y: 74 };
 
 // Curated delivery drop-offs ONLY at buildings with clearly visible front doors!
 export const DELIVERY_SPOTS = [
+  ...northernStops.map(stop=>({...stop,seconds:Math.ceil(streetDistance(CLUCK_OFF_DOOR_OUTSIDE,stop)/66)+5})) ,
   // Sodden Green High Street
   { id: 'pub', seconds: 8, name: 'The Soggy Duck · High St', x: 546, y: 74, doorX: 546, doorY: 62 },
   { id: 'books', seconds: 9, name: 'Books & Curios · High St', x: 589, y: 74, doorX: 589, doorY: 62 },
@@ -52,7 +53,7 @@ export class CluckOffInterior {
       { x: 134, y: 178, w: 80, h: 20 },  // Red counter bar stools along front window
     ];
 
-    // Interactive zones: Counter (Counter Bloke & delivery pickup) + Exit doormat
+    // Interactive zones: Counter (Craig & delivery pickup) + Exit doormat
     this.zones = {
       counter: { x: 162, y: 130, r: 38 },
       exit: { x: 304, y: 184, r: 24 },
@@ -106,15 +107,15 @@ export class CluckOffInterior {
     const p = this.player;
     if (Math.hypot(p.x - this.zones.counter.x, p.y - this.zones.counter.y) < this.zones.counter.r) {
       if (missionState === 'ride_to_shop') {
-        return { id: 'counter', verb: 'TALK', sub: 'COUNTER BLOKE', label: 'TALK TO COUNTER BLOKE' };
+        return { id: 'counter', verb: 'TALK', sub: 'CRAIG', label: 'TALK TO CRAIG' };
       }
       if (missionState === 'complete') {
         if (hasActiveDelivery) {
           return { id: 'counter', verb: 'ORDER', sub: 'IN PROGRESS', label: 'CHECK ACTIVE DELIVERY' };
         }
-        return { id: 'counter', verb: 'WORK', sub: 'DELIVERY RUN', label: 'GRAB DELIVERY ORDER (£50–£150)' };
+        return { id: 'counter', verb: 'WORK', sub: 'DELIVERY RUN', label: 'GRAB DELIVERY ORDER (£50–£180)' };
       }
-      return { id: 'counter', verb: 'TALK', sub: 'COUNTER BLOKE', label: 'TALK TO COUNTER BLOKE' };
+      return { id: 'counter', verb: 'TALK', sub: 'CRAIG', label: 'TALK TO CRAIG' };
     }
     if (Math.hypot(p.x - this.zones.exit.x, p.y - this.zones.exit.y) < this.zones.exit.r) {
       return { id: 'exit', verb: 'EXIT', sub: 'HIGH STREET', label: 'EXIT TO HIGH STREET' };
@@ -287,8 +288,8 @@ export class DeliveryManager {
     const dist = Math.hypot(spot.x - CLUCK_OFF_DOOR_OUTSIDE.x, spot.y - CLUCK_OFF_DOOR_OUTSIDE.y);
     const distNorm = Math.max(0, Math.min(1, (dist - 160) / 1180));
 
-    // Scales cleanly from £50 (short slow drop) up to £150 (long cross-river fast drop)
-    const basePay = Math.round(50 + distNorm * 55);   // £50 .. £105
+    // Scales cleanly from £50 (short slow drop) up to £180 with northern mileage
+    const basePay = Math.round(50 + distNorm * 55) + (spot.north ? Math.round(spot.seconds*.8) : 0);
     const maxTip = Math.round(25 + distNorm * 20);    // +£25 .. +£45
     // Street layout and bridge detours matter more than straight-line distance.
     const timeLimit = spot.seconds;
@@ -357,7 +358,7 @@ export class DeliveryManager {
     const onTime = job.timeLeft > 0;
     const fraction = job.condition / 100;
     const tip = Math.round(speedRatio * job.maxTip);
-    const gross = onTime ? Math.min(150, job.basePay + tip) : job.basePay / 2;
+    const gross = onTime ? Math.min(job.spot.north ? 180 : 150, job.basePay + tip) : job.basePay / 2;
     const total = Math.round(gross * fraction);
 
     // Trigger short customer animation walking back through their front door!

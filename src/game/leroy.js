@@ -1,5 +1,5 @@
 import { chooseLook, paintCivilian, drawCivilian } from './civilians.js';
-import { pickDestinations, routeSeconds } from './destinations.js';
+import { pickDestinations, routeSeconds, northernStops } from './destinations.js';
 
 // Enterable Leroy's House Interior (No. 28 Bateson Rd), Mission 2 ("Green Run") & Repeatable Side Hustles
 
@@ -427,6 +427,7 @@ export class GreenRunMission {
 // === Repeatable Leroy Random Side Hustles (Post-Mission 2) ===
 
 const HUSTLE_DROP_SPOTS = [
+  ...northernStops,
   { id: 'park_fountain', name: 'Bateson Park Fountain', x: -440, y: 268, heading: Math.PI * 0.72 },
   { id: 'park_south', name: 'Bateson Park South', x: -512, y: 344, heading: -Math.PI * 0.3 },
   { id: 'cut_alley', name: 'Station Cut-Through', x: 380, y: 274, heading: -Math.PI / 2 },
@@ -455,6 +456,7 @@ const SNATCH_PATROLS = [
 ];
 
 const STASH_SPOTS = [
+  ...northernStops,
   { id: 'st_alley', name: 'Cut-Through Alley', x: 380, y: 298 },
   { id: 'st_spur', name: 'North Spur Barrier', x: -518, y: -56 },
   { id: 'st_park_nw', name: 'Bateson Park Bench', x: -548, y: 252 },
@@ -508,7 +510,7 @@ export class LeroyHustleManager {
     if (chosen === 'bag_run') {
       const spots = pickDestinations(LEROY_DOOR_OUTSIDE, HUSTLE_DROP_SPOTS, 2);
       const firstLook = chooseLook(spots[0], this.residents);
-      const basePay = 165 + Math.floor(Math.random() * 55); // £165–£219
+      const basePay = 165 + Math.floor(Math.random() * 55) + spots.filter(s=>s.north).length*25;
       this.active = {
         type: 'bag_run',
         stage: 'work', // 'work' | 'return'
@@ -574,7 +576,7 @@ export class LeroyHustleManager {
     // Either envelope can be collected first. The return trip is untimed.
     const timeLimit = Math.max(42, routeSeconds(LEROY_DOOR_OUTSIDE, picks),
       routeSeconds(LEROY_DOOR_OUTSIDE, [...picks].reverse()));
-    const pay = 185 + Math.floor(Math.random() * 76); // £185–£260
+    const pay = 185 + Math.floor(Math.random() * 76) + picks.filter(s=>s.north).length*25;
     this.active = {
       type: 'stash_sweep',
       stage: 'work', // 'work' | 'return'

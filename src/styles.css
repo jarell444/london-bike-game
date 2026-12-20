@@ -2050,3 +2050,7 @@ input[type="range"] {
   #nokoff[open].leaving {animation:nk-slide .18s ease-in reverse both}
   #nokoff[open].leaving::backdrop {animation:nk-dim .18s ease-in reverse both}
 }
+#nokoff[open] {overflow:visible}
+#nokoff #nk-toggle {position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 15px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px);width:48px;height:48px;padding:0;border:2px solid #ffffff65;border-radius:50%;display:grid;place-items:center;background:#101821}
+#nokoff:has(#nk-toggle)[open] #nk-toggle {animation:nk-dim .32s ease-in}
+#nokoff.leaving #nk-toggle {visibility:hidden}

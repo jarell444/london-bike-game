@@ -44,7 +44,7 @@ test('Leroy gives distinct stops and allows either collection order', () => {
 });
 
 test('delivery deadlines reflect the street routes and exclude the lock-up gap', () => {
-  assert.deepEqual(Object.fromEntries(DELIVERY_SPOTS.map(s => [s.id, s.seconds])), {
+  assert.deepEqual(Object.fromEntries(DELIVERY_SPOTS.filter(s=>!s.north).map(s => [s.id, s.seconds])), {
     pub: 8, books: 9, barbers: 9, launderette: 11, cafe: 12,
     bateson_4: 10, bateson_12: 11, bateson_20: 12, bateson_44: 15, bateson_62: 18,
     moorfields_a: 25, moorfields_b: 23, moorfields_c: 30, slopsburys: 27,

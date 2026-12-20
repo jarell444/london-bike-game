@@ -7,7 +7,7 @@ export const STATION_CALL_SCRIPT = [
     ['LEROY', "Welcome to London, mate. Even the rain costs extra down here."],
     ['YOU', "So what about that work you were on about?"],
     ['LEROY', "Already sorted it. Head west down the High Street, there's a chicken shop called Cluck Off."],
-    ['LEROY', "Tell the bloke behind the counter you're my lad from Liverpool. He's expecting you."],
+    ['LEROY', "Tell Craig behind the counter you're my lad from Liverpool. He's expecting you."],
     ['YOU', "Sound. What about that other thing you mentioned?"],
     ['LEROY', "Get a few quid in your pocket first. We'll talk."],
   ].map(([speaker, text], i) => ({
@@ -27,7 +27,7 @@ export const CLUCK_OFF_INTRO = [
     text: 'Leroy said you needed a delivery rider.',
   },
   {
-    speaker: 'COUNTER BLOKE',
+    speaker: 'CRAIG',
     tag: 'CLUCK OFF',
     accent: '#f6c445',
     pitch: 160,
@@ -41,7 +41,7 @@ export const CLUCK_OFF_INTRO = [
     text: "Fucking hell. How bad's the kitchen?",
   },
   {
-    speaker: 'COUNTER BLOKE',
+    speaker: 'CRAIG',
     tag: 'CLUCK OFF',
     accent: '#f6c445',
     pitch: 160,
@@ -55,7 +55,7 @@ export const CLUCK_OFF_INTRO = [
     text: "Right... so what's the job then?",
   },
   {
-    speaker: 'COUNTER BLOKE',
+    speaker: 'CRAIG',
     tag: 'CLUCK OFF',
     accent: '#f6c445',
     pitch: 160,

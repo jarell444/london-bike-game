@@ -1,6 +1,10 @@
-import { paintCivilian } from './civilians.js';
+import { paintCivilian, drawStride } from './civilians.js';
 // Location and event pools share a recent-history queue across the neighbourhood.
 export const STREET_LINES = {
+  yard:["Next day? I’ve been here three days.","That van’s got a flat.","Who signed for this, then?","Another bloody return.","That’s my last cage.","Put it by the shutter.","Tea break, finally.","Wrong depot again."],
+  garage:["Dave’s got the keys.","That’ll buff out.","You seen my ten mil?","Watch the wet paint.","Who left that jack there?","That tyre’s bald, mate.","Bring it back Monday.","Just waiting for the rain to stop."],
+  estate:["Lift’s gone again.","Who’s got the fob?","Wrong block, mate.","That’s my bus gone.","Last one in gets the kettle on.","Mind the swings.","Can you hear that alarm?","Leave it by the stairs."],
+  shops:["Ashraf’s got change.","Forgot the milk.","These bags are cutting my hands off.","They’ve moved the crisps again.","I only went in for one thing.","Double bag that, yeah?","Watch the eggs!","Shop’s still open."],
   boost: ["Fucking hell, slow down!", "Go on then, Tour de France!", "Mind me chips!", "That bike's quicker than my bus.", "Late for something?", "Oi! Easy, Lewis Hamilton!", "Nearly took me eyebrows off!", "Where's the fire?"],
   crash: ["Well, that looked expensive.", "Ten out of ten for the landing.", "You all right, mate?", "That wall came out of nowhere!", "Heard that from indoors.", "Oh, you absolute melon.", "Chain's still on at least.", "Someone get him a plaster."],
   pavement: ["There's a road there, mate.", "Pavement's for walking!", "Watch me toes!", "Wrong side of the kerb!", "Bell broken, is it?", "Oi! I've just cleaned these.", "Mind the pram!", "Use the bloody road!"],
@@ -12,8 +16,58 @@ export const STREET_LINES = {
   general: ["Rain's coming in sideways.", "You seen the price of rent?", "Last bus just went.", "I left the washing out.", "I'll ring you back.", "No, the OTHER bridge.", "Fancy a pint?", "I swear it was sunny earlier.", "You got the time?", "They've dug that road up again.", "I've lost me keys.", "Same time tomorrow?"],
 };
 
+// Endpoints are hand-placed on the pedestrian side of loading bays and kerbs.
+// A fourth field marks time indoors. Workers pause to load, unload or chat.
+export function districtPeople(){
+  return [
+    [0,'yard',[[157,-962,6],[183,-948,3],[146,-931,2]]],
+    [1,'yard',[[183,-965,5],[194,-935,2],[162,-940,4]]],
+    [4,'yard',[[11,-974,2],[9,-931,0],[-43,-924,3],[9,-931,0]]],
+    [5,'yard',[[253,-974,2],[269,-925,0],[309,-925,4],[269,-925,0]]],
+    [6,'yard',[[495,-976,1],[505,-940,1],[538,-922,4],[505,-940,1]]],
+    [2,'garage',[[-420,-175,6],[-399,-156,3],[-383,-177,4]]],
+    [3,'garage',[[-338,-171,2],[-321,-144,4],[-300,-178,3]]],
+    [7,'shops',[[85,-400,4,true],[91,-384,0],[228,-383,2],[91,-384,0]]],
+    [8,'shops',[[-71,-386,3],[38,-382,0],[85,-400,6,true],[38,-382,0]]],
+    [11,'food',[[585,-401,4,true],[595,-384,0],[468,-384,2],[595,-384,0]]],
+    [9,'estate',[[-729,-1054,3,true],[-729,-948,0],[-536,-948,4],[-729,-948,0]]],
+    [10,'estate',[[-380,-711,2,true],[-380,-680,0],[-518,-680,0],[-518,-942,5],[-518,-680,0],[-380,-680,0]]],
+    [8,'estate',[[-565,-934,5],[-638,-932,3]]],
+    [9,'food',[[558,-399,5],[574,-399,2,true],[537,-386,3]]],
+    [10,'food',[[537,-399,3],[552,-397,4],[580,-400,5,true],[521,-384,1]]],
+    [6,'garage',[[-198,-178,7],[-174,-181,5]]],
+    [0,'garage',[[-152,-176,5],[-162,-158,2]]]
+  ].map(([look,area,route],i)=>{
+    const [x,y]=route[0];
+    return {look,area,route,x,y,next:1,wait:(i*1.73)%5,stride:0,angle:i%2?Math.PI:0};
+  });
+}
+
+function stepLocal(p,dt,hurry){
+  p.walking=false;
+  p.running=hurry;
+  p.wait-=dt;
+  if(p.wait>0 && !hurry)return;
+  p.inside=false;
+  const [x,y,wait,inside]=p.route[p.next];
+  const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);
+  const step=Math.min(d,dt*(hurry?61:18+p.look%6));
+  if(d>0){
+    p.angle=Math.atan2(dy,dx);
+    p.x+=dx*step/d;p.y+=dy*step/d;
+    p.stride+=step;p.walking=true;
+  }
+  if(step===d){
+    p.next=(p.next+1)%p.route.length;
+    p.wait=wait;
+    p.inside=inside;
+    if(wait && p.area==='garage')p.angle=-Math.PI/2;
+  }
+}
+
 export class StreetLife {
   constructor() {
+    this.locals=districtPeople();
     this.people = [
       [-672,1052,0,0], [-650,1055,3,3], [545,79,1,1.5], [605,79,4,3.1],
       [224,949,2,1], [246,950,0,2.7], [-484,343,3,0], [-462,346,5,3],
@@ -48,6 +102,7 @@ export class StreetLife {
       if (audio.ctx && audio.sfxEnabled) this.ambience(audio,bike,police);
     }
     const sirens = police.heat && police.closestPursuerDist<210;
+    for(const p of this.locals)stepLocal(p,dt,!!sirens && near(p)<95);
     if (police.onFoot) {
       for (const u of police.units) if (u.runner && !u.runner.returning) {
         for (const p of traffic.peds) if (Math.hypot(p.x-u.runner.x,p.y-u.runner.y)<60) p.startle=.55;
@@ -55,7 +110,7 @@ export class StreetLife {
     }
     if (sirens) for (const p of traffic.peds) if (near(p)<95) p.startle=.45;
     if (this.cooldown>0) return;
-    const all = this.people.concat(traffic.peds);
+    const all = this.people.concat(traffic.peds,this.locals.filter(p=>!p.inside));
     const p = all.reduce((a,b)=>near(a)<near(b)?a:b);
     if (near(p)>96) return;
     let kind = 'general';
@@ -65,6 +120,7 @@ export class StreetLife {
     else if (salbo.stage==='done' && Math.random()<.18) kind='rumours';
     else if (bike.boosting) kind='boost';
     else if (bike.speed>40 && world.isPavement(bike.x,bike.y)) kind='pavement';
+    else if (p.area) kind=p.area;
     else if (near({x:168,y:74})<115) kind='food';
     else if (near({x:245,y:1030})<220) kind='fuel';
     else if (bike.speed>40) return;
@@ -103,6 +159,15 @@ export class StreetLife {
     }
   }
   draw(ctx,tex,police) {
+    for(const p of this.locals){
+      if(p.inside)continue;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.fillStyle='#080c1255';ctx.beginPath();ctx.ellipse(1,2,7,6,0,0,Math.PI*2);ctx.fill();
+      ctx.rotate(p.angle);
+      drawStride(ctx,tex.workers,p.look,p.walking?p.stride:0,p.running);
+      ctx.restore();
+    }
     for (const p of this.people) {
       ctx.save();
       ctx.translate(p.x,p.y);

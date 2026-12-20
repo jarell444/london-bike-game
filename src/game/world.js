@@ -42,7 +42,7 @@ export class World {
       { x: -980, y: -60, w: 406, h: 124, kind: 'north-west-row' },
       // Bateson North Spur outer walls & roadworks barrier
       { x: -660, y: -180, w: 86, h: 244, kind: 'spur-west' },
-      { x: -464, y: -156, w: 90, h: 220, kind: 'spur-east' },
+      { x: -464, y: -136, w: 90, h: 200, kind: 'spur-east' },
       ...(city.northClosed ? [{ x: -574, y: -120, w: 110, h: 42, kind: 'barrier-north' }] : []),
 
       ...EAST_TERRACES.map(row => ({ ...row, kind: 'east-row' })),
@@ -181,7 +181,7 @@ export class World {
 
       // === BATESON — North Residential Spur Houses ===
       { x: -664, y: -156, w: 90, h: 108, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
-      { x: -464, y: -156, w: 90, h: 108, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
+      { x: -464, y: -136, w: 90, h: 88, roof: 'roofPitched', wall: 'side', southWall: 'side', height: 28 },
 
       // === BATESON — Transition Residential Block ===
       { x: -234, y: 214, w: 122, h: 112, roof: 'roofPitched', wall: 'side', southWall: 'houseSemi', height: 30, facadeLift: 10 },
@@ -277,7 +277,7 @@ export class World {
       { x: -458, y: 1112, r: 17 },
     ];
 
-    // Story NPCs (cast.png roles: 0 = Counter Bloke, 1 = Leroy, 2 = Bloke in dressing gown)
+    // Story NPCs (cast.png roles: 0 = Craig, 1 = Leroy, 2 = Bloke in dressing gown)
     this.npcs = [
       { role: 0, x: 130, y: 72, heading: Math.PI / 2, stride: 0, walking: false },
       { role: 1, x: 526, y: 400, heading: -Math.PI / 2, stride: 0, walking: false, hidden: true },
@@ -1361,7 +1361,7 @@ export class World {
 
   drawNPCs(ctx) {
     for (const n of this.npcs) {
-      if (n.role === 0 || n.hidden) continue; // Counter Bloke works indoors; Leroy moves to his Bateson house after Mission 1
+      if (n.role === 0 || n.hidden) continue; // Craig works indoors; Leroy moves to his Bateson house after Mission 1
       if (n.role === 1 && this.t.leroyStanding) {
         ctx.save();
         ctx.fillStyle = 'rgba(10, 14, 20, 0.48)';

@@ -113,3 +113,12 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 22 · Phone and bike polish
 - Phone save version 2 completes earlier legacy exchanges once. Keep the latest state and preserve new unanswered messages. The phone button sits above Boost. Close the modal after the slide finishes so gameplay stays paused.
 - main.js drawBike uses parkedBike.png while the station rider is on foot. Keep mounted and parked alignment shared. Dismounting during free ride is still future work.
+
+### Barrenwell cast
+- Craig works at the original Cluck Off. Keep his existing NOKOFF contact at index 1 so past replies survive. Cluck Off remains the business name.
+- Ashraf runs Happy Slapper. Neither Ashraf nor the Cluck Around employee belongs in NOKOFF yet. Leave the two new contact portraits out.
+
+### Beta 23 · Barrenwell
+- Happy Slapper shares the full convenience catalogue. Cluck Around sells meals and slush only. Keep jobs locked until the later story update.
+- northernStops supplies repeat deliveries. Run tests/barrenwell.test.js after moving doors, yard props or districtPeople routes. Keep the two industrial police lanes open and station officers in witness and arrest checks.
+- NOKOFF mirrors the HUD button inside the modal so tapping the same spot dismisses any app with the usual slide.

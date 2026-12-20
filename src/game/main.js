@@ -816,7 +816,7 @@ async function boot() {
     interior.enter();
     audio.playShopBell();
     audio.setIndoorMode(true);
-    showToast(`Welcome to ${interior.shop.name}! Walk to Upgrades or the Till.`, 3.0);
+    showToast(interior.shop.welcome || `Welcome to ${interior.shop.name}! Walk to Upgrades or the Till.`, 3.0);
   }
 
   function exitCornerShop() {
@@ -888,9 +888,9 @@ async function boot() {
     audio.playShopBell();
     audio.setIndoorMode(true);
     if (mission.state === 'ride_to_shop') {
-      showToast('Walk up to the Counter Bloke behind the till!', 3.0);
+      showToast('Talk to Craig behind the till!', 3.0);
     } else if (mission.state === 'complete') {
-      showToast('Walk up to the counter to grab a hot delivery run!', 3.0);
+      showToast('Talk to Craig for a delivery run!', 3.0);
     }
   }
 
@@ -1049,10 +1049,11 @@ async function boot() {
     syncWalletUI();
     syncBagUI();
     shopTitleEl.textContent = `${interior.shop.name.toUpperCase()} · TILL`;
-    shopSubEl.textContent = '"Corner-shop supplies, mate — stashed straight in your Bag for the street."';
+    shopSubEl.textContent = interior.shop.quote || '"Corner-shop supplies, mate — stashed straight in your Bag for the street."';
 
     shopItemsEl.innerHTML = '';
     for (const item of TILL_CATALOG) {
+      if (interior.shop.texture==='chickenInterior' && !['slush','meal'].includes(item.id)) continue;
       const ownedQty = getBagCount(item.id);
       const isFull = ownedQty >= BAG_MAX_PER_ITEM;
       const effectivePrice = settings.devMode ? 0 : item.price;
@@ -1335,7 +1336,7 @@ async function boot() {
     bagDetailDesc.textContent =
       qty > 0
         ? active.desc
-        : `${active.desc} (Buy at One Plop or Bossman Fuels for £${active.price}.)`;
+        : `${active.desc} (Buy at One Plop, Happy Slapper or Bossman Fuels for £${active.price}.)`;
 
     if (qty <= 0) {
       btnUseBagItem.textContent = 'EMPTY';
@@ -2535,7 +2536,7 @@ async function boot() {
   function handlePoliceCrime(kind, drop) {
     if (mission.state !== 'complete') return;
     if (kind === 'phone_snatch') {
-      police.phoneTheft(bike, drop, [...traffic.peds, ...streets.people], policeCallbacks());
+      police.phoneTheft(bike, drop, [...traffic.peds, ...streets.people,...streets.locals.filter(p=>!p.inside)], policeCallbacks());
     } else if (kind === 'bag_drop') {
       const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
       if (witnessed) fleeFromDrop(drop);
@@ -2956,7 +2957,7 @@ async function boot() {
           el.classList.toggle('active', a.active);
         };
         if (isCluck) {
-          lblTill.textContent = mission.state === 'complete' ? 'DELIVERIES' : 'COUNTER';
+          lblTill.textContent = mission.state === 'complete' ? 'DELIVERIES' : 'CRAIG';
           place(lblTill, anchors.counter);
           lblUpgrades.hidden = true;
           lblExit.textContent = 'EXIT';
@@ -2975,11 +2976,12 @@ async function boot() {
           lblExit.textContent = 'EXIT';
           place(lblExit, anchors.exit);
         } else {
-          lblTill.textContent = isLockup ? 'WARDROBE' : 'TILL';
+          lblTill.textContent = isLockup ? 'WARDROBE' : interior.shop.keeper?.toUpperCase() || 'TILL';
           lblUpgrades.textContent = isLockup ? 'BIKES' : 'UPGRADES';
           lblExit.textContent = 'EXIT';
           place(lblTill, isLockup ? anchors.wardrobe : anchors.till);
-          place(lblUpgrades, isLockup ? anchors.bikes : anchors.upgrades);
+          if (!isLockup && !anchors.upgrades) lblUpgrades.hidden=true;
+          else place(lblUpgrades, isLockup ? anchors.bikes : anchors.upgrades);
           place(lblExit, anchors.exit);
         }
       } else {
@@ -3106,7 +3108,7 @@ async function boot() {
       police.speechTime>1.7 && police.speaker ?
         {line:police.line,x:police.speaker.x,startY:police.speaker.y} :
       rival.speech ? {line:rival.speech,x:rival.car.x,startY:rival.car.y} :
-      streets.timer>0 && !rival.chasing && !bannerTimer && mission.state==='complete' &&
+      streets.timer>0 && !streets.speaker?.inside && !rival.chasing && !bannerTimer && mission.state==='complete' &&
       !mission.isPlayerControlLocked() && !rival.near(bike) ? {line:streets.line,x:streets.speaker.x,startY:streets.speaker.y} : null);
     customerLine.hidden = screen !== 'play' || !comment;
     if (!customerLine.hidden) {

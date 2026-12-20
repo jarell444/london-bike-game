@@ -43,21 +43,28 @@ function makeBarrenwell() {
   for(const [i,x] of [-86,154,398].entries()) {
     block(x,-1150,204,164,'bwDepot'+i,'Roof'+[5,4,2][i],5,38,46,[4+i,10]);
   }
-  for(const [i,x,y] of [[0,-35,-942],[1,294,-920],[2,455,-951],[2,553,-926]])
+  for(const [i,x,y] of [[0,-46,-950],[1,326,-950],[2,432,-950],[2,570,-947]])
     prop('Van'+i,x,y,79,36,true);
-  for(const [i,x,y,w,h] of [[0,43,-963,22,30],[1,65,-954,22,19],[2,91,-968,17,16],
-    [3,159,-950,15,13],[4,172,-971,22,21],[5,143,-969,15,11],
-    [6,549,-968,26,26],[7,581,-968,26,26],[8,397,-964,29,18]])
+  for(const [i,x,y,w,h] of [[0,62,-963,22,30],[1,81,-954,22,19],[2,106,-968,17,16],
+    [3,347,-977,14,12],[4,326,-976,19,16],[5,307,-977,15,11],
+    [6,545,-976,20,18],[7,575,-976,20,18],[8,397,-964,29,18]])
     prop('Parcel'+i,x,y,w,h,i===0||i>=6);
   block(-88,-832,220,126,'bwWall5','Old4',5,30,8,[4,5]);
   block(272,-832,188,126,'bwShop3','Roof4',4,28,19,[6,11]);
   block(504,-832,106,126,'bwWall4','Old5',5,28,19);
-  prop('Cargo',-8,-865,178,30,true);
-  prop('Street1',567,-859,44,28,true);
+  prop('Cargo',-8,-850,178,30,true);
+  prop('Street1',567,-848,44,28,true);
   prop('Street7',493,-718,18,15,true);
   prop('Mark4',377,-685,28,17);
   prop('Paint2',69,-683,32,34);
+  // Keep the apron, courier paths and entrances free of scenery.
+  for (const [i,x,y,w,h] of [[0,130,-968,19,24],[1,380,-955,19,24],
+    [2,-439,-181,17,16],[3,624,-402,24,20],[4,195,-972,9,12],
+    [5,-365,-181,15,15],[4,-670,-403,9,12],[3,-215,-400,22,18]])
+    prop('Work'+i,x,y,w,h);
   // Old Market Road
+  const chicken={name:'Cluck Around',x:585,y:-397};
+  const happySlapper={name:'Happy Slapper',keeper:'Ashraf',x:85,y:-397};
   for(const [x,w,face,roof,wall] of [
     [-814,210,'bwDepot3','Old2',2],[-444,194,'houseSemi','Old0',0],
     [-208,156,'houseSemi','Roof1',1],[4,152,'bwShop1','Roof2',0],
@@ -87,8 +94,8 @@ function makeBarrenwell() {
     if(face) buildings.push({...rect(x,-266,w,76),railPier:true});
     else lights.push({x:x+w/2,y:-195,r:56,color:'255,184,85',alpha:.23});
   }
-  prop('Street10',-316,-108,32,18,true);
-  prop('Street11',-318,-132,20,14);
+  prop('Street10',-313,-99,32,18,true);
+  prop('Street11',-313,-117,20,14);
 
   // Different garden widths and gaps, with a clear rear access route.
   for(const [i,x,y] of [[0,-924,-139],[1,-810,-126],[2,-291,-133],
@@ -111,7 +118,7 @@ function makeBarrenwell() {
   // Set back from doorways and vehicle bays, with separate light pools.
   for(const x of [-785,-299,-91,125,356,528])post(x,-389,x===-785);
   for(const {x,y} of entrances.slice(0,2))post(x+32,y+42,false);
-  for(const x of [-69,126,344,609])post(x,-964,true);
+  for(const x of [-101,116,371,624])post(x,-964,true);
   post(448,-681,true);
   const marks=[];
   // Draw each edge only where the other roads leave it exposed.
@@ -130,7 +137,7 @@ function makeBarrenwell() {
       }
     }
   }
-  return {name:'Barrenwell',marks,trees,entrances,railway,posts,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
+  return {name:'Barrenwell',happySlapper,chicken,marks,trees,entrances,railway,posts,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
     connectBatesonSpur:true,roads,buildings,colliders,props,lights,
     surfaces:[rect(-118,-1218,770,556)],
     labels:[['GREY HILL RD',250,-1260],['DITTON ESTATE',-520,-940],
@@ -139,6 +146,8 @@ function makeBarrenwell() {
     zoneAt(x,y) {
       if(x>738)return 'RIVER SCAM';
       if(y>-297)return 'SCABBY ARCHES';
+      if(Math.hypot(x-chicken.x,y-chicken.y)<24)return 'CLUCK AROUND';
+      if(Math.hypot(x-happySlapper.x,y-happySlapper.y)<24) return (happySlapper.name+' · '+happySlapper.keeper).toUpperCase();
       if(y>-675)return 'OLD MARKET ROAD';
       if(y<-1210)return 'GREY HILL ROAD';
       if(x<-204)return 'DITTON ESTATE';
