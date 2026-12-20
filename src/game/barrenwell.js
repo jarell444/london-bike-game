@@ -72,7 +72,8 @@ function makeBarrenwell() {
     block(x,-518,w,108,face,roof,wall,34,40,[wall,wall+5]);
     lamp(x+w/2,-403,3);
   }
-  prop('Street8',32,-397,11,18,true);
+  prop('Street8',32,-402,15,24);
+  colliders.push({...rect(27,-398,10,8),kind:'postbox'});
   prop('Street9',-328,-566,57,20,true);
   prop('Paint0',-328,-598,52,34);
   for(const [i,x,y,size] of [[1,104,-388,13],[0,114,-399,9],[2,148,-391,8],
@@ -95,7 +96,7 @@ function makeBarrenwell() {
   }
   prop('Street10',-324,-173,32,18,true);
   prop('Street11',-357,-174,20,14);
-  prop('Street3',-28,-170,42,24,true);
+
   // Different garden widths and gaps, with a clear rear access route.
   for(const [i,x,y] of [[0,-924,-139],[1,-810,-126],[2,-291,-133],
     [3,-125,-141],[4,12,-125],[5,356,-137]]) {
@@ -105,7 +106,15 @@ function makeBarrenwell() {
   }
   for(const [i,y] of [[4,-1180],[7,-1146],[8,-963],[6,-798],[5,-762],[4,-479],[8,-352]])
     prop('Green'+i,748,y,17,24);
-  for(const x of [-808,-627,-411,-249,17,157,357,588])lamp(x,-674,x<0?0:1);
+  // Arms point over the kerb. The posts are decorative so riders can use the pavement.
+  const posts=[];
+  function post(x,y,led,dir=1){
+    posts.push({x,y,led,dir});
+    lights.push({x,y:y+dir*20,r:55,color:led?'189,232,255':'255,183,74',alpha:led ? .31 : .38});
+  }
+  for(const x of [-808,-627,-411,-249,17,157,357,588])post(x,-674,x>0);
+  for(const x of [-740,-332,20,310,568])post(x,-1206,x>0,-1);
+  for(const x of [-721,-385,128,484])post(x,-289,false,-1);
   lamp(368,-700,4);
   lamp(589,-989,5);
   const marks=[];
@@ -125,7 +134,7 @@ function makeBarrenwell() {
       }
     }
   }
-  return {name:'Barrenwell',marks,trees,entrances,railway,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
+  return {name:'Barrenwell',marks,trees,entrances,railway,posts,bounds:{minX:-964,maxX:876,minY:-1360,maxY:-88},
     connectBatesonSpur:true,roads,buildings,colliders,props,lights,
     surfaces:[rect(-118,-1218,770,556)],
     labels:[['GREY HILL RD',250,-1260],['DITTON ESTATE',-520,-940],
@@ -143,15 +152,93 @@ function makeBarrenwell() {
 }
 export const BARRENWELL=makeBarrenwell();
 
+// Fade by distance to the deck, independent of speed and travel direction.
+export function spanOpacity(bike,mid,width) {
+  if(!bike)return 1;
+  const k=Math.max(0,Math.min(1,(118-Math.abs(bike.y+245))/65,
+    (width/2+24-Math.abs(bike.x-mid))/30));
+  return 1-.88*k*k*(3-2*k);
+}
+
+function drawPortal(ctx,t,mid,width) {
+  const path=width===72;
+  const r=path?22:42, h=path?25:18;
+  // Cut the actual path/road width out of the wall, including its lane paint.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(mid-width/2,-227,width,37);
+  ctx.moveTo(mid-r,-190);
+  ctx.ellipse(mid,-195,r,h,0,Math.PI,2*Math.PI);
+  ctx.lineTo(mid+r,-190);
+  ctx.closePath();
+  ctx.clip('evenodd');
+  ctx.drawImage(t.bwWall1,mid-width/2,-227,width,37);
+  ctx.beginPath();
+  ctx.ellipse(mid,-195,r+3,h+3,0,Math.PI,2*Math.PI);
+  ctx.strokeStyle='#553528';
+  ctx.lineWidth=7;
+  ctx.stroke();
+  ctx.setLineDash([4,1]);
+  ctx.strokeStyle=path?'#c18057':'#dfa743';
+  ctx.lineWidth=4;
+  ctx.stroke();
+  ctx.restore();
+  for(const side of [-1,1]){
+    const u=mid+side*(r+7);
+    ctx.drawImage(t.bwLight3,u-4,-204,8,9);
+    const z=ctx.createRadialGradient(u,-199,1,u,-199,17);
+    z.addColorStop(0,'#ffad3877');
+    z.addColorStop(1,'#ffad3800');
+    ctx.fillStyle=z;
+    ctx.fillRect(u-17,-216,34,34);
+  }
+}
+
+function drawStreetPosts(ctx,t,view,posts) {
+  function line(x,y,u,v,size,color){
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(u,v);
+    ctx.strokeStyle=color;
+    ctx.lineWidth=size;
+    ctx.stroke();
+  }
+  for(const {x,y,led,dir} of posts){
+    if(Math.abs(x-view.x)>ctx.canvas.width/2+72 || Math.abs(y-view.y)>ctx.canvas.height/2+72)continue;
+    const u=Math.round(x+(x-view.x)*.077),v=Math.round(y-9+(y-view.y)*.08);
+    line(x,y,x+10,y+12,5,'#11131b77');
+    ctx.fillStyle='#15191a';
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fill();
+    line(x,y,u,v,4,'#15191c');
+    line(x-1,y,u-1,v,1.6,'#858683');
+    line(u,v,u,v+12*dir,3,'#272828');
+    line(u-1,v,u-1,v+12*dir,1,'#a6a49b');
+    ctx.save();
+    ctx.translate(u,v+10*dir);
+    ctx.rotate(dir*Math.PI/2);
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(led?t.bwLampLed:t.bwLampAmber,-2,-4,21,8);
+    ctx.restore();
+  }
+}
+
 export function drawBarrenwell(ctx,world,view,over,bike) {
   if(!world.city.barrenwell || view.y-ctx.canvas.height/2>110)return;
   const t=world.t;
   ctx.save();
   if(over) {
-    // Use a single fixed extrusion for the continuous viaduct. No per-block parallax.
+    drawStreetPosts(ctx,t,view,world.city.barrenwell.posts);
+    // The whole deck shares one offset. Shear every face back to its fixed foot.
+    const dx=Math.round(Math.max(-12,Math.min(12,(210-view.x)*.016)));
+    const height=Math.round(Math.max(13,Math.min(32,22+(view.y+245)*.075)));
     for(const [x,w,face] of world.city.barrenwell.railway) {
-      ctx.globalAlpha=!face && bike && bike.x>x-12 && bike.x<x+w+12 &&
-        Math.abs(bike.y+230)<84 ? .22 : 1;
+      const mid=x+w/2;
+      ctx.save();
+      if(!face)ctx.globalAlpha=spanOpacity(bike,mid,w);
+      ctx.save();
+      ctx.translate(dx,37-height);
       for(let i=0;i<w;i+=96) {
         const width=Math.min(96,w-i);
         for(const y of [-300,-268]) {
@@ -160,8 +247,13 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
         }
         ctx.drawImage(t.bwSteel0,x+i,-236,width,9);
       }
-      ctx.drawImage(face?t[face]:w===72?t.bwArch1:t.bwArch0,x,-227,w,37);
-      if(!face&&w===112)ctx.drawImage(t.bwSteel3,x,-227,w,5);
+      ctx.restore();
+      ctx.translate(0,-190);
+      ctx.transform(1,0,-dx/37,height/37,0,0);
+      ctx.translate(0,190);
+      if(face)ctx.drawImage(t[face],x,-227,w,37);
+      else drawPortal(ctx,t,mid,w);
+      ctx.restore();
     }
     ctx.restore();
     return;
@@ -206,6 +298,17 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
     if(!visible(m.x,m.y))continue;
     ctx.fillStyle=m.colour;
     ctx.fillRect(m.x,m.y,m.w,m.h);
+  }
+  for(const [x,width,face] of world.city.barrenwell.railway){
+    if(face || !visible(x+width/2,-245))continue;
+    if(width===72)ctx.drawImage(t.bwPaint4,x+24,-168,24,19);
+    const shade=ctx.createLinearGradient(0,-300,0,-183);
+    shade.addColorStop(0,'#05081822');
+    shade.addColorStop(.28,'#05081899');
+    shade.addColorStop(.72,'#050818aa');
+    shade.addColorStop(1,'#05081800');
+    ctx.fillStyle=shade;
+    ctx.fillRect(x,-300,width,117);
   }
   for(const {key,x,y,w,h,solid} of world.city.barrenwell.props) {
     if(!visible(x,y))continue;

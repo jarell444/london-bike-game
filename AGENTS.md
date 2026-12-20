@@ -83,3 +83,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 13 · Ditton and Scabby Arches
 - Use BARRENWELL.entrances (NW, NE, SW, SE) for future door targets. Approach from positive Y. Leave the 34-unit paved routes unobstructed. Ditton remains exterior-only.
 - Railway spans share a fixed projection. railPier rectangles supply map and collision only. Keep them out of the general roof pass to avoid camera drift. Check the three individual fades.
+
+### Beta 14 · Railway and lights
+- The viaduct shares one camera projection anchored at y=-190. drawPortal cuts the road or path out of the wall. spanOpacity fades only the occupied crossing based on rider distance. Keep street posts decorative and their lamp heads projected over the kerb. The Old Market Road postbox collides only at its base.

@@ -1,3 +1,4 @@
+import { spanOpacity } from '../src/game/barrenwell.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CITY, createCity, mapProjection, clampCamera } from '../src/game/city.js';
@@ -105,4 +106,37 @@ test('railway spans meet, and only openings permit passage',()=>{
   }
   assert.equal(edge,786);
   assert.ok(!world.buildings.some(b=>b.railPier));
+});
+
+test('arch fades are gradual, symmetric and local to the occupied span',()=>{
+  const world=new World({});
+  const gaps=CITY.barrenwell.railway.filter(([, ,face])=>!face);
+  assert.equal(gaps.length,3);
+  for(const [left,width] of gaps){
+    const x=left+width/2;
+    let previous=1;
+    for(let distance=130;distance>=0;distance--){
+      const bike={x,y:-245+distance};
+      const opacity=spanOpacity(bike,x,width);
+      assert.equal(opacity,spanOpacity({x,y:-245-distance},x,width));
+      assert.ok(opacity<=previous && previous-opacity<.025);
+      previous=opacity;
+      for(const [a,w] of gaps)if(a!==left)assert.equal(spanOpacity(bike,a+w/2,w),1);
+    }
+    assert.ok(previous<.15);
+    for(const offset of width===72?[-11,0,11]:[-30,0,30]){
+      for(let y=-307;y<=-175;y++)assert.ok(!world.resolveCircle(x+offset,y,9).collided);
+    }
+  }
+});
+
+test('lamp bases, former couch and postbox bypass stay rideable',()=>{
+  const world=new World({});
+  const {posts,props}=CITY.barrenwell;
+  assert.ok(posts.some(p=>p.led)&&posts.some(p=>!p.led));
+  for(const {x,y} of [...posts,{x:-28,y:-170}])
+    assert.ok(!world.resolveCircle(x,y,9).collided,[x,y].join(','));
+  assert.ok(!props.some(p=>p.key==='bwStreet3'));
+  assert.ok(world.resolveCircle(32,-394,4).collided);
+  for(let x=12;x<53;x++)assert.ok(!world.resolveCircle(x,-380,9).collided);
 });
