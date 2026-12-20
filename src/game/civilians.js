@@ -23,35 +23,27 @@ export function chooseLook(person, neighbours = [], excluded = [], spread = fals
 }
 
 export function dressNeighbourhood(walkers, groups) {
-  // Keep the three trial outfits together on the existing park routes.
-  const park = walkers.filter(p => p.mode === 'park').slice(0,3);
-  park.forEach((p,i) => { p.variant = [13,16,17][i]; });
-  const assigned = [...park];
+  const assigned = [];
   // Save the fixed Green Run and Block A buyers for their story encounters.
   for (const p of [...walkers, ...groups]) {
-    if (park.includes(p)) continue;
     p.variant = chooseLook(p, assigned, [7,9,4], true);
     assigned.push(p);
   }
   return assigned;
 }
 
-// The first row contains three complete officer poses and the dressing gown.
-function localFrame(ctx, sheet, index) {
-  const cell = sheet.width / 4;
-  ctx.drawImage(sheet, index%4*cell, Math.floor(index/4)*cell, cell, cell, -10,-10,20,20);
-}
-
-// scripts/bake-strides.html packs idle poses into row zero, then four
-// rows per character (two per gait). Distances are world units per cycle.
-const strideRows = new Map([['robe',1],[13,2],[16,3],[17,4]]);
+// Each pair of rows contains idle + 48 walking poses, then 48 running poses.
+// The source rig has a 25-unit canvas. Its 22.5-unit footprint brings
+// shoulders back to ~15 units. Scale the stride too, keeping planted feet still.
 function drawStride(ctx, sheet, row, distance, running) {
-  const frame = Math.round(distance * 48 / (running ? 26 : 18)) % 48;
-  const col = distance ? frame % 24 : row;
-  const line = distance ? 1 + row*4 + (running ? 2 : 0) + Math.floor(frame/24) : 0;
+  const scale = 0.9;
+  const size = 25 * scale;
+  const cycle = (running ? 26 : 18) * scale;
+  const col = distance ? 1 + Math.round(distance * 48 / cycle) % 48 : 0;
+  const line = row * 2 + (running && distance ? 1 : 0);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(sheet, col*80, line*80, 80,80, -12.5,-12.5,25,25);
+  ctx.drawImage(sheet, col*40, line*40, 40,40, -size/2,-size/2,size,size);
   ctx.restore();
 }
 
@@ -68,30 +60,8 @@ export function drawConstable(ctx, textures, p, running) {
 }
 
 export function paintCivilian(ctx, textures, variant, distance = 0, running = false) {
-  const row = strideRows.get(variant);
-  if (row !== undefined) return drawStride(ctx, textures.strideCycles, row, distance, running);
-  const step = Math.sin(distance * Math.PI / (running ? 13 : 9));
-  ctx.save();
-  if (distance) {
-    ctx.translate(running ? 1 : 0, step * .55);
-    ctx.rotate(step * (running ? .16 : .09));
-    // Keep the trailing foot under the coat. Only the leading toe emerges.
-    const toe = 5 + Math.abs(step) * (running ? 4 : 3);
-    ctx.fillStyle = '#171a20';
-    ctx.beginPath();
-    ctx.ellipse(toe-1, Math.sign(step)*3, 2.5, 1.65, 0, 0, Math.PI*2);
-    ctx.fill();
-    ctx.fillStyle = '#aaa899';
-    ctx.fillRect(toe, Math.sign(step)*3-1, 1, 2);
-  }
-  if (variant >= 12) {
-    localFrame(ctx, textures.locals, variant-8);
-  } else {
-    const sheet = variant < 6 ? textures.pedestrians : textures.pedestriansExtra;
-    const cell = sheet.width / 3;
-    ctx.drawImage(sheet, variant%3*cell, Math.floor(variant%6/3)*cell, cell,cell,-10,-10,20,20);
-  }
-  ctx.restore();
+  const row = variant === 'robe' ? 1 : variant + 2;
+  drawStride(ctx, textures.strideCycles, row, distance, running);
 }
 
 export function drawCivilian(ctx, textures, person, heading, walking, running = false) {

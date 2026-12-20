@@ -5,7 +5,8 @@
      Save the generated sheet in game-source/art. No runtime rendering dependencies. -->
 <a download="strideCycles.webp">Preparing cycles…</a>
 <script>
-const atlas = new Image(), TAU = 2*Math.PI;
+let atlas;
+const TAU = 2*Math.PI;
 let parts;
 const anchors=[154,426,691,962,1233];
 // The sleeve seams follow the actual edges of each outfit, upper then lower.
@@ -48,7 +49,7 @@ function rig(c,i,p,run){
   c.drawImage(shoes[k],-v[3]-13,-135+y-v[4+k]);c.restore()
  }
  c.translate((run?7:0)+bob*1.3,3*Math.sin(p*TAU));
- c.fillStyle=['#21222a','#591f2c','#b85810','#15404b','#202237'][i];c.beginPath();c.ellipse(-9,0,58,89,0,0,TAU);c.fill();
+ c.fillStyle=['#21222a','#591f2c','#b85810','#15404b','#202237'][i] || '#242633';c.beginPath();c.ellipse(-9,0,58,89,0,0,TAU);c.fill();
  c.drawImage(shoulders,-142,-135);
  for(let k=0;k<2;k++){
   const side=k*2-1,reach=side*s;
@@ -61,24 +62,66 @@ function bake(i,j,r){
  const c=document.createElement('canvas');c.width=310;c.height=290;rig(c.getContext('2d'),i,j/48,r);return c
 }
 
-atlas.onload=()=>{
-  parts=anchors.map((_,i)=>build(i));
+
+// Centre the older outfits by visible bounds, ignoring faint background noise.
+// Map them to the same shoulder and toe coordinates as the five original rigs.
+function register(source, columns, index) {
+  const size=source.width/columns;
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=size;
+  const g=tile.getContext('2d');
+  g.drawImage(source,-(index%columns)*size,-Math.floor(index/columns)*size);
+  const data=g.getImageData(0,0,size,size).data;
+  let l=size,r=0,t=size,b=0;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    if(data[(y*size+x)*4+3]<128) continue;
+    l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+  }
+  const out=document.createElement('canvas');
+  out.width=290;out.height=270;
+  const h=out.getContext('2d');
+  const width=Math.min(194,216*(r-l)/(b-t));
+  h.drawImage(tile,l,t,r-l+1,b-t+1,145-width/2,27,width,216);
+  return out;
+}
+
+async function load(name){
+  const image=new Image();
+  image.src='../game-source/art/'+name+'.webp';
+  await image.decode();
+  return image;
+}
+async function generate(){
+  const [trial,first,second,last]=await Promise.all(
+    ['strides','pedestrians','pedestriansExtra','locals'].map(load));
   const sheet=document.createElement('canvas');
-  sheet.width=24*80;
-  sheet.height=21*80;
+  // Two lines of 49 cells per actor. Column zero is idle.
+  sheet.width=49*40;
+  sheet.height=52*40;
   const ctx=sheet.getContext('2d');
   ctx.imageSmoothingQuality='high';
-  for(let row=0;row<5;row++){
-    // Keep the original idle drawing at the same centre and scale.
-    ctx.drawImage(atlas,145-128,anchors[row]-128,256,256,row*80+8,8,64,64);
+  parts=[];
+  for(let row=0;row<26;row++){
+    const id=row-2;
+    const original=[-2,-1,13,16,17].indexOf(id);
+    let i=original;
+    if(original>=0) atlas=trial;
+    else {
+      atlas=id<6?register(first,3,id):id<12?register(second,3,id-6):register(last,4,id-8);
+      i=anchors.length;
+      anchors.push(135);
+      cuts.push(['M42 135 Q56 78 113 72 L177 85 Q224 136 177 187 L116 199 Q58 193 42 135',87,184,201,109,161]);
+    }
+    parts[i]=build(i);
+    ctx.drawImage(atlas,17,anchors[i]-128,256,256,4,row*80+4,32,32);
     for(let mode=0;mode<2;mode++)for(let frame=0;frame<48;frame++){
-      const x=frame%24*80, y=(1+row*4+mode*2+Math.floor(frame/24))*80;
-      ctx.drawImage(bake(row,frame,mode),x+1.25,y+3.75,77.5,72.5);
+      const x=(frame+1)*40,y=(row*2+mode)*40;
+      ctx.drawImage(bake(i,frame,mode),x+.625,y+1.875,38.75,36.25);
     }
   }
   const link=document.querySelector('a');
-  link.href=sheet.toDataURL('image/webp',.95);
+  link.href=sheet.toDataURL('image/webp',.97);
   link.textContent='Save strideCycles.webp';
-};
-atlas.src='../game-source/art/strides.webp';
+}
+generate();
 </script>

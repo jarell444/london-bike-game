@@ -1,3 +1,4 @@
+import { paintCivilian } from './civilians.js';
 import { LEROY_DOOR_OUTSIDE } from './leroy.js';
 
 // Only activity after the Green Run payout counts. The lock-up isn't an event.
@@ -221,7 +222,10 @@ export class SalboMission {
   draw(ctx,tex,t) {
     if (this.stage==='drop' || this.stage==='meet') {
       const p = this.target();
-      ctx.drawImage(tex.pedestrians,400,400,400,400,p.x-10,p.y-10,20,20);
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      paintCivilian(ctx,tex,4);
+      ctx.restore();
     }
     if (!this.chasing && this.stage!=='approach' && this.stage!=='meet') return;
     const c = this.car;

@@ -8,7 +8,7 @@ android {
         applicationId 'game.londonbike.ridetest'
         minSdk 26
         targetSdk 34
-        versionCode 66
-        versionName '2.0-beta.18'
+        versionCode 67
+        versionName '2.0-beta.19'
     }
 }

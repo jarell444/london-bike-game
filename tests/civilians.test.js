@@ -7,14 +7,15 @@ import { paintCivilian, dressNeighbourhood, chooseLook, drawConstable } from '..
 test('Green Run buyers use distinct valid civilian cells and retain them in flight', () => {
   const mission = new GreenRunMission();
   mission.startDrops();
-  const textures = {pedestrians:{width:1200}, pedestriansExtra:{width:1536}};
+  const textures = {strideCycles:{width:1960}};
   const frames = [];
   const ctx = {save(){},restore(){},translate(){},rotate(){},fillRect(){},beginPath(){},ellipse(){},fill(){},
     drawImage(sheet,x,y){frames.push([sheet.width,x,y]);}};
   for (const buyer of mission.drops) {
     paintCivilian(ctx,textures,buyer.variant);
     paintCivilian(ctx,textures,buyer.variant,5);
-    assert.deepEqual(frames.at(-1),frames.at(-2));
+    assert.equal(frames.at(-1)[2],frames.at(-2)[2]);
+    assert.notEqual(frames.at(-1)[1],frames.at(-2)[1]);
     assert.ok(buyer.variant>=0 && buyer.variant<12);
   }
   assert.notDeepEqual(frames[0],frames[2]);
@@ -39,29 +40,27 @@ test('Bateson Park walkers, groups and buyers have distinct outfits', () => {
   assert.equal(new Set([...residents.map(p=>p.variant),4,7,9]).size,24);
 });
 
-test('each trial character has 48 distinct whole poses per gait and a separate idle', () => {
-  const walkers = new TrafficManager().peds;
-  dressNeighbourhood(walkers, []);
-  assert.deepEqual(walkers.filter(p=>p.mode==='park').map(p=>p.variant),[13,16,17]);
+test('every civilian, officer and robe customer has 48 distinct whole poses per gait and a separate idle', () => {
   const textures={strideCycles:{}};
   const cells=new Set();
   const ctx={save(){},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
-    drawImage(sheet,x,y,w,h){
+    drawImage(sheet,x,y,w,h,dx,dy,dw,dh){
+      assert.deepEqual([dx,dy,dw,dh],[-11.25,-11.25,22.5,22.5]);
       assert.equal(sheet,textures.strideCycles);
-      assert.ok(x>=0 && x+w<=1920 && y>=0 && y+h<=1680);
+      assert.ok(x>=0 && x+w<=1960 && y>=0 && y+h<=2080);
       cells.add(x+','+y);
     }};
-  for (const variant of ['officer','robe',13,16,17]) {
+  for (const variant of ['officer','robe',...Array(24).keys()]) {
     function draw(d,running) {
       if (variant==='officer') drawConstable(ctx,textures,{x:0,y:0,heading:0,stride:d},running);
       else paintCivilian(ctx,textures,variant,d,running);
     }
     draw(0,false);
     for (const run of [false,true]) {
-      for(let i=1;i<=48;i++) draw(i*(run?26:18)/48,run);
+      for(let i=1;i<=48;i++) draw(i*(run?26:18)*.9/48,run);
     }
   }
-  assert.equal(cells.size,485);
+  assert.equal(cells.size,26*97);
   drawConstable(ctx,textures,{stride:12,walking:false},true);
   assert.ok(cells.has('0,0'));
 });

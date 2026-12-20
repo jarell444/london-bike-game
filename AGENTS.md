@@ -98,3 +98,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 18 · Smooth walking trial
 - Only the Beta 17 trial characters use strideCycles.webp. Rebuild it with scripts/bake-strides.html from strides.webp. The game draws a single precomputed pose per actor. Each 48-frame cycle covers 18 world units walking or 26 running. Keep the three park assignments until the owner reviews the trial.
+
+### Beta 19 · Full pedestrian roster
+- All 24 civilian variants, the officer and dressing-gown customer use strideCycles.webp. Bake from the four original art sheets via scripts/bake-strides.html. Rows are paired by character, officer first, robe second, then civilian variants in order. Keep sprite scale and ground distance coupled. Park outfits use normal neighbourhood allocation again.
