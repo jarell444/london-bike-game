@@ -1,3 +1,4 @@
+import { drawCivilian } from './civilians.js';
 import { drawBarrenwell, drawStreetPosts } from './barrenwell.js';
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
@@ -280,7 +281,7 @@ export class World {
     this.npcs = [
       { role: 0, x: 130, y: 72, heading: Math.PI / 2, stride: 0, walking: false },
       { role: 1, x: 526, y: 400, heading: -Math.PI / 2, stride: 0, walking: false, hidden: true },
-      { role: 2, x: 468, y: 78, heading: 0, stride: 0, walking: true, minX: 410, maxX: 610, dir: 1 },
+      { role: 2, variant: 'robe', x: 468, y: 78, heading: 0, stride: 0, walking: true, minX: 410, maxX: 610, dir: 1 },
     ];
 
     // Dynamic atmospheric particles
@@ -1359,31 +1360,6 @@ export class World {
   }
 
   drawNPCs(ctx) {
-    // Richly shaded Story NPC styles: 0 = Cluck Off Counter Bloke (now indoors), 1 = Leroy, 2 = Bloke in Dressing Gown
-    const NPC_STYLES = [
-      {
-        // Counter Bloke: crisp takeaway apron over dark shirt
-        coatDark: '#9fa8b0', coatMid: '#d5dde4', coatHi: '#f0f4f8',
-        sleeve: '#343c47', sleeveHi: '#4f5a68', hand: '#d8a982',
-        hair: '#2b221c', hairHi: '#4a3a2f', shoe: '#232830', shoeTip: '#444c57',
-        collar: '#232830',
-      },
-      {
-        // Leroy: dark teal puffer jacket + iconic amber beanie
-        coatDark: '#17383b', coatMid: '#235357', coatHi: '#39787d',
-        sleeve: '#1d464a', sleeveHi: '#30696e', hand: '#7a543e',
-        hair: '#c88c28', hairHi: '#f0b84a', hatRim: '#8c5e16',
-        shoe: '#262d36', shoeTip: '#cfd6df', collar: '#122a2c',
-      },
-      {
-        // Bloke in Dressing Gown: plush burgundy robe, cream shawl collar & cozy slippers!
-        coatDark: '#63222b', coatMid: '#8f3340', coatHi: '#b54a58',
-        sleeve: '#7d2b37', sleeveHi: '#a3404e', hand: '#e0b38d',
-        hair: '#3a2c24', hairHi: '#5c473b', shoe: '#b89f78', shoeTip: '#dfd0b4',
-        collar: '#dfd2b8', isRobe: true,
-      },
-    ];
-
     for (const n of this.npcs) {
       if (n.role === 0 || n.hidden) continue; // Counter Bloke works indoors; Leroy moves to his Bateson house after Mission 1
       if (n.role === 1 && this.t.leroyStanding) {
@@ -1398,9 +1374,8 @@ export class World {
         ctx.restore();
         continue;
       }
-      const style = NPC_STYLES[n.role] || NPC_STYLES[1];
-      const sprinting = n.mode === 'chase';
-      drawPerson(ctx, n.x, n.y, n.heading, n.stride, n.walking, style, sprinting ? 1.25 : 1);
+      if (n.role === 2) drawCivilian(ctx, this.t, n, n.heading, n.walking, n.mode === 'chase');
+      else this.drawLeroyCharacter(ctx, n.x, n.y, n.heading);
     }
   }
 

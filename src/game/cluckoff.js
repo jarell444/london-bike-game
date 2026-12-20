@@ -1,4 +1,4 @@
-import { paintCivilian } from './civilians.js';
+import { chooseLook, paintCivilian } from './civilians.js';
 import { pickDestinations } from './destinations.js';
 
 // Enterable Cluck Off Takeaway Interior & Repeatable Doorstep Delivery Hustle
@@ -269,7 +269,8 @@ export function customerMood(job) {
 }
 
 export class DeliveryManager {
-  constructor() {
+  constructor(residents = []) {
+    this.residents = residents;
     this.active = null;      // Current hot-food delivery job
     this.entering = null;    // Post-delivery customer walking back into their house
     this.lastSpotId = null;
@@ -294,7 +295,7 @@ export class DeliveryManager {
 
     this.active = {
       spot,
-      customerIdx: Math.floor(Math.random() * 12),
+      customerIdx: chooseLook(spot, this.residents),
       basePay,
       maxTip,
       timeLimit,

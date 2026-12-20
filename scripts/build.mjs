@@ -87,7 +87,6 @@ const TEXTURE_FILES = [
   'carCompact.png',
   'policeCar.png',
   'policeVan.png',
-  'policeOfficer.png',
   'wheelieBins.png',
 ];
 
@@ -105,7 +104,7 @@ function buildAssetMap() {
       assets[key] = toDataUri(full, 'image/png');
     }
   }
-  for (const name of ['salbo', 'pedestrians', 'pedestriansExtra', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
+  for (const name of ['salbo', 'pedestrians', 'pedestriansExtra', 'locals', 'white-suv', 'forecourt', 'leroyDesk']) assets[name] = toDataUri(path.join(artDir, name + '.webp'), 'image/webp');
   for (const name of ['places', 'missions']) assets[name] = toDataUri(path.join(artDir, name + '.png'), 'image/png');
   assets.train = toDataUri(path.join(artDir, "train.webp"), "image/webp");
   assets.arrival = toDataUri(path.join(artDir, "arrival.mp3"), "audio/mpeg");

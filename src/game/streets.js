@@ -1,3 +1,4 @@
+import { paintCivilian } from './civilians.js';
 // Location and event pools share a recent-history queue across the neighbourhood.
 export const STREET_LINES = {
   boost: ["Fucking hell, slow down!", "Go on then, Tour de France!", "Mind me chips!", "That bike's quicker than my bus.", "Late for something?", "Oi! Easy, Lewis Hamilton!", "Nearly took me eyebrows off!", "Where's the fire?"],
@@ -106,7 +107,7 @@ export class StreetLife {
       ctx.save();
       ctx.translate(p.x,p.y);
       ctx.rotate(p.angle+.09*Math.sin(this.clock*2+p.x)+(police.heat && police.closestPursuerDist<180 ? .8:0));
-      ctx.drawImage(tex.pedestrians,(p.id%3)*400,Math.floor(p.id/3)*400,400,400,-10,-10,20,20);
+      paintCivilian(ctx, tex, p.variant ?? p.id);
       ctx.restore();
       if (p.x===605) {
         ctx.fillStyle='#ff9955';ctx.fillRect(7,6,1.5,1.5);

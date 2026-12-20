@@ -89,3 +89,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 15 · Civilian animation
 - civilians.js uses two east-facing 3×2 sheets. Keep the same variant from handover through escape or doorway entry. Pass distance travelled for the walking cycle and zero at rest. Keep the route south of Dodgy Dave's clear and draw street posts before roofs.
+
+### Beta 16 · Neighbourhood outfits
+- locals.webp is a 4×4 east-facing sheet. Row one is the constable and dressing gown. Rows two to four supply civilian variants 12–23. dressNeighbourhood compares full routes and reserves fixed story buyers. Assign appearances once per encounter. Both police patrols and foot pursuits use drawConstable.

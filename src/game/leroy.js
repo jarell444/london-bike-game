@@ -1,4 +1,4 @@
-import { paintCivilian, drawCivilian } from './civilians.js';
+import { chooseLook, paintCivilian, drawCivilian } from './civilians.js';
 import { pickDestinations, routeSeconds } from './destinations.js';
 
 // Enterable Leroy's House Interior (No. 28 Bateson Rd), Mission 2 ("Green Run") & Repeatable Side Hustles
@@ -479,7 +479,8 @@ const SNATCH_SHOUTS = [
 ];
 
 export class LeroyHustleManager {
-  constructor(world, bike, audio) {
+  constructor(world, bike, audio, residents = []) {
+    this.residents = residents;
     this.world = world;
     this.bike = bike;
     this.audio = audio;
@@ -506,6 +507,7 @@ export class LeroyHustleManager {
 
     if (chosen === 'bag_run') {
       const spots = pickDestinations(LEROY_DOOR_OUTSIDE, HUSTLE_DROP_SPOTS, 2);
+      const firstLook = chooseLook(spots[0], this.residents);
       const basePay = 165 + Math.floor(Math.random() * 55); // £165–£219
       this.active = {
         type: 'bag_run',
@@ -514,7 +516,7 @@ export class LeroyHustleManager {
         elapsed: 0,
         drops: spots.map((s, i) => ({
           ...s,
-          variant: (i * 3 + Math.floor(Math.random() * 3)) % 12,
+          variant: i ? chooseLook(s, this.residents, [firstLook]) : firstLook,
           done: false,
         })),
       };
@@ -546,7 +548,7 @@ export class LeroyHustleManager {
           dir: Math.random() < 0.5 ? 1 : -1,
           heading: 0,
           stride: 0,
-          variant: Math.floor(Math.random() * 12),
+          variant: chooseLook(patrol, this.residents),
         },
         chaseElapsed: 0,
         escapeProgress: 0,
@@ -907,7 +909,7 @@ export class LeroyHustleManager {
         ctx.restore();
       }
 
-      drawCivilian(ctx, textures, tgt, tgt.heading, true);
+      drawCivilian(ctx, textures, tgt, tgt.heading, true, isChasing);
 
       // Tiny glowing smartphone in their hand before you snatch it!
       if (!isChasing) {

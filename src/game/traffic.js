@@ -302,8 +302,8 @@ export class TrafficManager {
       },
     ];
 
-    const offset = Math.floor(Math.random() * 12);
-    this.peds.forEach((p, i) => { p.variant = (offset + i * 5) % 12; });
+    const offset = Math.floor(Math.random() * 24);
+    this.peds.forEach((p, i) => { p.variant = (offset + i * 5) % 24; });
 
     this.parkNodes = [
       { x: -574, y: 302, adj: [4, 8, 9], pause: 0.35 },        // 0: West Gate
@@ -538,7 +538,7 @@ export class TrafficManager {
             ? (p.dir > 0 ? 0 : Math.PI)
             : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
       const isWalking = p.mode === 'park' ? Boolean(p.walking) : true;
-      drawCivilian(ctx, this.t, p, heading, isWalking);
+      drawCivilian(ctx, this.t, p, heading, isWalking, p.startle > 0);
     }
   }
 

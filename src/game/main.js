@@ -1,4 +1,4 @@
-import { paintCivilian } from './civilians.js';
+import { paintCivilian, dressNeighbourhood } from './civilians.js';
 import { clampCamera } from './city.js';
 import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
 import { setupGuide } from './guide.js';
@@ -381,6 +381,7 @@ async function boot() {
   const world = new World(textures);
   const traffic = new TrafficManager(textures);
   const streets = new StreetLife();
+  const residents = dressNeighbourhood(traffic.peds, streets.people);
   const rival = new SalboMission(world);
   rival.stage = saveData.salboStage;
   const art = document.getElementById('forecourt');
@@ -498,12 +499,12 @@ async function boot() {
   const minimap = new MinimapRenderer(minimapCanvas, fullmapCanvas, textures, world.city);
   fullmapModal.querySelector('.fullmap-head span').textContent = world.city.title.toUpperCase() + ' · MAP';
   fullmapModal.querySelector('.fullmap-card').setAttribute('aria-label', world.city.title + ' Map');
-  const delivery = new DeliveryManager();
+  const delivery = new DeliveryManager(residents);
   const bike = new BikePhysics(364, 114);
   bike.angle = Math.PI;
   bike.bikeModel = saveData.activeBike;
   bike.upgrades = { ...(saveData.bikes[saveData.activeBike] || defaultBikeStats()) };
-  const hustle = new LeroyHustleManager(world, bike, audio);
+  const hustle = new LeroyHustleManager(world, bike, audio, residents);
 
   let styledSprites = {
     riderBike: textures.riderBike,
@@ -2512,7 +2513,7 @@ async function boot() {
       ctx.globalAlpha = Math.min(1, (1 - d.age) * 4);
       ctx.translate(d.x + Math.cos(d.heading) * run, d.y + Math.sin(d.heading) * run);
       ctx.rotate(d.heading);
-      paintCivilian(ctx, textures, d.variant, run);
+      paintCivilian(ctx, textures, d.variant, run, true);
       ctx.restore();
     }
   }

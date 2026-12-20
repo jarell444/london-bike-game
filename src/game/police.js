@@ -1,3 +1,4 @@
+import { drawConstable } from './civilians.js';
 import {footClear,runOfficer,yieldSpeed} from './pursuit.js';
 // The Feds — Met Police Patrol Cars, TSG Carrier Van, Hi-Vis Constable & 3-Tier Heat System
 
@@ -861,33 +862,10 @@ export class PoliceManager {
   drawUnits(ctx, t) {
     for (const u of this.units) {
       const f=u.runner;
-      if (!f || !this.t.policeOfficer) continue;
-      const stride=Math.sin(f.stride*.32);
-      ctx.save();
-      ctx.translate(f.x,f.y);
-      ctx.rotate(f.heading+stride*.12);
-      ctx.fillStyle='#101726';
-      for (const side of [-1,1]) ctx.fillRect(-8+side*stride*4,side*4-2,6,4);
-      ctx.drawImage(this.t.policeOfficer,-10,-10,20,20);
-      ctx.restore();
+      if (f) drawConstable(ctx, this.t, f, true);
     }
-    // 1. High-Vis Met Constable on High Street pavement
     const o = this.officer;
-    const bob = Math.sin(o.stride * 0.34) * 0.8;
-    ctx.save();
-    ctx.translate(Math.round(o.x), Math.round(o.y + bob));
-    ctx.fillStyle = 'rgba(8, 12, 18, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(1.5, 2.5, 6.5, 7.5, o.heading, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.rotate(o.heading);
-    if (this.t.policeOfficer) {
-      ctx.drawImage(this.t.policeOfficer, -10, -10, 20, 20);
-    } else {
-      ctx.fillStyle = '#dce82c';
-      ctx.fillRect(-5, -6, 10, 12);
-    }
-    ctx.restore();
+    drawConstable(ctx, this.t, o, false);
 
     if (o.radioTimer > 0 && this.heat > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 14);

@@ -332,8 +332,8 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
 function drawBankRail(ctx,view,x,start,end) {
   const half=ctx.canvas.height/2+32;
   if(Math.abs(x-view.x)>ctx.canvas.width/2+48 || view.y-half>start || view.y+half<end)return;
-  const top=x+Math.round(11+(x-view.x)*.055);
-  const lift=y=>y-4+Math.round((y-view.y)*.06);
+  const top=x+Math.round(7+(x-view.x)*.035);
+  const lift=y=>y-3+Math.round((y-view.y)*.038);
   function line(a,b,c,d,width,color) {
     ctx.strokeStyle=color;
     ctx.lineWidth=width;
