@@ -109,3 +109,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 - src/game/nokoff.js renders the phone apps. Use game-source/art/nokoff WebP files for both apps and story calls. All calls go through triggerIncomingCall with the existing timed answer. The modal pauses gameplay. Notifications wait until free street play.
 - Append to nkChats without reordering saved indices. States 0/1/2/3 mean locked, unread, read and replied. Keep phoneSave compatible with older saves. Review message timing on returning saves and during replay.
 - Barrenwell has 30 posts with a minimum 100-unit separation. Southern Ditton uses roadside lighting for both entrance paths.
+
+### Beta 22 · Phone and bike polish
+- Phone save version 2 completes earlier legacy exchanges once. Keep the latest state and preserve new unanswered messages. The phone button sits above Boost. Close the modal after the slide finishes so gameplay stays paused.
+- main.js drawBike uses parkedBike.png while the station rider is on foot. Keep mounted and parked alignment shared. Dismounting during free ride is still future work.

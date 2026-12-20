@@ -17,6 +17,7 @@ const TEXTURE_FILES = [
   ...fs.readdirSync(texturesDir).filter(f=>/^bw.*[.]png$/.test(f)).sort(),
   'rider.png',
   'riderBike.png',
+  'parkedBike.png',
   'riderWalk.png',
   'riderIndoorWalk.png',
   'cast.png',

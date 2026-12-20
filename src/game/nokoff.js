@@ -9,8 +9,13 @@ const nkChats = [
 
 export function phoneSave(p) {
   const pick=n=>[0,1,2].includes(n)?n:0;
-  return {wall:pick(p?.wall),ring:pick(p?.ring),ping:pick(p?.ping),
-    chats:nkChats.map((_,i)=>[1,2,3].includes(p?.chats?.[i])?p.chats[i]:0)};
+  const chats=nkChats.map((_,i)=>[1,2,3].includes(p?.chats?.[i])?p.chats[i]:0);
+  // Beta 21 seeded old threads as read. Only migrate those once.
+  if (p?.version!==2) {
+    const current=chats.map(Boolean).lastIndexOf(true);
+    for(let i=0;i<current;i++) if(chats[i]) chats[i]=3;
+  }
+  return {version:2,wall:pick(p?.wall),ring:pick(p?.ring),ping:pick(p?.ping),chats};
 }
 
 export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
@@ -32,10 +37,23 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
     hud.lastChild.hidden=!count;
     hud.lastChild.textContent=count;
   }
-  function close(){modal.close();reset();}
+  function close(then){
+    if (!modal.open || modal.classList.contains('leaving')) return;
+    modal.classList.add('leaving');
+    // Keep gameplay paused until the phone has cleared the screen.
+    setTimeout(()=>{
+      modal.close();
+      modal.classList.remove('leaving');
+      reset();
+      if (then===map) map();
+    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:190);
+  }
+  modal.oncancel=e=>{e.preventDefault();close();};
   modal.onclose=reset;
   function show(next='Home'){
     const data=p();
+    if(page!==next && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      view.animate([{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],140);
     page=next;
     const home=page==='Home';
     view.replaceChildren();
@@ -51,7 +69,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
     if(home){
       row(new Date().toTimeString().slice(0,5),null,'nk-clock');
       labels.forEach((name,i)=>row(img('app'+i,38)+name+(i===0&&!hud.lastChild.hidden?' •':''),()=>{
-        if(i===2){close();map();} else show(name);
+        if(i===2){close(map);} else show(name);
       },'nk-app'));
       return;
     }
@@ -80,7 +98,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
       if(save.mission2Done)row('Leroy · Mews Backstreet<br>Local drops');
       else if(save.leroyCalled)row('Green Run · Visit Leroy');
       if(save.mapIntro)row('Check mission pins on the map.');
-      row('Open map',()=>{close();map();});
+      row('Open map',()=>{close(map);});
     } else if(page==='Gallery'){
       walls.forEach((name,i)=>row(img('wall'+i,42)+name+(data.wall===i?' ✓':''),()=>{data.wall=i;persist();show();}));
       for(const [key,name,visible] of [['train','Arrival',true],['leroyDesk','At Leroy’s',save.mission2Done],['forecourt','Wrong End of Town',save.salboStage==='done']]){
@@ -105,7 +123,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
   hud.onclick=()=>open();
   alert.onclick=()=>open(people[nkChats[pending][0]]);
   by('nk-home').onclick=()=>show();
-  by('nk-exit').onclick=close;
+  by('nk-exit').onclick=()=>close();
   by('nk-back').onclick=()=>{
     if(page==='Home')close();
     else if(people.includes(page))show('Messages');
@@ -120,7 +138,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
     // Returning players get old conversations as history, with one current notification.
     const latest=ready.lastIndexOf(true);
     if(data.chats[latest])return;
-    ready.forEach((ok,i)=>{if(ok&&!data.chats[i])data.chats[i]=i===latest?1:2;});
+    ready.forEach((ok,i)=>{if(ok&&!data.chats[i])data.chats[i]=i===latest?1:3;});
     pending=latest;
     const [id,text]=nkChats[latest];
     alert.innerHTML=img('key2',24)+'<span><b>'+people[id]+'</b><br>'+text+'</span>';

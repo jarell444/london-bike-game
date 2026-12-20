@@ -465,31 +465,6 @@ export class MissionManager {
   drawExtras(ctx, textures, t) {
     // During station exit cutscene before mounting: draw parked bike & walking rider
     if (this.state === 'cutscene' && !this.cutsceneRider.mounted) {
-      // Parked e-bike waiting by the kerb (no rider yet, drawn as bike frame + crate)
-      ctx.save();
-      ctx.translate(Math.round(this.bike.x), Math.round(this.bike.y));
-      ctx.rotate(Math.PI);
-      ctx.fillStyle = 'rgba(12, 16, 22, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(2, 3, 14, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Simple crisp pixel e-bike parked frame
-      ctx.fillStyle = '#182026';
-      ctx.fillRect(-13, -3, 26, 6);
-      ctx.fillStyle = '#3b6a47';
-      ctx.fillRect(-7, -2, 14, 4);
-      ctx.fillStyle = '#f6c445';
-      ctx.fillRect(3, -1.5, 4, 3);
-      // Wooden delivery crate on rear rack
-      ctx.fillStyle = '#e7d2a1';
-      ctx.fillRect(-15, -4.5, 9, 9);
-      ctx.fillStyle = '#484039';
-      ctx.fillRect(-13, -2.5, 2, 2);
-      ctx.fillRect(-9, -2.5, 2, 2);
-      ctx.fillRect(-13, 1, 2, 2);
-      ctx.fillRect(-9, 1, 2, 2);
-      ctx.restore();
-
       // Rider walking out of Sodden Green Station (matching bike rider hoodie, gloves & balaclava!)
       this.world.drawRiderOnFoot(
         ctx,

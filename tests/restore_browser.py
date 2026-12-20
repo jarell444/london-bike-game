@@ -59,7 +59,7 @@ def check(page):
     after["progress"]["stats"]["seconds"] = seconds
 
     # Resuming a pre-phone checkpoint delivers one text and seeds earlier threads.
-    after["progress"]["phone"]["chats"] = [2, 2, 1, 0, 0]
+    after["progress"]["phone"]["chats"] = [3, 3, 1, 0, 0]
     assert resumed == after
     page.evaluate("localStorage.setItem('soddenGreen.v2.save', 'broken')")
     page.reload()

@@ -2356,7 +2356,7 @@ async function boot() {
   resizeCanvas();
 
   function drawBike() {
-    if (mission.state === 'cutscene' && !mission.cutsceneRider.mounted) return;
+    const parked = mission.state === 'cutscene' && !mission.cutsceneRider.mounted;
 
     const bx = Math.round(bike.x);
     const by = Math.round(bike.y - bike.hopZ);
@@ -2366,7 +2366,7 @@ async function boot() {
     ctx.ellipse(bike.x + 2, bike.y + 3, 16, 7.5, bike.angle, 0, Math.PI * 2);
     ctx.fill();
 
-    const bikeSprite = styledSprites.riderBike || textures.riderBike;
+    const bikeSprite = parked ? textures.parkedBike : styledSprites.riderBike || textures.riderBike;
     if (bikeSprite) {
       ctx.save();
       ctx.translate(bx, by);
