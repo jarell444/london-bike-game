@@ -1,3 +1,4 @@
+import { footPath } from "./pursuit.js";
 const civilianCount = 24;
 
 // Compare whole patrol routes so a walker won't meet a twin at the other end.
@@ -74,4 +75,45 @@ export function drawCivilian(ctx, textures, person, heading, walking, running = 
   ctx.rotate(heading);
   paintCivilian(ctx, textures, person.variant, walking ? person.stride : 0, running);
   ctx.restore();
+}
+
+// Keep the original buyer in world space until the whole sprite clears the camera.
+export function departingBuyer(drop,bike,witnessed,nearby) {
+  return {...drop,heading:Math.atan2(drop.y-bike.y,drop.x-bike.x),
+    speed:witnessed?68:nearby?33:21,running:witnessed,
+    pause:witnessed?0:nearby ? .12 : .45,stride:0,path:[]};
+}
+
+export function advanceBuyer(person,world,view,canvas,dt) {
+  if (Math.abs(person.x-view.x)>canvas.width/2+24 ||
+      Math.abs(person.y-view.y)>canvas.height/2+24) return false;
+  person.pause-=dt;
+  if (person.pause>0) return true;
+  if (!person.path.length) {
+    // Route past the camera edge. A greedy straight walk can loop inside fences.
+    const goals=[
+      {x:person.x,y:view.y-canvas.height/2-36},
+      {x:person.x,y:view.y+canvas.height/2+36},
+      {x:view.x-canvas.width/2-36,y:person.y},
+      {x:view.x+canvas.width/2+36,y:person.y}
+    ];
+    const score=g=>Math.hypot(g.x-person.x,g.y-person.y)-
+      60*Math.cos(Math.atan2(g.y-person.y,g.x-person.x)-person.heading);
+    for (const goal of goals.sort((a,b)=>score(a)-score(b))) {
+      const path=footPath(world,person,goal);
+      if (path.at(-1)===goal) { person.path=path; break; }
+      if (path.length>person.path.length) person.path=path;
+    }
+    if (!person.path.length) {person.pause=.5;return true;}
+  }
+  const next=person.path[0];
+  const dx=next.x-person.x,dy=next.y-person.y;
+  const distance=Math.hypot(dx,dy);
+  const step=Math.min(person.speed*dt,distance);
+  person.heading=Math.atan2(dy,dx);
+  person.x+=step*Math.cos(person.heading);
+  person.y+=step*Math.sin(person.heading);
+  person.stride+=step;
+  if(step>=distance) person.path.shift();
+  return true;
 }

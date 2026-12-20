@@ -417,6 +417,7 @@ export class SoundEngine {
   setMusicEnabled(on) {
     this.musicEnabled = Boolean(on);
     if (this.musicBus && this.ctx) {
+      this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
       this.musicBus.gain.setTargetAtTime(this.musicEnabled ? 0.24 : 0, this.ctx.currentTime, 0.08);
     }
   }
@@ -524,24 +525,37 @@ export class SoundEngine {
   playBusted() {
     if (!this.started || !this.ctx || !this.sfxEnabled) return;
     const now = this.ctx.currentTime;
-    [130.81, 155.56, 196.0].forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const flt = this.ctx.createBiquadFilter();
-      const g = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.84, now + 0.65);
-      flt.type = 'lowpass';
-      flt.frequency.value = 520 + idx * 120;
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.09, now + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-      osc.connect(flt);
-      flt.connect(g);
-      g.connect(this.sfxBus);
-      osc.start(now);
-      osc.stop(now + 0.76);
-    });
+    // Duck the score until the release fade. The title lands at 0.9s.
+    const music=this.musicBus.gain;
+    music.cancelScheduledValues(now);
+    music.setTargetAtTime(0,now,.055);
+    music.setTargetAtTime(this.musicEnabled ? .24 : 0,now+3.5,.35);
+    this.sirenGain.gain.setTargetAtTime(0,now,.03);
+    const grit=this.ctx.createWaveShaper();
+    grit.curve=Float32Array.from({length:257},(_,i)=>Math.tanh((i-128)/52)*.53);
+    grit.connect(this.sfxBus);
+    const tone=(offset,start,end,duration,level,type)=>{
+      const t=now+offset;
+      const osc=this.ctx.createOscillator(), volume=this.ctx.createGain();
+      osc.type=type;
+      osc.frequency.setValueAtTime(start,t);
+      osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+      volume.gain.setValueAtTime(0,t);
+      volume.gain.linearRampToValueAtTime(level,t+.012);
+      volume.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      osc.connect(volume);
+      volume.connect(grit);
+      osc.start(t);
+      osc.stop(t+duration);
+    };
+    tone(0,270,57,.8,.58,'sine');
+    tone(0,480,112,.36,.19,'triangle');
+    // Midrange harmonics survive small phone speakers. Reflections decay separately.
+    for (const [delay,gain] of [[0,1],[.16,.28],[.32,.12],[.48,.05]]) {
+      tone(.9+delay,392,130,1.8,.32*gain,'triangle');
+      tone(.9+delay,294,98,1.9,.22*gain,'sawtooth');
+      for (const hz of [812,1163,1757]) tone(.9+delay,hz,hz*.91,.58,.10*gain,'sine');
+    }
   }
 
   playHeatClear() {

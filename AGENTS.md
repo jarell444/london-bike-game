@@ -128,3 +128,8 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 - riderSide.png contains two 24-frame rows, east then west. Keep the original north/south rows in riderIndoorWalk. Apply the wardrobe palette to both sheets.
 - jobStops tracks recent locations per giver across repeat job types. Keep all targets and patrol paths clear using tests/beta24.test.js.
 - Five regular patrols share two primary response slots. Maintain the van and backup thresholds, industrial alley coverage, £100 per star fine capped at wallet balance and four seconds of grace after station release.
+
+### Beta 25 · Local patrols and buyer exits
+- Routine patrols stay out of the industrial apron (26–27) and lock-up branch (6–28). Keep the court end turn clear of the divider. Only a witnessed garage entry moves a responder outside during indoor play. Never award indoor escape credit.
+- Keep two primary patrol slots plus temporary direct witnesses. Preserve the existing heat thresholds for dispatching the carrier and backup.
+- Buyer departures in civilians.js share footPath with officers. Keep the original appearance until outside the camera. SoundEngine.playBusted schedules the metallic sting for the NICKED title at 0.9s.

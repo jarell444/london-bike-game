@@ -9,7 +9,7 @@ export function footClear(world, a, b, radius=5) {
   return true;
 }
 
-function footPath(world, start, goal) {
+export function footPath(world, start, goal) {
   if (footClear(world,start,goal)) return [goal];
   // Bounded A* around the officer. Cache the route between decisions.
   const open=[{x:start.x,y:start.y,cost:0,score:0}], best=new Map();

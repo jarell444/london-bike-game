@@ -35,7 +35,7 @@ test('five loading yard alleys draw a runner to the correct side of the apron',(
   for (const x of [136,378,628,200,480]) {
     const p=new PoliceManager(world);
     const b={x,y:x===200||x===480?-768:-1060,vx:0,vy:0,speed:0,radius:8};
-    const u=p.units.find(v=>v.role==='industrial');
+    const u=p.units.find(v=>v.role==='market');
     Object.assign(u,{x:x+60,y:-880,fromNode:27,toNode:26,speed:130,angle:Math.PI});
     p.reportCrime('test',1,false,b,{enabled:true});
     let fine=0;

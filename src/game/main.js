@@ -1,5 +1,5 @@
 import { phoneSave, createNokoff } from './nokoff.js';
-import { paintCivilian, dressNeighbourhood } from './civilians.js';
+import { departingBuyer, advanceBuyer, drawCivilian, dressNeighbourhood } from './civilians.js';
 import { clampCamera } from './city.js';
 import { rideTotals, chapters, completedChapters, replayCheckpoint, availablePins, pinTypes, places } from './progress.js';
 import { setupGuide } from './guide.js';
@@ -839,6 +839,7 @@ async function boot() {
   }
 
   function enterLockup() {
+    police.watchLockup(LOCKUP_DOOR_OUTSIDE);
     locationMode = 'lockup';
     stage.classList.add('indoor-mode');
     bike.vx = 0;
@@ -1745,7 +1746,7 @@ async function boot() {
     hustle.cancel();
     escapeUntil = 0;
     police.reset();
-    fleeingBuyers.length = 0;
+    departingBuyers.length = 0;
     Object.assign(saveData, restored);
     nokoff.badge();
     rival.reset();
@@ -1822,7 +1823,7 @@ async function boot() {
     hustle.cancel();
     escapeUntil = 0;
     police.reset();
-    fleeingBuyers.length = 0;
+    departingBuyers.length = 0;
     audio.updatePoliceSiren(false, 999, 0.016);
     mission.wallet = 0;
     delivery.cancel();
@@ -2193,7 +2194,7 @@ async function boot() {
       } else if (police.heat) {
         showToast('Lose the Feds before meeting the buyer.',2);
       } else {
-        fleeFromDrop(p);
+        departingBuyers.push(departingBuyer(p,bike,true,true));
         input.reset();
         bike.speed=bike.vx=bike.vy=0;
         rival.stage='approach';
@@ -2529,35 +2530,11 @@ async function boot() {
     };
   }
 
-  const fleeingBuyers = [];
+  const departingBuyers = [];
 
-  function fleeFromDrop(drop) {
-    // Pick an unobstructed escape path, preferring the direction away from the bike.
-    const away = Math.atan2(drop.y - bike.y, drop.x - bike.x);
-    let best = 0;
-    let heading = away;
-    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
-      const angle = away + turn * Math.PI / 4;
-      let distance = 0;
-      for (let r = 4; r <= 96; r += 4) {
-        if (world.resolveCircle(drop.x + r * Math.cos(angle), drop.y + r * Math.sin(angle), 5).collided) break;
-        distance = r;
-      }
-      if (distance > best) { best = distance; heading = angle; }
-      if (best === 96) break;
-    }
-    fleeingBuyers.push({ ...drop, heading, distance: best, age: 0 });
-  }
-
-  function drawFleeingBuyers() {
-    for (const d of fleeingBuyers) {
-      const run = d.age * d.distance;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - d.age) * 4);
-      ctx.translate(d.x + Math.cos(d.heading) * run, d.y + Math.sin(d.heading) * run);
-      ctx.rotate(d.heading);
-      paintCivilian(ctx, textures, d.variant, run, true);
-      ctx.restore();
+  function drawDepartingBuyers() {
+    for (const buyer of departingBuyers) {
+      drawCivilian(ctx,textures,buyer,buyer.heading,buyer.pause<=0,buyer.running);
     }
   }
 
@@ -2567,7 +2544,8 @@ async function boot() {
       police.phoneTheft(bike, drop, [...traffic.peds, ...streets.people,...streets.locals.filter(p=>!p.inside)], policeCallbacks());
     } else if (kind === 'bag_drop') {
       const witnessed = police.reportCrime('HANDOVER SPOTTED!', 2, true, bike, { ...policeCallbacks(), handover: true });
-      if (witnessed) fleeFromDrop(drop);
+      const nearby=police.nearby(drop);
+      departingBuyers.push(departingBuyer(drop,bike,witnessed,nearby));
       return witnessed;
     } else if (kind === 'stash') {
       police.reportCrime('DODGY DROP SPOTTED!', Math.max(1, police.heat), true, bike, policeCallbacks());
@@ -2837,6 +2815,7 @@ async function boot() {
       } else if (locationMode === 'lockup') {
         const inp = input.getState();
         lockup.update(dt, inp);
+        police.searchLockup(dt);
         audio.updateBike(bike, false);
         audio.updatePoliceSiren(false, 999, dt);
         updateHUD();
@@ -2879,9 +2858,8 @@ async function boot() {
         streets.update(dt,bike,traffic,world,police,rival,audio);
         if (rival.objective && mission.state==='complete') hudObjective.textContent=rival.objective;
         delivery.update(dt);
-        for (let i = fleeingBuyers.length - 1; i >= 0; i--) {
-          fleeingBuyers[i].age += dt;
-          if (fleeingBuyers[i].age >= 1) fleeingBuyers.splice(i, 1);
+        for (let i = departingBuyers.length - 1; i >= 0; i--) {
+          if (!advanceBuyer(departingBuyers[i],world,view,canvas,dt)) departingBuyers.splice(i, 1);
         }
         hustle.update(dt, bike, {
           onBanner: (title, sub, sec, opts) => showBanner(title, sub, sec, opts),
@@ -3078,7 +3056,7 @@ async function boot() {
     delivery.draw(ctx, textures, t, bike, world);
     greenRun.drawWorld(ctx, t, textures, activeMarker);
     hustle.drawWorld(ctx, t, textures, activeMarker);
-    drawFleeingBuyers();
+    drawDepartingBuyers();
     traffic.drawPedestrians(ctx);
     streets.draw(ctx,textures,police);
     rival.draw(ctx,textures,t);
