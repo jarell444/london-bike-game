@@ -22,10 +22,6 @@ function makeBarrenwell() {
     props.push({solid,key:'bw'+key,x,y,w,h});
     if(solid) colliders.push({...rect(x-w*.42,y-h*.32,w*.84,h*.7),kind:'furniture'});
   }
-  function lamp(x,y,i) {
-    prop('Light'+i,x,y,14,9);
-    lights.push({x,y,r:74,color:i===0||i===3?'255,184,85':'193,224,255',alpha:.23});
-  }
   // Door centres follow the coloured stairwells in the four facade crops.
   const entrances=[],trees=[];
   for(const [i,x,y,offset] of [[0,-806,-1194,77],[1,-452,-1194,133],
@@ -35,7 +31,6 @@ function makeBarrenwell() {
     entrances.push(door);
     street(door.x-17,door.y,34,door.joinY-door.y,true);
     prop('Street0',i===0?-829:x+(i===1?182:19),y+141,26,15,true);
-    lamp(door.x+23,door.y+4,3);
   }
   for(const [x,y,r] of [[-822,-1000,19],[-566,-1017,18],[-237,-980,21],
     [-708,-885,24],[-321,-888,19],[-826,-698,16],[-272,-695,20],
@@ -47,7 +42,6 @@ function makeBarrenwell() {
   // A continuous loading apron with a clear, marked route through the middle.
   for(const [i,x] of [-86,154,398].entries()) {
     block(x,-1150,204,164,'bwDepot'+i,'Roof'+[5,4,2][i],5,38,46,[4+i,10]);
-    lamp(x+90,-989,2);
   }
   for(const [i,x,y] of [[0,-35,-942],[1,294,-920],[2,455,-951],[2,553,-926]])
     prop('Van'+i,x,y,79,36,true);
@@ -56,8 +50,8 @@ function makeBarrenwell() {
     [6,549,-968,26,26],[7,581,-968,26,26],[8,397,-964,29,18]])
     prop('Parcel'+i,x,y,w,h,i===0||i>=6);
   block(-88,-832,220,126,'bwWall5','Old4',5,30,8,[4,5]);
-  block(272,-832,188,126,'bwShop3','Roof4',4,36,46,[6,11]);
-  block(504,-832,106,126,'bwWall4','Old5',5,28,6);
+  block(272,-832,188,126,'bwShop3','Roof4',4,28,19,[6,11]);
+  block(504,-832,106,126,'bwWall4','Old5',5,28,19);
   prop('Cargo',-8,-865,178,30,true);
   prop('Street1',567,-859,44,28,true);
   prop('Street7',493,-718,18,15,true);
@@ -70,7 +64,6 @@ function makeBarrenwell() {
     [270,140,'houseSemi','Old1',3],[456,156,'bwShop0','Roof0',1]
   ]) {
     block(x,-518,w,108,face,roof,wall,34,40,[wall,wall+5]);
-    lamp(x+w/2,-403,3);
   }
   prop('Street8',32,-402,15,24);
   colliders.push({...rect(27,-398,10,8),kind:'postbox'});
@@ -112,11 +105,14 @@ function makeBarrenwell() {
     posts.push({x,y,led,dir});
     lights.push({x,y:y+dir*20,r:55,color:led?'189,232,255':'255,183,74',alpha:led ? .31 : .38});
   }
-  for(const x of [-808,-627,-411,-249,17,157,357,588])post(x,-674,x>0);
+  for(const x of [-808,-627,-411,-249,17,157,289,588])post(x,-674,x>0);
   for(const x of [-740,-486,20,310,568])post(x,-1206,x>0,-1);
   for(const x of [-721,-385,128,484])post(x,-289,false,-1);
-  lamp(368,-700,4);
-  lamp(589,-989,5);
+  // Set back from doorways and vehicle bays, with separate light pools.
+  for(const x of [-785,-299,-91,125,385,489])post(x,-389,x===-785);
+  for(const {x,y} of entrances)post(x+32,y+42,false);
+  for(const x of [-69,126,344,609])post(x,-964,true);
+  post(448,-681,true);
   const marks=[];
   // Draw each edge only where the other roads leave it exposed.
   const streets=roads.filter(r=>!r.path);
@@ -238,14 +234,7 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
       if(!face)ctx.globalAlpha=spanOpacity(bike,mid,w);
       ctx.save();
       ctx.translate(dx,37-height);
-      for(let i=0;i<w;i+=96) {
-        const width=Math.min(96,w-i);
-        for(const y of [-300,-268]) {
-          const img=face?t.bwTrack:t.bwBridge;
-          ctx.drawImage(img,0,0,img.width*width/96,img.height,x+i,y,width,32);
-        }
-        ctx.drawImage(t.bwSteel0,x+i,-236,width,9);
-      }
+      drawRailDeck(ctx,t,x,w,world.city.barrenwell.railway[0][0]);
       ctx.restore();
       ctx.translate(0,-190);
       ctx.transform(1,0,-dx/37,height/37,0,0);
@@ -281,6 +270,8 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
   ctx.fillStyle='#f7ecd59c';
   for(let y=-980;y<-662;y+=18)
     for(const x of [188,230])ctx.fillRect(x,y,2,11);
+  ctx.fillStyle='#c7a453';
+  for(const x of [330,400])ctx.fillRect(x,-706,2,17);
   tile(t.bwGround3,-476,-578,1128,196);
 
   tile(t.bwGround5,188,-578,44,196);
@@ -317,12 +308,6 @@ export function drawBarrenwell(ctx,world,view,over,bike) {
       ctx.fillStyle='#0a10174d';
       ctx.fillRect(left+3,top+4,w-1,h-2);
     }
-    if(key.startsWith('bwLight')) {
-      ctx.fillStyle='#222a30';
-      ctx.fillRect(x-2,y,4,10);
-      ctx.fillStyle='#85898a';
-      ctx.fillRect(x-1,y,1,9);
-    }
     ctx.drawImage(t[key],left,top,w,h);
   }
   ctx.restore();
@@ -357,4 +342,66 @@ function drawBankRail(ctx,view,x,start,end) {
   }
   line(top,lift(start),top,lift(end),3,'#0b0f13');
   line(top-1,lift(start),top-1,lift(end),1,'#76838b');
+}
+
+// Keep the sleeper and girder spacing continuous even where a portal fades.
+export function drawRailDeck(ctx,t,x,width,origin) {
+  const end=x+width;
+  while(x<end) {
+    const offset=(x-origin)%96;
+    const length=Math.min(end-x,96-offset);
+    for(const y of [-300,-268,-236]) {
+      const steel=y===-236;
+      const img=steel?t.bwSteel0:t.bwTrack;
+      ctx.drawImage(img,img.width*offset/96,0,img.width*length/96,img.height,
+        x,y,length,steel?9:32);
+    }
+    x+=length;
+  }
+}
+
+// Draw the existing sign and jambs on the facade, with the wash equipment
+// recessed behind them. The building footprint remains solid.
+export function drawWashBay(ctx,texture,width,height,ox) {
+  const lip=Math.round(height*.34), left=24, right=width-left, depth=12;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left,lip,right-left,height-lip);
+  ctx.clip();
+  // Undo the wall shear so the floor lines meet the painted apron.
+  ctx.translate(0,height);
+  ctx.transform(1,0,ox/height,1,0,0);
+  ctx.fillStyle='#10151b';
+  ctx.fillRect(-30,-height,width+60,height);
+  ctx.drawImage(texture,34,37,212,54,left,-depth-height*.68,right-left,height*.68);
+  ctx.fillStyle='#02081255';
+  ctx.fillRect(0,-height,width,height);
+  ctx.drawImage(texture,36,86,204,15,left,-depth,right-left,depth);
+  const shade=ctx.createLinearGradient(0,-depth,0,0);
+  shade.addColorStop(0,'#040812d9');
+  shade.addColorStop(1,'#14283766');
+  ctx.fillStyle=shade;
+  ctx.fillRect(left,-depth,right-left,depth);
+  ctx.fillStyle='#d4b14d';
+  for(const x of [left+34,right-36])ctx.fillRect(x,-depth,2,depth);
+  for(const x of [left,right]) {
+    const side=x===left?1:-1;
+    ctx.fillStyle='#101922';
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x+side*11,-depth);
+    ctx.lineTo(x+side*11+ox,-depth-height);
+    ctx.lineTo(x+ox,-height);
+    ctx.fill();
+    const post=x+side*6-3;
+    ctx.fillStyle='#222429';
+    ctx.fillRect(post,-height,6,height);
+    ctx.fillStyle='#eab544';
+    for(let y=-height;y<-1;y+=7)ctx.fillRect(post,y,6,Math.min(3,-y));
+  }
+  ctx.restore();
+  for(const x of [0,right])ctx.drawImage(texture,x?250:0,35,30,69,x,lip,left,height-lip);
+  ctx.drawImage(texture,0,0,280,35,0,0,width,lip);
+  ctx.fillStyle='#99edff';
+  ctx.fillRect(left,lip,right-left,1);
 }

@@ -101,3 +101,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 19 · Full pedestrian roster
 - All 24 civilian variants, the officer and dressing-gown customer use strideCycles.webp. Bake from the four original art sheets via scripts/bake-strides.html. Rows are paired by character, officer first, robe second, then civilian variants in order. Keep sprite scale and ground distance coupled. Park outfits use normal neighbourhood allocation again.
+
+### Beta 20 · Barrenwell
+- Use projected decorative posts with matching light pools. Keep bwLight3 for wall lights inside portals. Track and girder crops share a single world origin across fading spans. Splash and Dash is cosmetic and solid. Match its neighbour’s projection and align the bay guides with the apron.

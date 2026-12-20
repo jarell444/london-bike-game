@@ -1,4 +1,4 @@
-import { spanOpacity } from '../src/game/barrenwell.js';
+import { spanOpacity, drawRailDeck } from '../src/game/barrenwell.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CITY, createCity, mapProjection, clampCamera } from '../src/game/city.js';
@@ -139,4 +139,35 @@ test('lamp bases, former couch and postbox bypass stay rideable',()=>{
   assert.ok(!props.some(p=>p.key==='bwStreet3'));
   assert.ok(world.resolveCircle(32,-394,4).collided);
   for(let x=12;x<53;x++)assert.ok(!world.resolveCircle(x,-380,9).collided);
+});
+
+test('rails and steel keep their tile position through all three crossings',()=>{
+  const railway=CITY.barrenwell.railway;
+  const origin=railway[0][0];
+  const textures={bwTrack:{width:420,height:52},bwSteel0:{width:240,height:22}};
+  const next=new Map([[-300,origin],[-268,origin],[-236,origin]]);
+  const ctx={drawImage(img,sx,sy,sw,sh,x,y,w,h){
+    assert.equal(img,y===-236?textures.bwSteel0:textures.bwTrack);
+    assert.equal(x,next.get(y));
+    assert.equal(sx,img.width*((x-origin)%96)/96);
+    assert.equal(sw,img.width*w/96);
+    assert.ok(w>0 && sx+sw<=img.width);
+    next.set(y,x+w);
+  }};
+  for(const [x,w] of railway)drawRailDeck(ctx,textures,x,w,origin);
+  for(const x of next.values())assert.equal(x,786);
+});
+
+test('Barrenwell replaces flat lamps and keeps the marked car wash approach open',()=>{
+  const {posts,props,buildings}=CITY.barrenwell;
+  assert.equal(posts.length,32);
+  assert.ok(!props.some(p=>p.key.startsWith('bwLight')));
+  const wash=buildings.find(b=>b.southWall==='bwShop3');
+  const neighbour=buildings.find(b=>b.x===504 && b.y===wash.y);
+  assert.equal(wash.height,neighbour.height);
+  assert.equal(wash.facadeLift,neighbour.facadeLift);
+  assert.ok(!posts.some(p=>p.x>=330 && p.x<=402 && p.y>=-706 && p.y<-662));
+  const world=new World({});
+  assert.ok(world.resolveCircle(366,-706,9).collided);
+  assert.ok(!world.resolveCircle(366,-690,9).collided);
 });

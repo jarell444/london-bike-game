@@ -1,5 +1,5 @@
 import { drawCivilian } from './civilians.js';
-import { drawBarrenwell, drawStreetPosts } from './barrenwell.js';
+import { drawBarrenwell, drawStreetPosts, drawWashBay } from './barrenwell.js';
 // Cohesive Sodden Green + Bateson World — Unified 4-Sided 3D Extrusion, Zero Placeholders
 import { getTintedVehicleSprite } from './traffic.js';
 
@@ -1506,7 +1506,9 @@ export class World {
         const wallH = b.y - ry;
         ctx.save();
         ctx.transform(1, 0, (b.x - rx) / wallH, 1, rx, ry + b.h);
-        if (b.southWall && b.southWall !== 'side') {
+        if (b.southWall === 'bwShop3') {
+          drawWashBay(ctx, southTex, b.w, wallH, ox);
+        } else if (b.southWall && b.southWall !== 'side') {
           ctx.drawImage(southTex, 0, 0, southTex.width, southTex.height, 0, 0, b.w, wallH);
         } else {
           const srcH = Math.min(sideTex.height - 44, Math.max(16, Math.round(wallH * 1.7)));
