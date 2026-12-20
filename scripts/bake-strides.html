@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bake walking poses</title>
+<!-- Serve the repository locally and open this page in Chromium.
+     Save the generated sheet in game-source/art. No runtime rendering dependencies. -->
+<a download="strideCycles.webp">Preparing cycles…</a>
+<script>
+const atlas = new Image(), TAU = 2*Math.PI;
+let parts;
+const anchors=[154,426,691,962,1233];
+// The sleeve seams follow the actual edges of each outfit, upper then lower.
+const cuts=[
+['M51 139 Q70 98 103 82 Q157 65 193 108 L204 164 L194 208 Q118 263 77 207 Z',102,211,199,130,184],
+['M45 423 Q62 379 109 355 Q147 326 194 377 L207 420 L198 475 Q155 497 94 486 L51 452 Z',378,479,207,400,454],
+['M42 692 Q60 610 132 633 L179 641 Q227 705 179 756 Q69 806 42 692',646,753,204,670,726],
+['M42 970 L83 903 Q153 878 193 920 Q226 970 190 1016 Q160 1046 80 1020 Z',916,1021,207,942,996],
+['M52 1245 Q66 1151 133 1164 L202 1189 L208 1237 L199 1286 Q66 1324 52 1245',1187,1292,208,1211,1266]
+];
+function part(y,path){
+ const c=document.createElement('canvas');c.width=290;c.height=270;const h=c.getContext('2d');h.translate(0,135-y);h.clip(new Path2D(path));h.drawImage(atlas,0,0);return c
+}
+function build(i){
+ const [path,a,b,x,u,v]=cuts[i],y=anchors[i];
+ const body=part(y,path);
+ const arms=[a,b].map((z,k)=>{
+ const side=k*2-1;
+ const arm=part(y,`M112 ${z+side*6} Q96 ${z+side*30} 134 ${z+side*57} H235 V${z} Q144 ${z-side*14} 112 ${z+side*6}`);
+ return arm
+ });
+ const shoulders=part(y,`M36 ${y-60} Q146 ${y-114} 169 ${y-81} L159 ${y+86} Q123 ${y+102} 36 ${y+70}Z`);
+ const shoes=[u,v].map(z=>part(y,`M${x} ${z-22} H245 V${z+22} H${x}Z`));
+ return {body,arms,shoes,shoulders}
+}
+function foot(p,run){
+ const contact=run?.34:.52,L=(run?26:18)*12.8;
+ if(p<contact)return [L*(contact/2-p),0];
+ const q=(p-contact)/(1-contact);
+ return [L*(-contact/2-(1-contact)*q+q*q*(3-2*q)),Math.sin(Math.PI*q)**2];
+}
+function rig(c,i,p,run){
+ const {body,arms,shoes,shoulders}=parts[i],y=anchors[i],v=cuts[i],s=Math.cos(p*TAU),bob=Math.sin(2*TAU*p);
+ c.save();c.translate(155,145);
+ for(let k=0;k<2;k++){
+  const side=k*2-1,[dx,h]=foot((p+k*.5)%1,run);
+  c.save();c.translate(23+dx,side*(27+h*2));
+  c.rotate(side*.045);c.scale(1-h*(run?.23:.08),1);
+  c.fillStyle=i===1?'#431725':'#161a22';c.beginPath();c.roundRect(-38,-17,41,34,12);c.fill();
+  c.drawImage(shoes[k],-v[3]-13,-135+y-v[4+k]);c.restore()
+ }
+ c.translate((run?7:0)+bob*1.3,3*Math.sin(p*TAU));
+ c.fillStyle=['#21222a','#591f2c','#b85810','#15404b','#202237'][i];c.beginPath();c.ellipse(-9,0,58,89,0,0,TAU);c.fill();
+ c.drawImage(shoulders,-142,-135);
+ for(let k=0;k<2;k++){
+  const side=k*2-1,reach=side*s;
+  c.save();c.translate(reach*(run?27:21)-3,side*(-2-3*reach));
+  c.rotate(-side*reach*.075);c.drawImage(arms[k],-142,-135);c.restore()
+ }
+ c.rotate(s*(run?.065:.038));c.drawImage(body,-142,-135);c.restore()
+}
+function bake(i,j,r){
+ const c=document.createElement('canvas');c.width=310;c.height=290;rig(c.getContext('2d'),i,j/48,r);return c
+}
+
+atlas.onload=()=>{
+  parts=anchors.map((_,i)=>build(i));
+  const sheet=document.createElement('canvas');
+  sheet.width=24*80;
+  sheet.height=21*80;
+  const ctx=sheet.getContext('2d');
+  ctx.imageSmoothingQuality='high';
+  for(let row=0;row<5;row++){
+    // Keep the original idle drawing at the same centre and scale.
+    ctx.drawImage(atlas,145-128,anchors[row]-128,256,256,row*80+8,8,64,64);
+    for(let mode=0;mode<2;mode++)for(let frame=0;frame<48;frame++){
+      const x=frame%24*80, y=(1+row*4+mode*2+Math.floor(frame/24))*80;
+      ctx.drawImage(bake(row,frame,mode),x+1.25,y+3.75,77.5,72.5);
+    }
+  }
+  const link=document.querySelector('a');
+  link.href=sheet.toDataURL('image/webp',.95);
+  link.textContent='Save strideCycles.webp';
+};
+atlas.src='../game-source/art/strides.webp';
+</script>

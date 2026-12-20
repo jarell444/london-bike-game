@@ -95,3 +95,6 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 
 ### Beta 17 · Walking trial
 - strides.webp uses pixel anchors in civilians.js. Rows are officer, robe, orange beanie outfit, teal hood and ginger braids. Keep the three walkers on Bateson Park routes for testing. Draw one whole frame per trial character. Police mirror the first stride for the opposite lead boot. The rest of the roster retains Beta 16 animation until review.
+
+### Beta 18 · Smooth walking trial
+- Only the Beta 17 trial characters use strideCycles.webp. Rebuild it with scripts/bake-strides.html from strides.webp. The game draws a single precomputed pose per actor. Each 48-frame cycle covers 18 world units walking or 26 running. Keep the three park assignments until the owner reviews the trial.

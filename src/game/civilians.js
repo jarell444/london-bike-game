@@ -42,21 +42,16 @@ function localFrame(ctx, sheet, index) {
   ctx.drawImage(sheet, index%4*cell, Math.floor(index/4)*cell, cell, cell, -10,-10,20,20);
 }
 
-// Register the sheet at the crown, independent of the leading foot.
+// scripts/bake-strides.html packs idle poses into row zero, then four
+// rows per character (two per gait). Distances are world units per cycle.
 const strideRows = new Map([['robe',1],[13,2],[16,3],[17,4]]);
-const crownX = [145,420,691,952];
-const crownY = [154,426,691,962,1233];
 function drawStride(ctx, sheet, row, distance, running) {
-  const phase = distance / (running ? 13 : 9);
-  let frame = distance ? [2,1,2,3][Math.round(phase*2)%4] : 0;
+  const frame = Math.round(distance * 48 / (running ? 26 : 18)) % 48;
+  const col = distance ? frame % 24 : row;
+  const line = distance ? 1 + row*4 + (running ? 2 : 0) + Math.floor(frame/24) : 0;
   ctx.save();
-  if (row === 0 && frame === 3) {
-    // Both illustrated police strides lead with the same boot.
-    frame = 1;
-    ctx.scale(1,-1);
-  }
-  if (running && distance) ctx.translate(1,0);
-  ctx.drawImage(sheet,crownX[frame]-128,crownY[row]-128,256,256,-10,-10,20,20);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(sheet, col*80, line*80, 80,80, -12.5,-12.5,25,25);
   ctx.restore();
 }
 
@@ -68,13 +63,13 @@ export function drawConstable(ctx, textures, p, running) {
   ctx.ellipse(1,2,7,6,0,0,Math.PI*2);
   ctx.fill();
   ctx.rotate(p.heading);
-  drawStride(ctx,textures.strides,0,p.walking === false ? 0 : p.stride,running);
+  drawStride(ctx,textures.strideCycles,0,p.walking === false ? 0 : p.stride,running);
   ctx.restore();
 }
 
 export function paintCivilian(ctx, textures, variant, distance = 0, running = false) {
   const row = strideRows.get(variant);
-  if (row !== undefined) return drawStride(ctx, textures.strides, row, distance, running);
+  if (row !== undefined) return drawStride(ctx, textures.strideCycles, row, distance, running);
   const step = Math.sin(distance * Math.PI / (running ? 13 : 9));
   ctx.save();
   if (distance) {

@@ -400,11 +400,14 @@ export class MissionManager {
       const nx = robe.x + (dx / d) * step;
       const ny = robe.y + (dy / d) * step;
       const resolved = this.world.resolveCircle(nx, ny, 7);
+      const travelled = Math.hypot(resolved.x - robe.x, resolved.y - robe.y);
       robe.x = resolved.x;
       robe.y = resolved.y;
       robe.heading = Math.atan2(dy, dx);
-      robe.stride += step * 1.3;
-      robe.walking = true;
+      robe.stride += travelled;
+      robe.walking = travelled > 0;
+    } else {
+      robe.walking = false;
     }
 
     // Periodic angry shouts while chasing

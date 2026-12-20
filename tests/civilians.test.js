@@ -39,30 +39,37 @@ test('Bateson Park walkers, groups and buyers have distinct outfits', () => {
   assert.equal(new Set([...residents.map(p=>p.variant),4,7,9]).size,24);
 });
 
-test('park walkers and robe use one complete sprite per pose with no extra feet', () => {
+test('each trial character has 48 distinct whole poses per gait and a separate idle', () => {
   const walkers = new TrafficManager().peds;
   dressNeighbourhood(walkers, []);
   assert.deepEqual(walkers.filter(p=>p.mode==='park').map(p=>p.variant),[13,16,17]);
-  for (const variant of ['robe',13,16,17]) {
-    const cells=[];
-    const sheet={};
-    const ctx={save(){},restore(){},translate(){},drawImage(image,x,y){
-      assert.equal(image,sheet);
-      cells.push([x,y]);
+  const textures={strideCycles:{}};
+  const cells=new Set();
+  const ctx={save(){},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
+    drawImage(sheet,x,y,w,h){
+      assert.equal(sheet,textures.strideCycles);
+      assert.ok(x>=0 && x+w<=1920 && y>=0 && y+h<=1680);
+      cells.add(x+','+y);
     }};
-    for (const d of [0,4.5,9,13.5]) paintCivilian(ctx,{strides:sheet},variant,d);
-    assert.equal(cells.length,4);
-    assert.equal(new Set(cells.map(c=>c[0])).size,4);
-    assert.equal(new Set(cells.map(c=>c[1])).size,1);
+  for (const variant of ['officer','robe',13,16,17]) {
+    function draw(d,running) {
+      if (variant==='officer') drawConstable(ctx,textures,{x:0,y:0,heading:0,stride:d},running);
+      else paintCivilian(ctx,textures,variant,d,running);
+    }
+    draw(0,false);
+    for (const run of [false,true]) {
+      for(let i=1;i<=48;i++) draw(i*(run?26:18)/48,run);
+    }
   }
+  assert.equal(cells.size,485);
+  drawConstable(ctx,textures,{stride:12,walking:false},true);
+  assert.ok(cells.has('0,0'));
 });
 
-test('police alternate lead boots and return to idle at rest', () => {
-  const frames=[];
-  let mirror=false;
-  const ctx={save(){mirror=false;},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
-    scale(x,y){mirror=y<0;},drawImage(sheet,x,y){frames.push([x,y,mirror]);}};
-  for(const stride of [0,6.5,13,19.5,20])
-    drawConstable(ctx,{strides:{}},{x:0,y:0,stride,heading:0,walking:stride!==20},true);
-  assert.deepEqual(frames,[[17,26,false],[292,26,false],[563,26,false],[292,26,true],[17,26,false]]);
+test('an officer stopped mid-stride returns to idle with smoothing enabled', () => {
+  const draws=[];
+  const ctx={save(){},restore(){},translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},
+    drawImage(sheet,x,y){draws.push([x,y,this.imageSmoothingEnabled]);}};
+  drawConstable(ctx,{strideCycles:{}},{x:0,y:0,heading:0,stride:12,walking:false},true);
+  assert.deepEqual(draws,[[0,0,true]]);
 });
