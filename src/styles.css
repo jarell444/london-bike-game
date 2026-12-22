@@ -595,6 +595,7 @@ input[type="range"] {
 }
 
 /* Touch Controls */
+#touch-layer, #nk-open { opacity: var(--touch-opacity, .85); }
 #touch-layer {
   position: absolute;
   inset: 0;

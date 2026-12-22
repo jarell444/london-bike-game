@@ -1452,7 +1452,7 @@ async function boot() {
     bike.steeringMode = settings.steeringMode;
     audio.setSfxEnabled(settings.sfx);
     audio.setMusicEnabled(settings.music);
-    touchLayer.style.opacity = String(settings.touchOpacity / 100);
+    document.documentElement.style.setProperty('--touch-opacity', String(settings.touchOpacity / 100));
 
     setSteeringBtn.textContent = settings.steeringMode === 'direct' ? 'DIRECT' : 'STEER';
     setSteeringBtn.classList.toggle('on', settings.steeringMode === 'direct');

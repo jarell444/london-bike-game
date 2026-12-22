@@ -154,7 +154,7 @@ function inLockupPassage(x,y) {
   return x>-54 && x<-7 && y>=326 && y<426;
 }
 const footSearches = [
-  [210,144,210,-178],[210,-340,210,-76],[-518,-620,-518,-940],[-890,-940,-520,-940],
+  [210,144,210,-294],[210,-340,210,86],[-518,-620,-518,-940],[-890,-940,-520,-940],
   [380,144,380,344], [380,406,380,216],
   [-470,144,-470,275], [-470,444,-470,330],
   [-650,302,-500,302], [-290,302,-440,302],
@@ -166,6 +166,15 @@ const footSearches = [
   [136,-1260,136,-989],[378,-1260,378,-989],[628,-1260,628,-989],
   [200,-620,200,-829],[480,-620,480,-829]
 ].map(([x,y,tx,ty],id)=>({x,y,tx,ty,id,park:id>=2 && id<=5}));
+// Both portals open on roads. Find a witness from any direction, then
+// dispatch by the last visible entry, never the hidden rider's coordinates.
+const [archesSouth,archesNorth]=footSearches;
+function archesGate(g) {
+  return g===archesSouth || g===archesNorth;
+}
+function inArches(x,y) {
+  return Math.abs(x-210)<=23 && y<105 && y>-305;
+}
 const searchStreets = POLICE_ROAD_EDGES.filter(([i,j])=>i<j).map(([i,j])=>({
   x:(roads[i].x+roads[j].x)/2,y:(roads[i].y+roads[j].y)/2
 }));
@@ -467,6 +476,38 @@ export class PoliceManager {
     }
   }
 
+  _checkArches(response) {
+    const x=this.lastKnownX,y=this.lastKnownY;
+    // If sight broke on the approach, project at most half a second.
+    const approaching=!this.spotted && Math.abs(x-210)<=23 &&
+      Math.abs(this.lastVY)>Math.abs(this.lastVX) &&
+      inArches(x+this.lastVX*.5,y+this.lastVY*.5);
+    if (this.searchTime>8 || !(inArches(x,y) || approaching)) return;
+    if (response.some(u=>archesGate(u.runner?.gate) && !u.runner.returning)) return;
+    const assigned=response.find(u=>archesGate(u.entry));
+    const gate=assigned?.entry || (y>-100 ? archesSouth : archesNorth);
+    if (this.checked.has(gate)) return;
+    const available=response.filter(u=>!u.runner && !u.responding && !u.boardDelay);
+    const lead=assigned || available.filter(u=>u.kind==='car')
+      .sort((a,b)=>policeDistance(a,gate)-policeDistance(b,gate))[0];
+    if (!lead) return;
+    if (!assigned) {
+      lead.entry=gate;
+      lead.assignment=lead.cover=null;
+      lead.nextNode=null;
+      this._say(lead,["He's taken the cycle tunnel!","Check the arches!"]);
+    }
+    lead.entryTime=9-this.searchTime;
+    const exit=gate===archesSouth ? archesNorth : archesSouth;
+    const cover=available.filter(u=>u!==lead && !u.entry)
+      .sort((a,b)=>policeDistance(a,exit)-policeDistance(b,exit))[0];
+    if (cover && cover.cover!==exit) {
+      cover.assignment=null;
+      cover.cover=exit;
+      cover.coverTime=12;
+    }
+  }
+
   _checkPassage(response) {
     if (!inLockupPassage(this.lastKnownX,this.lastKnownY) ||
         this.searchTime>8 || this.checked.has(lockupPassage) ||
@@ -572,7 +613,10 @@ export class PoliceManager {
         this.checked.add(gate);
         u.runner.trail=[{x:gate.tx,y:gate.ty}];
         const dx=Math.sign(gate.tx-gate.x),dy=Math.sign(gate.ty-gate.y);
-        if (gate!==lockupPassage) u.runner.trail.push({x:gate.tx+dy*32-dx*55,y:gate.ty+dx*32-dy*55});
+        if (archesGate(gate)) {
+          // Centre up before entering the narrow gap between shop walls.
+          u.runner.trail.unshift({x:210,y:gate===archesSouth ? 92 : -298});
+        } else if (gate!==lockupPassage) u.runner.trail.push({x:gate.tx+dy*32-dx*55,y:gate.ty+dx*32-dy*55});
         this._say(u.runner,gate.park ? ["I'll check the park, you go round.","Cover the other gate!"] :
           ["I'm going on foot!","Check the other end!"]);
       }
@@ -591,18 +635,21 @@ export class PoliceManager {
     if (sees || this.spotted) f.lost=0;
     else f.lost=(f.lost||0)+dt;
     const trail=f.trail;
+    if (archesGate(f.gate) && trail?.length===2 &&
+        (f.y-trail[0].y)*Math.sign(f.gate.ty-f.gate.y)>0) trail.shift();
     if (trail?.length && policeDistance(f,trail[0])<9) {
       trail.shift();
       f.repath=0;
     }
     const known={x:this.lastKnownX,y:this.lastKnownY};
-    if (!f.returning && (!u.pursuing || (this.spotted && !sees && policeDistance(f,known)>260) ||
-        policeDistance(f,u)>375 || f.lost>(trail?.length ? 10 : 1.15))) {
+    const sweeping=archesGate(f.gate) && trail?.length;
+    if (!f.returning && (!u.pursuing || (this.spotted && !sees && !sweeping && policeDistance(f,known)>260) ||
+        policeDistance(f,u)>(archesGate(f.gate)?540:375) || f.lost>(trail?.length ? 10 : 1.15))) {
       f.returning=true;
       f.repath=0;
     }
     if (f.age>.15) runOfficer(this.world,f,f.returning ? f.door :
-      sees ? bike : (!this.spotted && trail?.[0]) || known,dt);
+      sees ? bike : ((sweeping || !this.spotted) && trail?.[0]) || known,dt);
     if (f.returning && Math.hypot(f.x-f.door.x,f.y-f.door.y)<5) {
       u.runner=null;
       u.boardDelay=2;
@@ -631,6 +678,7 @@ export class PoliceManager {
       u.assignment=u.cover=null;
     } else if (visible && u.kind==='car' && !u.boardDelay && u.cover!==courtEntrance) {
       const gate=footSearches.filter(g=>{
+        if (archesGate(g)) return false;
         const dx=Math.sign(g.tx-g.x),dy=Math.sign(g.ty-g.y);
         const along=(bike.x-g.x)*dx+(bike.y-g.y)*dy;
         return along>38 && along<policeDistance(g,{x:g.tx,y:g.ty})+80 &&
@@ -646,21 +694,23 @@ export class PoliceManager {
           (g.ty-g.y)*(gate.ty-gate.y)<0 && Math.abs(g.y-gate.y)<700);
         const cover=this.units.find(v=>v!==u && v.pursuing && !v.runner && !v.entry);
         if (cover && opposite) { cover.cover=opposite; cover.coverTime=6; }
-      } else if (!gate) u.entry=null;
+      } else if (!gate && !(archesGate(u.entry) && inArches(bike.x,bike.y))) u.entry=null;
     }
+    if (archesGate(u.entry) && this.spotted && !inArches(this.lastKnownX,this.lastKnownY) &&
+        Math.abs(this.lastKnownX-210)>55) u.entry=null;
     if (u.entry && (u.entryTime-=dt)<=0) u.entry=null;
-    if (u.cover && ((u.coverTime-=dt)<=0 || (visible && !inLockupPassage(bike.x,bike.y)) || u.entry)) u.cover=null;
+    if (u.cover && ((u.coverTime-=dt)<=0 || (visible && !inLockupPassage(bike.x,bike.y) && !(archesGate(u.cover) && inArches(bike.x,bike.y))) || u.entry)) u.cover=null;
     if (u.cover && policeDistance(u,u.cover)<40) return 0;
     const stop=u.entry || (u.assignment?.walk && u.assignment);
     const road=visible && policeTarget(bike.x,bike.y);
     const offRoad=visible && Math.hypot(road.px-bike.x,road.py-bike.y)>55;
     const stranded=u.speed<9 && d<95;
-    const passageStop=stop===lockupPassage && policeDistance(u,stop)<54;
+    const passageStop=(stop===lockupPassage || archesGate(stop)) && policeDistance(u,stop)<54;
     const deploy=passageStop || (!u.turn && !u.boardDelay && ((stop && policeDistance(u,stop)<49) ||
       (visible && !stop && ((bike.speed<40 && d<70) || (offRoad && d<155 && Math.abs(along)<55) || stranded))));
     u.stopTime=deploy ? (u.stopTime||0)+dt : 0;
     if (deploy) {
-      if (u.speed<7 && u.stopTime>.36) this._deployOfficer(u,passageStop ? lockupPassage : bike,callbacks);
+      if (u.speed<7 && u.stopTime>.36) this._deployOfficer(u,archesGate(stop) ? {x:stop.tx,y:stop.ty} : passageStop ? lockupPassage : bike,callbacks);
       return 0;
     }
     const cruise = u.responding ? u.responseSpeed : u.kind==='tsg' ? 124 : [52,129,145,160][this.heat];
@@ -836,9 +886,10 @@ export class PoliceManager {
       response.sort((a,b)=>dist(a)-dist(b));
       response.forEach((u,i)=>{
         if (this.spotted) u.assignment=null;
-        if (this.spotted && u.entry && Math.hypot(this.lastKnownX-u.entry.x,this.lastKnownY-u.entry.y)>340) u.entry=null;
+        if (this.spotted && u.entry && !archesGate(u.entry) && Math.hypot(this.lastKnownX-u.entry.x,this.lastKnownY-u.entry.y)>340) u.entry=null;
         u.interceptor=this.heat>=2 && i>0;
       });
+      this._checkArches(response);
       this._checkPassage(response);
       if (!this.spotted) this._search(response);
     }

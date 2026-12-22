@@ -137,3 +137,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 ### Beta 26 · Lock-up passage and phone
 - Search the passage east of the garage from a report or sighting. Keep the car turn paused during deployment and cover the court entrance. Preserve unseen escapes. Run tests/beta26.test.js for garage coverage.
 - The NOKOFF toggle is a 54px CSS handset centred over Boost. Keep the unread count as its last child and move the same button into the dialog.
+
+### Beta 27 · Scabby Arches and touch opacity
+- Apply the Touch Controls Opacity setting through --touch-opacity to the touch layer and the separate NOKOFF button, including when reparented into the open dialog. Keep the handset itself opaque.
+- The two Scabby Arches portals use last-known motion and a through-route on foot. Keep hidden movement independent of the search and test both approaches with tests/beta27.test.js.
