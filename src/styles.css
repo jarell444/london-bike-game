@@ -2018,9 +2018,11 @@ input[type="range"] {
 /* Both call and app screens sit inside the same NOKOFF bezel. */
 .phone-screen { inset:6.6% 8.5% 6%; background-size:cover; border-radius:5px; }
 #btn-answer-phone {display:flex;align-items:center;justify-content:center;gap:3px;padding:3px}
-#nk-open {position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 15px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px);width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:2px solid #ffffff65;background:#101821cd}
-#nk-open img {width:34px}
-#nk-open b {position:absolute;right:-2px;top:-2px;background:#be293e;color:white;border-radius:50%;padding:2px 5px}
+#nk-open,#nokoff #nk-open{position:fixed;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px);display:grid;place-items:center;padding:0;border-radius:50%;width:54px;height:54px;right:calc(max(18px,env(safe-area-inset-right)) + 12px);border:2px solid #ffca479e;background:#101821c9;box-shadow:0 4px 14px #0007;color:#ffce54}
+#nk-open::before{content:'';width:18px;height:28px;background:linear-gradient(#ffdb76,#ffc342);clip-path:polygon(0 2px,2px 2px,2px 0,16px 0,16px 2px,18px 2px,18px 26px,16px 26px,16px 28px,2px 28px,2px 26px,0 26px)}
+#nk-open::after{content:'';position:absolute;width:14px;height:16px;top:17px;background:linear-gradient(135deg,#33535d 35%,#233844 36% 50%,#18232e 51%);box-shadow:inset 0 0 0 1px #101921}
+#nk-open i{position:absolute;top:13px;width:6px;height:2px;background:#13202a;box-shadow:0 22px #13202a}
+#nk-open b{position:absolute;border-radius:50%;top:-4px;right:-5px;padding:0;min-width:20px;height:20px;background:#ffca42;border:2px solid #101821;color:#101821;font:bold 11px/16px monospace;text-align:center;letter-spacing:0}
 #nk-alert {position:absolute;pointer-events:auto;top:15%;left:50%;transform:translateX(-50%);max-width:30vw;background:#0d141fee;color:white;border:1px solid #8896a6;border-radius:9px;padding:7px;text-align:left;font:600 12px system-ui}
 #nk-alert:not([hidden]) {display:flex;align-items:center;gap:7px}
 #nk-alert b,.nk-heading {color:var(--gold)}
@@ -2053,7 +2055,6 @@ input[type="range"] {
   #nokoff[open].leaving::backdrop {animation:nk-dim .18s ease-in reverse both}
 }
 #nokoff[open] {overflow:visible}
-#nokoff #nk-open {padding:0;border:2px solid #ffffff65;background:#101821cd}
 
 
 #nicked {

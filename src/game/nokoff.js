@@ -27,7 +27,7 @@ export function createNokoff({save,assets,audio,persist,map,reset,canOpen}) {
   const art=k=>assets['nk'+k];
   const img=(k,size=30)=>`<img alt="" width="${size}" src="${art(k)}">`;
   by('nk-body').style.backgroundImage='url('+art('frame')+')';
-  hud.innerHTML=img('key3',27)+'<b hidden></b>';
+  hud.innerHTML='<i aria-hidden="true"></i><b hidden></b>';
   by('nk-photo').src=art('face0');
   by('btn-answer-phone').innerHTML=img('key0',24)+' ANSWER';
   let page, time=0, pending=-1;

@@ -133,3 +133,7 @@ Use python tests/restore_browser.py after bundling with Python Playwright and Ch
 - Routine patrols stay out of the industrial apron (26–27) and lock-up branch (6–28). Keep the court end turn clear of the divider. Only a witnessed garage entry moves a responder outside during indoor play. Never award indoor escape credit.
 - Keep two primary patrol slots plus temporary direct witnesses. Preserve the existing heat thresholds for dispatching the carrier and backup.
 - Buyer departures in civilians.js share footPath with officers. Keep the original appearance until outside the camera. SoundEngine.playBusted schedules the metallic sting for the NICKED title at 0.9s.
+
+### Beta 26 · Lock-up passage and phone
+- Search the passage east of the garage from a report or sighting. Keep the car turn paused during deployment and cover the court entrance. Preserve unseen escapes. Run tests/beta26.test.js for garage coverage.
+- The NOKOFF toggle is a 54px CSS handset centred over Boost. Keep the unread count as its last child and move the same button into the dialog.

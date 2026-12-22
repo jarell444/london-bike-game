@@ -146,6 +146,13 @@ function nextPoliceNode(id, target) {
 }
 
 // Roadside stops and walkable destinations beyond the gates, in world coordinates.
+// The narrow passage is behind the lock-up corner. Route the car to
+// the road mouth, then send an officer around the wall to check it.
+const lockupPassage={x:-54,y:444,tx:-30,ty:340};
+const courtEntrance={x:-290,y:444};
+function inLockupPassage(x,y) {
+  return x>-54 && x<-7 && y>=326 && y<426;
+}
 const footSearches = [
   [210,144,210,-178],[210,-340,210,-76],[-518,-620,-518,-940],[-890,-940,-520,-940],
   [380,144,380,344], [380,406,380,216],
@@ -460,6 +467,25 @@ export class PoliceManager {
     }
   }
 
+  _checkPassage(response) {
+    if (!inLockupPassage(this.lastKnownX,this.lastKnownY) ||
+        this.searchTime>8 || this.checked.has(lockupPassage) ||
+        response.some(u=>u.runner?.gate===lockupPassage)) return;
+    const lead=response.find(u=>u.entry===lockupPassage) ||
+      response.find(u=>!u.runner && !u.responding && !u.boardDelay);
+    if (!lead) return;
+    lead.entry=lockupPassage;
+    lead.entryTime=8-this.searchTime;
+    lead.assignment=lead.cover=null;
+    if (lead.toNode===6 && !lead.turn) lead.nextNode=null;
+    const backup=response.find(u=>u!==lead && !u.runner && !u.entry && !u.responding);
+    if (backup) {
+      backup.assignment=null;
+      backup.cover=courtEntrance;
+      backup.coverTime=7;
+    }
+  }
+
   _search(response) {
     const origin={x:this.lastKnownX,y:this.lastKnownY};
     const north=origin.y<-655 && origin.y>-1220;
@@ -546,7 +572,7 @@ export class PoliceManager {
         this.checked.add(gate);
         u.runner.trail=[{x:gate.tx,y:gate.ty}];
         const dx=Math.sign(gate.tx-gate.x),dy=Math.sign(gate.ty-gate.y);
-        u.runner.trail.push({x:gate.tx+dy*32-dx*55,y:gate.ty+dx*32-dy*55});
+        if (gate!==lockupPassage) u.runner.trail.push({x:gate.tx+dy*32-dx*55,y:gate.ty+dx*32-dy*55});
         this._say(u.runner,gate.park ? ["I'll check the park, you go round.","Cover the other gate!"] :
           ["I'm going on foot!","Check the other end!"]);
       }
@@ -596,7 +622,14 @@ export class PoliceManager {
       u.responding=false;
       this._say(u,["Carrier's on scene.","TSG here, where's he gone?"]);
     }
-    if (visible && u.kind==='car' && !u.boardDelay) {
+    // Stop even mid-turn on a fresh sighting. Resume the same arc on return.
+    if (visible && inLockupPassage(bike.x,bike.y) && !u.boardDelay &&
+        (u.toNode===courtEnd || u.fromNode===courtEnd) &&
+        !this.units.some(v=>v!==u && (v.entry===lockupPassage || v.runner?.gate===lockupPassage))) {
+      u.entry=lockupPassage;
+      u.entryTime=8;
+      u.assignment=u.cover=null;
+    } else if (visible && u.kind==='car' && !u.boardDelay && u.cover!==courtEntrance) {
       const gate=footSearches.filter(g=>{
         const dx=Math.sign(g.tx-g.x),dy=Math.sign(g.ty-g.y);
         const along=(bike.x-g.x)*dx+(bike.y-g.y)*dy;
@@ -616,17 +649,18 @@ export class PoliceManager {
       } else if (!gate) u.entry=null;
     }
     if (u.entry && (u.entryTime-=dt)<=0) u.entry=null;
-    if (u.cover && ((u.coverTime-=dt)<=0 || visible || u.entry)) u.cover=null;
+    if (u.cover && ((u.coverTime-=dt)<=0 || (visible && !inLockupPassage(bike.x,bike.y)) || u.entry)) u.cover=null;
     if (u.cover && policeDistance(u,u.cover)<40) return 0;
     const stop=u.entry || (u.assignment?.walk && u.assignment);
     const road=visible && policeTarget(bike.x,bike.y);
     const offRoad=visible && Math.hypot(road.px-bike.x,road.py-bike.y)>55;
     const stranded=u.speed<9 && d<95;
-    const deploy=!u.turn && !u.boardDelay && ((stop && policeDistance(u,stop)<49) ||
-      (visible && !stop && ((bike.speed<40 && d<70) || (offRoad && d<155 && Math.abs(along)<55) || stranded)));
+    const passageStop=stop===lockupPassage && policeDistance(u,stop)<54;
+    const deploy=passageStop || (!u.turn && !u.boardDelay && ((stop && policeDistance(u,stop)<49) ||
+      (visible && !stop && ((bike.speed<40 && d<70) || (offRoad && d<155 && Math.abs(along)<55) || stranded))));
     u.stopTime=deploy ? (u.stopTime||0)+dt : 0;
     if (deploy) {
-      if (u.speed<7 && u.stopTime>.36) this._deployOfficer(u,bike,callbacks);
+      if (u.speed<7 && u.stopTime>.36) this._deployOfficer(u,passageStop ? lockupPassage : bike,callbacks);
       return 0;
     }
     const cruise = u.responding ? u.responseSpeed : u.kind==='tsg' ? 124 : [52,129,145,160][this.heat];
@@ -805,6 +839,7 @@ export class PoliceManager {
         if (this.spotted && u.entry && Math.hypot(this.lastKnownX-u.entry.x,this.lastKnownY-u.entry.y)>340) u.entry=null;
         u.interceptor=this.heat>=2 && i>0;
       });
+      this._checkPassage(response);
       if (!this.spotted) this._search(response);
     }
 
