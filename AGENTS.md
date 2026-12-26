@@ -6,7 +6,17 @@ Offline landscape Android game set around rainy Sodden Green and Bateson in Lond
 
 - Inspect the current branch, tags and uncommitted work first. Check for newer instructions.
 - For new ideas, interpret the request, draft gameplay and dialogue, generate required art previews and wait for approval before implementing. Respect subsequent amendments. Do not ask twice for approved work.
-- Preserve unrelated features and saves. After approval, test and publish the requested GitHub prerelease APK. Return the verified download link, device checklist, assumptions and any untested areas. Update this guide as systems change.
+- Preserve unrelated features and saves. After approval, test and prepare the requested local build. Publish a GitHub prerelease only if Jarell explicitly requests publication. Return the verified local APK path or requested download link, device checklist, assumptions and untested areas. Update this guide as systems change.
+
+## Local Windows workflow and assistant handoff
+
+- This project is Sodden Green only. Keep it separate from CamZ. Do not use CamZ's project folder, repo, exports, test install, configuration or signing files. Shared system tools may be read/reused; do not change or remove them for this game. Keep the working copy, outputs, and build cache separate.
+- On Windows, read the local-only WINDOWS-LOCAL.md if present. Use its build helper rather than reinstalling tooling or creating a new project. The first local build reproduces the existing Beta 27 baseline. Do not assume future sessions are still on that version: check Git status, HEAD, version metadata and the owner's newest request.
+- Jarell leads creative direction. Ask him about significant atmosphere, gameplay, progression or asset changes; handle routine implementation and quality checks independently. Offer a small in-game-scale preview before rolling out new major artwork. Keep the scrappy, funny British voice and bike-first direction; do not turn it into a different game without approval.
+- Keep scopes small and avoid needless churn. Only one assistant should edit this checkout at a time. Before handoff, report the current revision, remaining changes, tested build and next step; preserve existing uncommitted work and never reset it to match a remote automatically.
+- Default to local testing/builds. Do not commit, push, change repository visibility, create a tag or GitHub release, install to a phone, or alter the updater without explicit approval for that action. Do not start a second project in this folder. No spending or public promotion without approval.
+- Use the existing Android package, release signer, and save identifiers. Never read out, print, copy into Git or transmit signing credentials. Verify the resulting APK and separate simulated/desktop checks from real Android results. For visual changes, inspect rendered gameplay at relevant positions before handing over the APK; for touch changes, verify landscape layout and interactions. Do not claim a physical-device pass unless actually tested.
+
 
 ## Source map
 
@@ -19,7 +29,7 @@ Offline landscape Android game set around rainy Sodden Green and Bateson in Lond
 
 ## Verification and publication
 
-Run node --test, npm run build:android and git diff --check. Commit the regenerated Android asset. Check landscape touch UI at 800×360, new game, skip, replay, calls, missions, save restore and changed systems. Verify actual Android installs separately. Keep dev mode available for beta.
+Run node --test, npm run build:android and git diff --check. If a commit is explicitly requested, include the regenerated Android asset. Check landscape touch UI at 800×360, new game, skip, replay, calls, missions, save restore and changed systems. Verify actual Android installs separately. Keep dev mode available for beta.
 See README.md for release signing. Increment versionCode every release, sync display version, package metadata and tag. Never commit keys, passwords or tokens, print them in logs or replace the signing identity. If GitHub secrets are missing, sign locally with the existing key. Never publish a debug build as a beta.
 
 ### Beta 2 regression checks
